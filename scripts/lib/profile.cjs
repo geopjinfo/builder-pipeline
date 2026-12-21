@@ -283,6 +283,10 @@ const FEATURES = {
   sessionBuilds: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§29' },
   explorers: { defaults: { state: 'experimental-off', maxExplorers: 4 }, requires: [], experiment: '§29' },
   handbackGate: { defaults: { state: 'experimental-off', seats: ['module-builder'] }, requires: [], experiment: '§29' },
+  /* Usage windows (specs/accounts-usage-2.spec.md, EXPERIMENTS.md §30): a subscription account's five-hour and
+   * seven-day windows from the status line, read as one more usage reader; the capacity record carries the time a
+   * held account comes back and the loop runner parks until it, up to resumeHoldMaxMinutes (D171 to D174). */
+  usageWindows: { defaults: { state: 'experimental-off', resumeHoldMaxMinutes: 300 }, requires: [], experiment: '§30' },
   /* Named accounts the orchestrator places lanes on: worker, who pays, content class, roles, budget, note — the
    * registry rules are in scripts/lib/accounts-registry.cjs (plan M1, D22, D32). Replaces the 1.0 seats and credit lane. */
   accounts: { defaults: accountsRegistry.FEATURE_DEFAULTS, requires: [] },

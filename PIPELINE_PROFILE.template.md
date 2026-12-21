@@ -389,6 +389,7 @@ into each pass row); the kit's own figure is 347 MB per lane (`EXPERIMENTS.md` Â
     "sessionBuilds":    { "state": "experimental-off" },
     "explorers":        { "state": "experimental-off", "maxExplorers": 4 },
     "handbackGate":     { "state": "experimental-off", "seats": ["module-builder"] },
+    "usageWindows":     { "state": "experimental-off", "resumeHoldMaxMinutes": 300 },
     "accounts":         { "state": "off", "softLimitPct": 80, "usageStaleMinutes": 30, "accounts": {} }
   }
 }

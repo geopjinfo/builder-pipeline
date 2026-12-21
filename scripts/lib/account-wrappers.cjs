@@ -61,10 +61,18 @@ function resolvePolicy(policyText, account) {
 }
 
 /** The composed settings.json of a Claude Code account. */
-function composeClaudeSettings({ name, account, kitRoot, resolved = {} }) {
+/** The status-line command (REQ-2047): the kit's script, writing the account's own usage file. */
+function statusLineCommand(kitRoot, usageFile) {
+  const q = (s) => (/[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s);
+  return `node ${q(path.join(kitRoot, 'hooks', 'claude-code', 'usage-snapshot.cjs'))} --out ${q(usageFile)}`;
+}
+
+function composeClaudeSettings({ name, account, kitRoot, resolved = {}, paths = null, usageWindows = false }) {
   const kind = kindOf(account);
   const s = {};
   if (kind !== 'subscription') s.apiKeyHelper = helperCommand(kitRoot, name);
+  // REQ-2049 (D173): a subscription account's sessions write their usage windows beside the account, with the key on
+  if (kind === 'subscription' && usageWindows === true && paths && paths.usageFile) s.statusLine = { type: 'command', command: statusLineCommand(kitRoot, paths.usageFile) };
   if (kind === 'gateway' || kind === 'free') {
     if (!account.baseUrl) throw new Error(`refused: account "${name}" pays by ${kind} and names no baseUrl`);
     const env = { ANTHROPIC_BASE_URL: account.baseUrl, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };
@@ -205,6 +213,7 @@ function antigravityWrapperSh({ name, busReachable }) {
  */
 function plan({ settings, home, kitRoot, policyText, osHome, accountPaths, nodeBin = process.execPath }) {
   const accounts = (settings.features && settings.features.accounts && settings.features.accounts.accounts) || {};
+  const usageWindows = /^(on|experimental-on)$/.test(String(settings.features && settings.features.usageWindows && settings.features.usageWindows.state));
   const names = Object.keys(accounts);
   const files = [];
   const notes = [];
@@ -227,7 +236,7 @@ function plan({ settings, home, kitRoot, policyText, osHome, accountPaths, nodeB
     const keepIfPresent = !!resolved.unreadable;
     const mark = (f) => ({ ...f, keepIfPresent });
     if (account.worker === 'claude-code') {
-      files.push(mark({ file: p.settingsFile, text: JSON.stringify(composeClaudeSettings({ name, account, kitRoot, resolved }), null, 2) + '\n', mode: 0o600, kind: 'settings', account: name }));
+      files.push(mark({ file: p.settingsFile, text: JSON.stringify(composeClaudeSettings({ name, account, kitRoot, resolved, paths: p, usageWindows }), null, 2) + '\n', mode: 0o600, kind: 'settings', account: name }));
       files.push(mark({ file: p.srtSettingsFile, text: JSON.stringify(srtSettings({ name, paths: p, otherDirs: allDirs, osHome, laneWorktree: path.join(home, 'lanes', name), apiHost: account.baseUrl || DEFAULT_API_HOST }), null, 2) + '\n', mode: 0o600, kind: 'srt', account: name }));
     } else {
       const toml = composeCodexConfig({ name, account, resolved });

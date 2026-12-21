@@ -181,6 +181,9 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
   // M15 (REQ-1509, REQ-1516): with features.capacity on, the runner reads the governor's record before each pass and
   // holds at 0 lanes; and it samples its worker's RSS by pid, the one honest per-lane memory measurement (D83).
   const capF = profile.feature(settings, capacityLib.FEATURE);
+  const windowsF = profile.feature(settings, 'usageWindows');
+  const windowsOn = windowsF.enabled;
+  const windowsCfg = windowsF.config;
   const capOn = capF.enabled;
   const capCfg = capF.config;
   const orchRoot = store.orchRoot(env, cwd);
@@ -244,23 +247,35 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
       // the signal that took the record to 0 lanes: read once at the first held read, because the last read before
       // the pass runs often says rise-damping (the rise is being delayed) rather than what held
       let heldBy = null;
+      // REQ-2050 (D174): held by the accounts with a resumeAt on the record and features.usageWindows on, the runner
+      // parks until that time plus one interval, up to resumeHoldMaxMinutes; otherwise holdMaxMinutes rules (REQ-1509)
+      let resumeAt = null;
+      const holdLimitMs = () => {
+        const base = capCfg.holdMaxMinutes * 60000;
+        if (!windowsOn || heldBy !== 'accounts' || !resumeAt) return base;
+        const parked = Date.parse(resumeAt) + capCfg.intervalSeconds * 1000 - holdStart;
+        return Math.max(base, Math.min(parked, windowsCfg.resumeHoldMaxMinutes * 60000));
+      };
+      const holdRow = (ended) => ({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended, ...(resumeAt ? { resumeAt } : {}) });
       for (;;) {
         const g = capacityLib.laneCap(orchRoot, Date.now());
         reads += 1;
         if (g.lanes === null || g.lanes > 0) {
           if (heldBy) {
-            log({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended: 'pass' });
+            log(holdRow('pass'));
             say(`capacity: ${g.lanes === null ? 'no fresh record' : `${g.lanes} lane(s)`} — the pass runs after ${reads} read(s)`);
           }
           break;
         }
         if (!heldBy) {
           heldBy = g.heldBinding || g.binding || 'capacity';
-          say(`capacity: 0 lanes (${heldBy}) — holding up to ${capCfg.holdMaxMinutes} min, reading again every ${capCfg.intervalSeconds} s`);
+          resumeAt = g.resumeAt || null;
+          const parked = windowsOn && heldBy === 'accounts' && resumeAt;
+          say(`capacity: 0 lanes (${heldBy}) — ${parked ? `parked until ${resumeAt} (resumeAt), at most ${windowsCfg.resumeHoldMaxMinutes} min` : `holding up to ${capCfg.holdMaxMinutes} min`}, reading again every ${capCfg.intervalSeconds} s`);
         }
-        if (Date.now() - holdStart >= capCfg.holdMaxMinutes * 60000) {
-          log({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended: 'stop' });
-          return finish('capacity', { detail: `held ${reads} read(s) at 0 lanes — ${heldBy}` });
+        if (Date.now() - holdStart >= holdLimitMs()) {
+          log(holdRow('stop'));
+          return finish('capacity', { detail: `held ${reads} read(s) at 0 lanes — ${heldBy}${resumeAt ? ` (resumes at ${resumeAt})` : ''}` });
         }
         await sleep(holdPollMs);
       }

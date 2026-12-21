@@ -1148,3 +1148,35 @@ fourth-01, when it has run on the Linux machine (subscription lane).
 **Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the three keys
 `experimental-off`, the two free checks and the `--lean` flag. The keep rules above decide each row; D173 (the lean
 install as the default) waits for the E-lean row.
+
+
+## 30. Usage windows — `usageWindows` (experimental-off, unmeasured)
+
+**What ships (2026-12-21, `specs/accounts-usage-2.spec.md` REQ-2047 to REQ-2050, D171 to D174).** A subscription
+Claude Code account's five-hour and seven-day usage windows, read from the status line: `hooks/claude-code/
+usage-snapshot.cjs` is a status-line command that writes the windows (percent used, reset time; numbers only) to
+`<account dir>/usage.json`; `accounts install` composes it into a subscription account's settings with the key on
+(REQ-2047, REQ-2049). The readiness assessment reads the file as the `statusline` reader, the higher window as the
+percentage and its reset as `until` (REQ-2048). The capacity record carries `resumeAt`, the earliest time a held
+account comes back, and the loop runner parks until it plus one interval, up to `resumeHoldMaxMinutes` (300), where
+it stopped at `holdMaxMinutes` before (REQ-2050). With the key off nothing of it runs: no status line is composed, the
+file is not read, the record's `resumeAt` is null and the runner holds as REQ-1509 says.
+
+**Why it is here.** A subscription has no gateway snapshot and `claude -p "/usage"` prints no percentage any more
+(KIT-DEF-8), so the governor's account cap read a subscription's usage from nothing; a loop held by a five-hour window
+stopped after 60 minutes and lost the rest of the window. The status line is the one place the host reports the
+windows without a model turn, and only in interactive sessions: the measurement has to show that a person's own
+sessions on the account write the file often enough for placement to trust it.
+
+**The measurement.** A recorded hold on the Linux machine: a loop on a subscription account whose five-hour window is
+near its limit, the key on, the status line armed through `accounts install`, a person's session open on the account.
+
+| Reading | Keep rule |
+|---|---|
+| Readiness reports with a measured `statusline` reading within `usageStaleMinutes` of a session's turn | at least one in the recorded run |
+| A `capacity.hold` row with `ended: pass` and `resumeAt` within one interval of the window's reset | one in the recorded run |
+| False holds (a record at 0 lanes while an account was placeable) | none |
+
+**Decision (2026-12-21).** not yet measured — no run on record; the code ships with the key `experimental-off`. The
+keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
+REQ-1504 to REQ-1509 state them.

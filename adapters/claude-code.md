@@ -270,6 +270,14 @@ your CLI version before relying on it.
   under the secondary config dir and print the session's state (`working`, `done`, `idle`, `blocked`, `failed`,
   `stopped`). Without it, `orch watch` still finishes on the result file and stalls on the clock.
 - **`stopCommand`**: `claude stop {session}` under the secondary config dir.
+- **Usage windows (`features.usageWindows`, experimental-off; REQ-2047 to REQ-2049).** `accounts install` composes a
+  `statusLine` command into a subscription account's settings: `hooks/claude-code/usage-snapshot.cjs --out <account
+  dir>/usage.json`. The host calls it on every turn of an interactive session with its status-line JSON, whose
+  `rate_limits.five_hour` and `rate_limits.seven_day` carry `used_percentage` and `resets_at` (Pro, Max and Ultra
+  subscribers, after the first response); the script writes the numbers to `usage.json` and prints one line (`usage 5h
+  23 % (resets 19:00) · 7d 41 % · cache 0.87`). The readiness assessment reads the file as the `statusline` reader; the
+  capacity record carries `resumeAt` from the binding window's reset and the loop runner parks until it (REQ-2050). A
+  headless lane renders no status line, so the writer is the person's own session on that account.
 - **`usageCommand`**: `claude -p "/usage"` under the seat's config dir is a local command (no model turn) whose
   output carried "N% used" lines; the highest is recorded. Recent CLI versions print a cost and token summary
   with no percentage: that reading is recorded as `usage.unknown` with its first lines, the seat stays unmeasured

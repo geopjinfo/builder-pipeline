@@ -62,6 +62,8 @@ function paths(homeDir, name, account = {}) {
     codexConfigFile: path.join(configDir, 'config.toml'),
     codexAuthFile: path.join(configDir, 'auth.json'),
     keyFile: path.join(dir, 'key'),
+    // the status-line usage snapshot (REQ-2047, REQ-2048): written by the account's own sessions, read by the assessment
+    usageFile: path.join(dir, 'usage.json'),
     leaseFile: path.join(dir, 'lease.json'),
     smokeFile: path.join(dir, 'smoke.json'),
     srtSettingsFile: path.join(dir, 'srt-settings.json'),
