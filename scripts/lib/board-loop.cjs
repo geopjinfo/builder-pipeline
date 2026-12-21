@@ -32,7 +32,7 @@ const store = require('./orch-store.cjs');
 const { ROW_ID, stripAnnotation, normalizeStatus } = require('./board-rows.cjs');
 
 const FEATURE = 'boardLoop';
-const STOPS = Object.freeze(['all-pass', 'max-passes', 'not-ready', 'no-progress', 'consecutive-failures', 'rows-blocked', 'scope', 'stall', 'capacity']);
+const STOPS = Object.freeze(['all-pass', 'max-passes', 'not-ready', 'no-progress', 'consecutive-failures', 'rows-blocked', 'scope', 'stall', 'capacity', 'host-stop']);
 const BYPASS = /--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--permission-mode[= ]bypassPermissions|bypassPermissions|--yolo|--full-auto\b/;
 const HARNESS_CONFIG = Object.freeze(['.claude/', 'CLAUDE.md', '.mcp.json', 'PIPELINE_PROFILE.md', 'AGENTS.md', '.codex/', '.agents/']);
 const SETTLED = /^(DONE|DROPPED|DEFERRED→)/;
@@ -323,7 +323,9 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
     const gateDigest = capOutput(gate.text, limit);
     const head = git(cwd, ['rev-parse', 'HEAD']).out;
     const verdict = readVerdict(claude.structuredVerdict(res.events), { head, claimed: ids, exitCode: res.exitCode, denials: claude.denials(res.events) });
-    const why = scopeFaults.length ? `FAILED-SCOPE: ${scopeFaults.join('; ')}` : res.outcome !== 'EXITED' ? `${res.outcome}${res.keyFault ? `: ${res.keyFault}` : ''}` : gate.status !== 0 ? `gate exit ${gate.status}` : verdict.job !== 'VERDICT' ? `${verdict.job}: ${verdict.reason}` : verdict.verdict.verdict !== 'PASS' ? `verdict ${verdict.verdict.verdict}` : null;
+    // a host stop (REQ-2046): Claude Code ended the worker itself; the row is not at fault and the pass is not retried
+    const host = res.outcome === 'EXITED' ? claude.hostStop(claude.resultOf(res.events), res.stderr, res.exitCode) : null;
+    const why = scopeFaults.length ? `FAILED-SCOPE: ${scopeFaults.join('; ')}` : host ? host : res.outcome !== 'EXITED' ? `${res.outcome}${res.keyFault ? `: ${res.keyFault}` : ''}` : gate.status !== 0 ? `gate exit ${gate.status}` : verdict.job !== 'VERDICT' ? `${verdict.job}: ${verdict.reason}` : verdict.verdict.verdict !== 'PASS' ? `verdict ${verdict.verdict.verdict}` : null;
     const passed = why === null;
     const turns = res.events.filter((e) => e && e.type === 'assistant').length;
     const result = claude.resultOf(res.events);
@@ -339,9 +341,12 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
       snapshots.snapshot({ repo: cwd, runId: 'loop', lane: key, branch, worktree: cwd });
       git(cwd, ['checkout', '--', '.']);
       git(cwd, ['clean', '-fdq', '-e', '.pipeline']);
-      state.consecutiveFailures += 1;
-      state.retries[row.id] = (state.retries[row.id] || 0) + 1;
+      if (!host) {
+        state.consecutiveFailures += 1;
+        state.retries[row.id] = (state.retries[row.id] || 0) + 1;
+      }
       if (scopeFaults.length) stop = 'scope';
+      else if (host) stop = 'host-stop';
       else if (state.retries[row.id] >= cfg.maxRetriesPerRow) {
         fs.writeFileSync(boardFile, setStatus(fs.readFileSync(boardFile, 'utf8'), row, `BLOCKED (loop: ${state.retries[row.id]} failed passes)`));
         git(cwd, ['add', '--', posix(path.relative(cwd, boardFile))]);

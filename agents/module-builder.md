@@ -81,6 +81,10 @@ that is self-review blindness with extra steps.
 
 ## Finish (Output contract)
 
+With `features.handbackGate` on, a `SubagentStop` hook holds your hand-back until it carries the test
+result line, the bite-check line and the `files changed:` line (REQ-2045); the reason it returns names
+the missing ones. Complete the report, then stop.
+
 Self-check first: build + typecheck green; no protected-path edits; every catalogue key used exists
 in its oracle; every test you added fails at the base commit — run
 `node scripts/bite-check.mjs --since <base>` and quote its line (a `WEAK:` test asserts nothing about

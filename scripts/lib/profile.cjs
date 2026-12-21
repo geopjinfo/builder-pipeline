@@ -275,6 +275,14 @@ const FEATURES = {
    * state.md` written in the last openHours. Copied, never armed; the orchestrator reads it only through the hook.
    * scope `run` (the default) judges by the run folders; `project` denies the timer tools whenever the key is on (D152). */
   foregroundGuard: { defaults: { state: 'experimental-off', openHours: 12, scope: 'run' }, requires: [], experiment: '§26' },
+  /* Delegation shape (specs/pipeline-cost-5.spec.md, EXPERIMENTS.md §29). sessionBuilds: the orchestrator builds SMALL
+   * and MEDIUM itself, red test first; the builder seat runs on FIX, ADDITIVE and FULL only (D166). explorers: up to
+   * maxExplorers read-only low-tier seats answer one question each before Phase 1 on ADDITIVE and FULL (D167).
+   * handbackGate: the SubagentStop hook that holds a builder hand-back until it carries its test result, bite-check and
+   * files-changed lines (D168). All experimental-off until fourth-01 measures them. */
+  sessionBuilds: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§29' },
+  explorers: { defaults: { state: 'experimental-off', maxExplorers: 4 }, requires: [], experiment: '§29' },
+  handbackGate: { defaults: { state: 'experimental-off', seats: ['module-builder'] }, requires: [], experiment: '§29' },
   /* Named accounts the orchestrator places lanes on: worker, who pays, content class, roles, budget, note — the
    * registry rules are in scripts/lib/accounts-registry.cjs (plan M1, D22, D32). Replaces the 1.0 seats and credit lane. */
   accounts: { defaults: accountsRegistry.FEATURE_DEFAULTS, requires: [] },

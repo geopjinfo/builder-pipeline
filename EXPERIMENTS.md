@@ -1098,3 +1098,53 @@ default without declaring a model; the install prints the defaults it took.
 
 **Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the free check, the two
 defaults and the guard rule (behind `foregroundGuard`, off). `fourth-01` decides on the rules above.
+
+
+## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (experimental-off / free checks, unmeasured)
+
+**What ships (2026-12-21, `specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046, D164 to D170).** Read from the
+third bed's per-seat scan (benchmark D170) and the peer audit of 21 December (four studies, all saying the harness
+moves cost, not the solved rate). `prefix-check`, a free check: what a session loads before its first word, in four
+groups (`session`, `skill`, `references`, `seats`), bytes and `~` tokens, `PREFIX:` for session plus skill, `--max-kb`
+as a gate (REQ-2040). `unpack --lean`: the `pipeline` group and a pointer block of at most 12 lines in place of the
+full one, recorded in the lock (REQ-2041, REQ-2042). `features.sessionBuilds`: the orchestrator builds SMALL and
+MEDIUM itself, red test first, and dispatches no builder below ADDITIVE (REQ-2043). `features.explorers`: up to
+`maxExplorers` read-only `module-explorer` seats on the low tier answer one question each before Phase 1 on ADDITIVE
+and FULL (REQ-2044). `features.handbackGate`: a `SubagentStop` hook that holds the builder's hand-back until its test
+result, bite-check and `files changed:` lines are there (REQ-2045). The loop runner names two host stops,
+`STOPPED-UNCHECKED-ACTION` and `STOPPED-ACCOUNT-SWITCH`, in place of a verdict failure (REQ-2046). The three keys
+are `experimental-off`: nothing of them runs until a person turns them on; the two checks and the flag are free.
+
+**Why it is here.** The readings behind each row:
+
+| Reading | Value | Change |
+|---|---|---|
+| Fixed cost per run over the bare agent on the five cheap task kinds (third-01) | 0.3 to 0.5 USD; 512,698 bytes installed, of which a session reads the pointer block and the skill every run | REQ-2040 to REQ-2042 |
+| Cells that dispatched no seat against cells that dispatched the builder (third-01 per-seat scan) | 19 of 19 at 0.92 USD, weak 2.05, against 30 of 31 at 1.29 USD, weak 3.29, patches 4.9 times the reference | REQ-2043 |
+| Teams-of-agents study (arXiv 2610.17471) and MiniMax Code (arXiv 2612.13801) | cheap seats help when they plan or explore and hurt when they implement; a coordinator with cheap workers cut cost 55 to 77 percent | REQ-2043, REQ-2044 |
+| Tester seat calls in 50 kit runs | 1 (the hand-back check is instruction only) | REQ-2045 |
+| Claude Code 2.1.337 and 2.1.341 headless exits | exit 1 on an unchecked auto-mode action; a stop before another account's session | REQ-2046 |
+
+**The measurement.** Batch `fourth-01` on the third bed (T35 to T44, seeds 1 to 5), four arms, about 200 cells:
+
+| Arm | Install | Keys on |
+|---|---|---|
+| E | PR 50 defaults (full install, `--no-extras`) | none |
+| E-fg | as E | `foregroundGuard` (§26, §28) |
+| E-lean | `unpack --lean` | none |
+| E-plan | as E, `--experimental` | `sessionBuilds`, `explorers`, `handbackGate` |
+
+| Change | Expected | Keep rule |
+|---|---|---|
+| REQ-2040 to REQ-2042 | E-lean prefix bytes under half of E; cost on the cheap task kinds falls toward arm B (0.75 USD) | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50 |
+| REQ-2043 | SMALL and MEDIUM cells cost as the non-delegating cells did | E-plan cost per run at most 1.0 USD; weak assertions at most 2.2 per run |
+| REQ-2044 | planner briefs on ADDITIVE and FULL carry findings; planner turns fall | no rise in cost on FULL cells |
+| REQ-2045 | every builder hand-back carries the three lines; no `WEAK:` line reaches the report unfixed | weak assertions at most 2.0 per run where the builder ran |
+| REQ-2046 | no cell misreads a host stop as a verdict failure | every stop in the records carries its name |
+
+Before rows: third-01 (E 49 of 50 at 1.15 USD, B 46 of 50 at 0.75 USD; Library `benchmark/third-01/`). After rows:
+fourth-01, when it has run on the Linux machine (subscription lane).
+
+**Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the three keys
+`experimental-off`, the two free checks and the `--lean` flag. The keep rules above decide each row; D173 (the lean
+install as the default) waits for the E-lean row.

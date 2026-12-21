@@ -145,6 +145,8 @@ let DRY = false;
 /** The extras (skills-extra/ and their personas) install only with --extras (REQ-2037, D159); --no-extras is the default and stays accepted. */
 let NO_EXTRAS = true;
 let EXPERIMENTAL = false;
+/** `--lean` (REQ-2041, D165): the pipeline group plus the short pointer block (REQ-2042); recorded in the lock, repeated by upgrade. */
+let LEAN = false;
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
 /** Files place() met per group this run: { installed: { group: n }, skipped: { group: n } } (the dry-run tally). */
@@ -220,7 +222,7 @@ const lockKey = (dst) => posixPath(dst);
  */
 /**
  * `install` records how the project installed the kit — { tools, models (the --models overrides), noExtras,
- * experimental, toolGroups (the --tools groups; absent = all) } — so `upgrade` repeats the same install without the flags being typed again (explicit flags still
+ * experimental, lean, toolGroups (the --tools groups; absent = all) } — so `upgrade` repeats the same install without the flags being typed again (explicit flags still
  * override), and a pointer file several tools share speaks for every tool installed, not only the latest command's.
  * A write that names no record (bootstrap) keeps the one already there.
  */
@@ -238,7 +240,7 @@ function writeLock({ bootstrap = false, install = null } = {}) {
 }
 function installRecord() {
   const models = Object.fromEntries(Object.entries(MODEL_OVERRIDES).filter(([, m]) => Object.keys(m).length));
-  const record = { tools: [...POINTER_TOOLS].sort(), models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL };
+  const record = { tools: [...POINTER_TOOLS].sort(), models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL, lean: LEAN };
   // Absent = every group, so a lock from before --tools reads as the full install it was.
   if (TOOL_GROUPS) record.toolGroups = TOOL_GROUPS.slice();
   return record;
@@ -688,6 +690,7 @@ function pointerBlock(tool) {
   const native = TOOLS[tool].style === 'native';
   const nativeSharer = !native && POINTER_TOOLS.find((t) => TOOLS[t] && TOOLS[t].style === 'native' && TOOLS[t].pointer === TOOLS[tool].pointer);
   if (nativeSharer) return pointerBlock(nativeSharer);
+  if (LEAN) return leanPointerBlock(tool, native);
   let playbook = native
     ? 'the `build-module-pipeline` skill (auto-registered under `.claude/skills/`)'
     : '`.builder/playbooks/build-module-pipeline.md`';
@@ -726,6 +729,30 @@ Module/feature builds go through the multi-agent builder pipeline.
   to open a session (verify state fresh, pick the next item, emit its brief), \`graphify\` for
   cheap scoped doc/architecture lookups (query the graph before re-reading big docs), \`caveman\`
   for compressed replies, \`ledger-audit\` for periodic unearned-status sweeps of the ledgers.
+${MARKER_END}`;
+  return pointerFrame(tool, kitPaths(body));
+}
+
+/**
+ * The lean pointer block (REQ-2042, D165): at most 12 lines between the markers. The third bed priced the full block
+ * and the skill at 0.3 to 0.5 USD of fixed cost per run; a session reads this block every run, so it names where
+ * each thing is and says nothing twice. No utility skill: `--lean` installs none.
+ */
+function leanPointerBlock(tool, native) {
+  const other = native && tool !== 'claude-code';
+  const playbook = native ? (other ? 'the `build-module-pipeline` skill (under `.agents/skills/`)' : 'the `build-module-pipeline` skill (under `.claude/skills/`)') : '`.builder/playbooks/build-module-pipeline.md`';
+  const personas = native
+    ? `subagents under \`${other ? ADAPTERS[tool].agentsDir : '.claude/agents'}/\`, dispatched by name`
+    : 'prompt files under `.builder/personas/`: a fresh session per seat, first message the persona file, `PIPELINE_PROFILE.md` and the inputs the playbook names';
+  const body = `${MARKER}
+## Builder pipeline (module builds)
+Module and feature builds go through the builder pipeline.
+- Grounding: \`PIPELINE_PROFILE.md\` (repo root). With template placeholders left, run the discovery prompt in \`builder/DISCOVERY.md\` first.
+- Playbook: ${playbook}.
+- Personas: ${personas}.
+- Optional checks: \`node scripts/features.mjs\` says which are on; a check that is off is never a pass.
+- Ledgers: boards, registry and decision log at the \`PIPELINE_PROFILE.md\` §16 \`paths\`; run artifacts in \`.pipeline/\` (gitignored). The pipeline never merges: it hands MERGE-READY to a person.
+- Commits and PRs carry human authors only: no \`Co-Authored-By:\` trailer for an AI agent, no "Generated with" line.
 ${MARKER_END}`;
   return pointerFrame(tool, kitPaths(body));
 }
@@ -815,6 +842,7 @@ function installTool(tool) {
     }
   }
   console.log(NO_EXTRAS ? 'extras: not installed (--extras adds them)' : 'extras: installed (skills-extra/ and their personas)');
+  if (LEAN) console.log('lean: pipeline group + short pointer block');
   wirePointer(t.pointer, pointerBlock(tool), Boolean(t.mdc));
 }
 
@@ -1693,6 +1721,8 @@ function main() {
                                         models.strong / models.mid, else sonnet for both seat tiers, unless --models says otherwise)
       [--tools <group list|all>]        one tool group or several: spec, audit, orchestrator, hooks, evals, pipeline, hygiene (default all;
                                         the core files come with any group; upgrade repeats what builder.lock.json recorded)
+      [--lean|--no-lean]                the pipeline group with a short pointer block (at most 12 lines) in place of the full one;
+                                        recorded in builder.lock.json, upgrade repeats it; --tools beside it names the groups
     uninstall --tool <list> | --all     remove the kit files builder.lock.json recorded (local edits and project-owned files kept) [--dry-run]
     git-hooks [--dry-run]               arm the commit-msg hook in this clone: commits carry human authors only (no AI co-author trailers)
     git-hooks --secret-scan [--dry-run] arm the pre-commit secret scan in this clone: a staged secret shape rejects the commit
@@ -1729,6 +1759,10 @@ function main() {
    * overrides on record for the tools it does not re-render.
    */
   const recorded = lockMeta().install || null;
+  // --lean (REQ-2041): typed, it wins; upgrade without it repeats the lock; --no-lean returns to the full block.
+  if (argv.includes('--lean')) LEAN = true;
+  else if (argv.includes('--no-lean')) LEAN = false;
+  else if (cmd === 'upgrade' && recorded) LEAN = recorded.lean === true;
   const g = argv.indexOf('--tools');
   if (g !== -1) {
     if (!argv[g + 1] || argv[g + 1].startsWith('--')) die(`--tools needs a value: ${toolGroups.GROUPS.join(', ')} (comma-separated), or all`);
@@ -1740,6 +1774,8 @@ function main() {
   } else if (cmd === 'upgrade' && recorded && Array.isArray(recorded.toolGroups)) {
     TOOL_GROUPS = toolGroups.parse(recorded.toolGroups.filter((x) => toolGroups.GROUPS.includes(x)).join(','));
     if (TOOL_GROUPS) console.log(`tool groups: ${TOOL_GROUPS.join(', ')} (from ${LOCK_FILE}; --tools overrides)`);
+  } else if (LEAN && argv.includes('--lean')) {
+    TOOL_GROUPS = toolGroups.parse('pipeline');
   }
   if (TOOL_GROUPS && g !== -1) console.log(`tool groups: ${TOOL_GROUPS.join(', ')}`);
   if (recorded) {

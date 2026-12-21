@@ -190,3 +190,44 @@ Every phase of the table appears once, as `run` or `skipped (<reason>)`. A phase
 run and not recorded, which the close-out audit treats as a gap. The skipped reasons a report may use: `SMALL`, `MEDIUM`,
 the track's own phase list (`FIX`, `RULINGS`), `no <capability>` for a profile §14 gap, and `not configured` for a feature
 that is off. A skip is never a pass; the behavioural-gate rule above still applies.
+
+## Session builds — `features.sessionBuilds` (REQ-2043, D166; experimental-off)
+
+The third bed's per-seat scan read the builder seat as the cost: cells that dispatched no seat solved 19 of 19 at
+0.92 USD, cells that dispatched the builder solved 30 of 31 at 1.29 USD with more weak assertions and patches 4.9
+times the reference. The studies behind the fourth bed agree: a cheap seat helps when it plans and hurts when it
+implements. With `features.sessionBuilds` on, the orchestrator builds SMALL and MEDIUM itself: no `module-builder` dispatch below ADDITIVE;
+the builder runs on FIX, ADDITIVE and FULL as before. With the key off, SMALL and
+MEDIUM dispatch the builder (REQ-2002, REQ-2012) and rule 1 stands as written.
+
+```
+Phase 0.5   size the run as before; write `Track: SMALL — <reason>` or `Track: MEDIUM — <reason>`
+Phase 2     the orchestrator edits: a red test first, one change at a time, nothing outside the brief's files
+            then: node scripts/track-check.mjs --since <base> [--medium]   (a broken limit escalates — REQ-2003, REQ-2013)
+            then: node scripts/bite-check.mjs --since <base>              (a WEAK test is fixed before Phase 3)
+Phase 3     the orchestrator runs `commands.typecheck` and every tier once and quotes each result line
+Phase 4     MEDIUM only: one auditor dispatch (REQ-2027)
+Phase 7     the report; `Phases:` says `2 run (orchestrator, sessionBuilds)`
+```
+
+The run still dispatches a seat on MEDIUM (the auditor) and on every track above it; a SMALL run under this key
+dispatches none, which the skill's "every run dispatches at least one seat" rule names as its second exception. An
+`ESCALATE:` line from `track-check` continues the run from Phase 1 as ADDITIVE with the orchestrator's diff as context,
+and the builder takes the rows from there. Measured on the fourth bed, arm E-plan (EXPERIMENTS §29).
+
+## Explorers — `features.explorers` (REQ-2044, D167; experimental-off)
+
+A cheap seat that reads and reports helps the planner; one that writes code does not. With `features.explorers` on,
+the orchestrator may dispatch up to `features.explorers.maxExplorers` (4) `module-explorer` seats **in one message,
+before Phase 1**, on an ADDITIVE or FULL run only — never on SMALL or MEDIUM, where there is no planner to read them.
+Each explorer gets **one question** about the repository (where a behaviour lives, which modules a change touches, how
+a pattern is done, what a suite covers) and returns at most 40 lines of findings with `file:line` citations and no
+code. The planner's brief carries the findings under `Explorer findings:`; the planner cites them, it does not repeat
+the search. The persona ships in `agents/experimental/` and installs with `--experimental`; without the key, Phase 1
+starts as before.
+
+```
+Phase 0.7   (ADDITIVE, FULL) write the questions: one per explorer, at most maxExplorers, none that asks for a design
+            dispatch every explorer in ONE message, in the foreground; read every return before Phase 1
+Phase 1     the planner's brief: the digest, the explorer findings, the Size hint — the planner returns `Track hint:` as before
+```

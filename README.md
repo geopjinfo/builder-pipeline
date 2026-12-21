@@ -136,6 +136,7 @@ records, how to resume, and the troubleshooting table.
 | `uninstall --tool <list> \| --all [--dry-run]` | remove the kit's files for those tools and its pointer block; project-owned and locally edited files are kept and named |
 | `git-hooks [--dry-run]` | arm the `commit-msg` hook in this clone: commits carry human authors only (agent `Co-Authored-By:` trailers and "Generated with" lines are stripped); never overwrites a hook already there |
 | &nbsp;&nbsp;`[--dry-run] [--extras] [--experimental] [--models strong=x,mid=y \| codex.<tier>=x \| antigravity.<tier>=x]` | options for `unpack` / `upgrade`; the utility skills of `skills-extra/` install only with `--extras` |
+| &nbsp;&nbsp;`[--lean \| --no-lean]` | the `pipeline` group with a pointer block of at most 12 lines in place of the full one; recorded in the lock, `upgrade` repeats it; `run prefix-check` measures what a session loads |
 | `verify` | the install and `PIPELINE_PROFILE.md`, including its §16 settings block |
 | `features` | which optional checks are on, off, unmeasured or experimental |
 | `doctor [--tool <list>] [--json]` | per tool: each kit feature supported, partial or unsupported, and why |
