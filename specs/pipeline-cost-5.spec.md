@@ -114,7 +114,7 @@ E (PR 50 defaults), E-fg (`foregroundGuard` on), E-lean (`--lean` install), E-pl
 
 | Change | Expected | Keep rule |
 |---|---|---|
-| REQ-2040 to REQ-2042 | E-lean prefix bytes under half of E; cost on the five cheap task kinds falls toward arm B | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50 |
+| REQ-2040 to REQ-2042 | measured before the run (`prefix-check`, 21 Dec): E prefix 39,790 bytes, E-lean 38,847; the lean block cuts 2.4 percent because the skill is 37,976 of the bytes; the lean install cuts the installed instruction files 342,665 → 254,152 and the seat files 72,580 → 28,437. Expected: a small cost fall on the cheap task kinds; the skill is the next prefix lever (reserved for a next spec) | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50; the skill's share of the prefix is reported |
 | REQ-2043 | cells that would have dispatched the builder on SMALL or MEDIUM cost as the non-delegating cells did (0.92 USD) | E-plan cost per run at most 1.0 USD; weak assertions at most 2.2 |
 | REQ-2044 | planner briefs on ADDITIVE and FULL carry findings; planner turns fall | no rise in cost on FULL cells |
 | REQ-2045 | every builder hand-back carries the three lines; 0 `WEAK:` lines reach the report unfixed | weak assertions at most 2.0 per run where the builder ran |

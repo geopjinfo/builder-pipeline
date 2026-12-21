@@ -1136,14 +1136,15 @@ are `experimental-off`: nothing of them runs until a person turns them on; the t
 
 | Change | Expected | Keep rule |
 |---|---|---|
-| REQ-2040 to REQ-2042 | E-lean prefix bytes under half of E; cost on the cheap task kinds falls toward arm B (0.75 USD) | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50 |
+| REQ-2040 to REQ-2042 | measured before the run with `prefix-check` on the third bed: E prefix 39,790 bytes (pointer block 1,814, skill 37,976), E-lean 38,847 (block 871): the lean block cuts 2.4 percent of the prefix, because the skill is 95 percent of it; the lean install cuts the installed instruction files from 342,665 to 254,152 bytes and the seat files from 72,580 to 28,437. Expected: a small cost fall on the cheap task kinds from the smaller seat set; the prefix lever is the skill, which a next spec splits or shortens | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50; the skill's share of the prefix is reported |
 | REQ-2043 | SMALL and MEDIUM cells cost as the non-delegating cells did | E-plan cost per run at most 1.0 USD; weak assertions at most 2.2 per run |
 | REQ-2044 | planner briefs on ADDITIVE and FULL carry findings; planner turns fall | no rise in cost on FULL cells |
 | REQ-2045 | every builder hand-back carries the three lines; no `WEAK:` line reaches the report unfixed | weak assertions at most 2.0 per run where the builder ran |
 | REQ-2046 | no cell misreads a host stop as a verdict failure | every stop in the records carries its name |
 
-Before rows: third-01 (E 49 of 50 at 1.15 USD, B 46 of 50 at 0.75 USD; Library `benchmark/third-01/`). After rows:
-fourth-01, when it has run on the Linux machine (subscription lane).
+Before rows: third-01 (E 49 of 50 at 1.15 USD, B 46 of 50 at 0.75 USD; Library `benchmark/third-01/`); the prefix
+readings above (21 Dec, kit 4ce1a23, arms E and E-lean installed on a copy of the bed). After rows: fourth-01, when it
+has run on the Linux machine (subscription lane).
 
 **Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the three keys
 `experimental-off`, the two free checks and the `--lean` flag. The keep rules above decide each row; D173 (the lean
