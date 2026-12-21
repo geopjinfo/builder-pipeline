@@ -7,7 +7,7 @@
  *
  *   npx builder-pipeline unpack --tool claude-code
  *   npx builder-pipeline unpack --tool claude-code,codex
- *   npx builder-pipeline unpack --tool all [--dry-run] [--no-extras] [--experimental]
+ *   npx builder-pipeline unpack --tool all [--dry-run] [--extras] [--experimental]
  *   npx builder-pipeline unpack --tool claude-code --models strong=opus,mid=haiku
  *   npx builder-pipeline unpack --tool claude-code --tools spec,audit   (one tool group or several; default all — scripts/lib/tool-groups.cjs)
  *   npx builder-pipeline upgrade [--tool claude-code] [--dry-run] [--prune]   (an install from an older kit release)
@@ -27,8 +27,10 @@
  * unpack/upgrade read builder.choices.json: a kit skill or persona that clashes with a project item and has no
  * recorded choice is skipped and reported, never installed (setupClashCheck below).
  *
- * --no-extras skips the optional utility skills in skills-extra/ (status-and-next, caveman,
- * graphify, ledger-audit — see skills-extra/README.md) and the personas they ship (skills-extra/<name>/agents/).
+ * --extras adds the optional utility skills in skills-extra/ (status-and-next, caveman, graphify, ledger-audit — see
+ * skills-extra/README.md) and the personas they ship (skills-extra/<name>/agents/). They are not installed by default
+ * (REQ-2037): in 100 kit cells of the third benchmark bed the repo-auditor seat never ran and no utility skill was on the
+ * build path, and every installed file is instruction text the session carries. --no-extras names the default and stays accepted.
  * --experimental also installs the experimental files (agents/experimental/, tooling/experimental/). They are
  * shipped but unproven; EXPERIMENTS.md names the measurement that promotes or removes each one.
  * --tools <group>[,<group>] installs one part of the kit: spec, audit, orchestrator, hooks, evals, pipeline or hygiene, plus the
@@ -140,7 +142,8 @@ function kitScript(name) {
 
 // --------------------------- small helpers ---------------------------------
 let DRY = false;
-let NO_EXTRAS = false;
+/** The extras (skills-extra/ and their personas) install only with --extras (REQ-2037, D159); --no-extras is the default and stays accepted. */
+let NO_EXTRAS = true;
 let EXPERIMENTAL = false;
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
@@ -574,12 +577,13 @@ function experimentalAgentFiles() {
 // (adapters/lib/<tool>.cjs) renders it into that harness's agent format at install time; every dotBuilder tool
 // consumes it as-is (prompt text).
 //
-// Tier → model per native tool. Claude Code defaults to opus/sonnet/haiku; Codex ships no defaults (an agent with no
-// `model` inherits the session's); Antigravity uses its adapter's pro/flash defaults. Override per install with
+// Tier → model per native tool. Claude Code defaults to sonnet for both seat tiers and haiku for low (REQ-2038, D161:
+// Sonnet seats solved more cells at half the cost of Opus seats on the third benchmark bed); Codex ships no defaults
+// (an agent with no `model` inherits the session's); Antigravity uses its adapter's pro/flash defaults. Override per install with
 // --models strong=<x>,mid=<y> (Claude Code) or --models codex.strong=<x>,antigravity.mid=<y> (the setup-builder skill
 // picks these by inspecting the user's harness/subscription). Everyone else records the mapping in
 // PIPELINE_PROFILE.md §12 instead.
-const TIER_TO_CLAUDE_MODEL = { strong: 'opus', mid: 'sonnet', low: 'haiku' };
+const TIER_TO_CLAUDE_MODEL = { strong: 'sonnet', mid: 'sonnet', low: 'haiku' };
 const MODELS = { 'claude-code': TIER_TO_CLAUDE_MODEL, codex: {}, antigravity: {} };
 
 /** A path an adapter returns (always `/`) as this platform's relative path, so one file has one spelling. */
@@ -739,9 +743,13 @@ ${body}`;
 }
 
 // --------------------------- commands --------------------------------------
+/** The Codex target is kept, not supported (REQ-2039, D162): the benchmark's kit-on-Codex batch doubled turns and added regressions with no gain. */
+const CODEX_LEGACY_LINE = 'codex: a legacy target — not supported for the build pipeline (kit-on-Codex benchmark, third-codex); the files install as before; removal is planned for the next major release';
+
 function installTool(tool) {
   const t = TOOLS[tool];
   console.log(`\n[${tool}] ${t.label}`);
+  if (tool === 'codex') console.log(CODEX_LEGACY_LINE);
   const references = filesUnder(path.join('skills', 'references'));
   if (t.style === 'native') {
     const a = ADAPTERS[tool];
@@ -806,6 +814,7 @@ function installTool(tool) {
       else installPlain('agent', path.basename(file, '.md'), src, path.join('.builder', 'personas', file));
     }
   }
+  console.log(NO_EXTRAS ? 'extras: not installed (--extras adds them)' : 'extras: installed (skills-extra/ and their personas)');
   wirePointer(t.pointer, pointerBlock(tool), Boolean(t.mdc));
 }
 
@@ -1648,7 +1657,7 @@ function main() {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
   DRY = argv.includes('--dry-run');
-  NO_EXTRAS = argv.includes('--no-extras');
+  NO_EXTRAS = !argv.includes('--extras');
   EXPERIMENTAL = argv.includes('--experimental');
   FORCE = argv.includes('--force');
   PRUNE = argv.includes('--prune');
@@ -1679,8 +1688,9 @@ function main() {
     unpack --tool <list|all>            install (copy-if-absent; undecided clashes are skipped)
     upgrade [--tool <list|all>]         refresh kit-owned files (backup first; --force over local edits);
                                         names files this release dropped as stale, --prune deletes them (backup first)
-      [--dry-run] [--no-extras|--extras] [--experimental|--no-experimental] [--models strong=x,mid=y | codex.<tier>=x | antigravity.<tier>=x]
-                                        (Claude Code agents take PIPELINE_PROFILE.md §16 models.strong / models.mid unless --models says otherwise)
+      [--dry-run] [--extras|--no-extras] [--experimental|--no-experimental] [--models strong=x,mid=y | codex.<tier>=x | antigravity.<tier>=x]
+                                        (the extras of skills-extra/ install only with --extras; Claude Code agents take PIPELINE_PROFILE.md §16
+                                        models.strong / models.mid, else sonnet for both seat tiers, unless --models says otherwise)
       [--tools <group list|all>]        one tool group or several: spec, audit, orchestrator, hooks, evals, pipeline, hygiene (default all;
                                         the core files come with any group; upgrade repeats what builder.lock.json recorded)
     uninstall --tool <list> | --all     remove the kit files builder.lock.json recorded (local edits and project-owned files kept) [--dry-run]
@@ -1708,14 +1718,14 @@ function main() {
 
   e.g. node builder/cli.js unpack --tool claude-code,codex
        node builder/cli.js unpack --tool claude-code --tools audit   (the review and audit gates alone)
-       node builder/cli.js upgrade --dry-run   (repeats the --tool/--tools/--models/--no-extras/--experimental builder.lock.json recorded)`);
+       node builder/cli.js upgrade --dry-run   (repeats the --tool/--tools/--models/--extras/--experimental builder.lock.json recorded)`);
     process.exit(cmd ? 1 : 0);
   }
 
   /**
    * The install builder.lock.json recorded (writeLock) is upgrade's default: tools, the --models overrides,
-   * --no-extras and --experimental. A flag given here overrides it (`--extras` / `--no-experimental` switch a recorded
-   * one off). unpack takes its flags as typed — it is the command that sets them — but keeps the recorded --models
+   * the extras (recorded as noExtras, true by default since REQ-2037) and --experimental. A flag given here overrides
+   * it (`--extras` / `--no-extras`, `--experimental` / `--no-experimental`). unpack takes its flags as typed — it is the command that sets them — but keeps the recorded --models
    * overrides on record for the tools it does not re-render.
    */
   const recorded = lockMeta().install || null;
@@ -1765,6 +1775,7 @@ function main() {
   }
   for (const [tier, model] of Object.entries(fromProfile)) MODELS['claude-code'][tier] = model;
   if (Object.keys(fromProfile).length) console.log(`model mapping (PIPELINE_PROFILE.md §16 models): ${Object.entries(fromProfile).map(([k, v]) => `${k}=${v}`).join(', ')} (--models overrides)`);
+  else if (['unpack', 'upgrade'].includes(cmd)) console.log(`models: tier defaults strong=${TIER_TO_CLAUDE_MODEL.strong}, mid=${TIER_TO_CLAUDE_MODEL.mid} for Claude Code (declare models.strong / models.mid in PIPELINE_PROFILE.md §16, or pass --models)`);
 
   const m = argv.indexOf('--models');
   if (m !== -1 && argv[m + 1]) {

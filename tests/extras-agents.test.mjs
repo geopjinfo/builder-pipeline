@@ -4,7 +4,7 @@
  * WHY. A skill that dispatches a seat by name is broken if the seat is not in the harness's registry: on Claude
  * Code a Workflow `agentType` resolves from `.claude/agents/`, and a persona left inside the skill's folder never
  * loads. So an extra's personas go where `agents/*.md` go (transformed for a native harness, verbatim to
- * `.builder/personas/` elsewhere), copy-if-absent, and `--no-extras` installs none of them.
+ * `.builder/personas/` elsewhere), copy-if-absent, only with `--extras` (REQ-2037); the default install has none of them.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -55,7 +55,7 @@ describe('extra personas — native install (claude-code)', () => {
     const kept = EXTRA_AGENTS[0];
     mkdirSync(join(root, '.claude', 'agents'), { recursive: true });
     writeFileSync(join(root, '.claude', 'agents', 'unrelated-local.md'), 'mine');
-    const r = unpack(root, '--tool', 'claude-code');
+    const r = unpack(root, '--tool', 'claude-code', '--extras');
     assert.equal(r.status, 0, r.out);
     for (const { skill, file } of EXTRA_AGENTS) {
       const installed = readFileSync(join(root, '.claude', 'agents', file), 'utf8');
@@ -68,11 +68,11 @@ describe('extra personas — native install (claude-code)', () => {
     const auditor = readFileSync(join(root, '.claude', 'agents', 'repo-auditor.md'), 'utf8');
     assert.match(auditor, /^name: repo-auditor$/m);
     assert.match(auditor, /^tools: Read, Grep, Glob, Bash$/m, 'the synthesis seat is read-only');
-    assert.match(auditor, /^model: opus$/m);
+    assert.match(auditor, /^model: sonnet$/m); // REQ-2038: sonnet is the strong tier default
     assert.ok(existsSync(join(root, '.claude', 'skills', 'repo-audit', 'audit-workflow.js')));
 
     writeFileSync(join(root, '.claude', 'agents', kept.file), 'local edit');
-    const again = unpack(root, '--tool', 'claude-code');
+    const again = unpack(root, '--tool', 'claude-code', '--extras');
     assert.equal(again.status, 0, again.out);
     assert.equal(readFileSync(join(root, '.claude', 'agents', kept.file), 'utf8'), 'local edit', 'copy-if-absent overwrote a persona');
   });
@@ -93,7 +93,7 @@ describe('extra personas — non-native install (opencode)', () => {
   });
 
   test('with extras: each lands verbatim in .builder/personas/', () => {
-    const r = unpack(root, '--tool', 'opencode');
+    const r = unpack(root, '--tool', 'opencode', '--extras');
     assert.equal(r.status, 0, r.out);
     for (const { skill, file } of EXTRA_AGENTS) {
       const installed = join(root, '.builder', 'personas', file);

@@ -1,5 +1,9 @@
 # Adapter — Codex (and similar single-agent CLIs)
 
+> **Legacy target.** `codex` is a legacy target: kept for existing installs and is not supported for the build pipeline: on Codex the
+> kit doubled the turns, quadrupled the tokens and added regressions with no accuracy gain (the kit-on-Codex benchmark,
+> November 2026). `unpack --tool codex` and `doctor --tool codex` say so; removal is planned for the next major release.
+
 > **Commands.** Written for the npm-package install: a kit script runs as `npx --no-install builder-pipeline run <name>`. With the
 > kit copied in as a `builder/` folder ([`UNPACK.md`](../UNPACK.md)), run it from the project's `scripts/` copy with Node.
 

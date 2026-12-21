@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * PreToolUse hook (matcher `ScheduleWakeup|CronCreate|Monitor`) — a pipeline run waits for no timer. CLAUDE CODE ONLY.
+ * PreToolUse hook (matcher `ScheduleWakeup|CronCreate|Monitor|Task|Agent`) — a pipeline run waits for no timer, and
+ * no seat runs in the background. CLAUDE CODE ONLY.
  *
  * WHY. The foreground rule (specs/pipeline-sizing.spec.md REQ-2004) says every seat returns in the same step and no
  * timer, wake-up or sleep waits for one. The rule is in the skill text, and the benchmark still measured 9 of 50 runs
@@ -16,6 +17,12 @@
  * checkout whose sessions exist to run the pipeline. The hook denies the call and names the rule; the orchestrator
  * dispatches the seat and waits for its return instead.
  *
+ * THE SECOND RULE (specs/pipeline-cost-4.spec.md REQ-2033). The third bed's one kit miss (E-T43-s1) passed every hidden
+ * test: the session dispatched the builder with `run_in_background: true`, ended its turn "waiting for its completion
+ * notice", and the run closed with the work half-applied. No timer was called, so the first rule could not see it.
+ * A `Task` or `Agent` call (the dispatch tool, under its older and newer name) with `run_in_background` true is denied
+ * under the same reading as a timer: while a run is open, or always with `scope: project`. A foreground dispatch passes.
+ *
  * Protocol: stdin JSON; exit 2 with the reason on stderr blocks the call; exit 0 allows it. A failure in the hook
  * allows the call. The feature key `features.foregroundGuard` gates it: off, or no trusted profile, means the hook
  * passes. Arming is a person's deliberate act: copy this file and `hook-trust.cjs` to `.claude/hooks/` and add the
@@ -26,6 +33,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const TIMER_TOOLS = ['ScheduleWakeup', 'CronCreate', 'Monitor'];
+/** The seat dispatch tool: `Task` in older Claude Code releases, `Agent` in newer ones. */
+const DISPATCH_TOOLS = ['Task', 'Agent'];
 const DEFAULT_OPEN_HOURS = 12;
 
 const SCOPES = ['run', 'project'];
@@ -62,20 +71,26 @@ function openRuns(root, runs, openHours, now = Date.now()) {
  * @returns {{ block: false } | { block: true, reason: string }}
  */
 function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}) {
-  if (!input || !TIMER_TOOLS.includes(input.tool_name)) return { block: false };
+  if (!input) return { block: false };
+  const timer = TIMER_TOOLS.includes(input.tool_name);
+  const background = DISPATCH_TOOLS.includes(input.tool_name) && input.tool_input?.run_in_background === true;
+  if (!timer && !background) return { block: false };
   const feature = settings?.features?.foregroundGuard;
   const state = feature?.state ?? 'experimental-off';
   if (!/^(on|experimental-on)$/.test(state)) return { block: false };
   const runs = String(settings?.paths?.runs ?? '.pipeline');
-  const rule = '  Every seat runs in the foreground (REQ-2004, REQ-2022): dispatch it and wait for its return in the same step. No timer, wake-up or sleep waits for a seat.';
+  const rule = timer
+    ? '  Every seat runs in the foreground (REQ-2004, REQ-2022): dispatch it and wait for its return in the same step. No timer, wake-up or sleep waits for a seat.'
+    : '  Every seat runs in the foreground (REQ-2004, REQ-2033): dispatch it without run_in_background and read its return in the same step. A run never ends its turn while a seat is running.';
+  const what = timer ? `${input.tool_name}` : `${input.tool_name} with run_in_background`;
   const scope = SCOPES.includes(feature?.scope) ? feature.scope : 'run';
   if (scope === 'project') {
-    return { block: true, reason: `Blocked ${input.tool_name}: features.foregroundGuard.scope is "project" — this checkout runs the pipeline, and a pipeline run waits for no timer.\n${rule}` };
+    return { block: true, reason: `Blocked ${what}: features.foregroundGuard.scope is "project" — this checkout runs the pipeline, and a pipeline run waits for no timer and runs no seat in the background.\n${rule}` };
   }
   const open = openRuns(root, runs, Number(feature?.openHours) > 0 ? Number(feature.openHours) : DEFAULT_OPEN_HOURS, now);
   if (!open.length) return { block: false };
   const file = path.relative(root, open[0].path).split(path.sep).join('/');
-  return { block: true, reason: `Blocked ${input.tool_name}: a pipeline run is open (${file}, written in the last openHours).\n${rule}` };
+  return { block: true, reason: `Blocked ${what}: a pipeline run is open (${file}, written in the last openHours).\n${rule}` };
 }
 
 function trustLib() {
@@ -110,4 +125,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, openRuns, TIMER_TOOLS, DEFAULT_OPEN_HOURS, SCOPES };
+module.exports = { decide, openRuns, TIMER_TOOLS, DISPATCH_TOOLS, DEFAULT_OPEN_HOURS, SCOPES };

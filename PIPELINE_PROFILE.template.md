@@ -149,7 +149,7 @@ on `features.orchestratorModel` to be warned when a session runs on another.
 
 | Harness in use | strong = | mid = | How a phase is launched at that model |
 |---|---|---|---|
-| `<e.g. claude-code>` | `<e.g. opus>` | `<e.g. sonnet>` | `<baked into .claude/agents/ frontmatter at install>` |
+| `<e.g. claude-code>` | `<e.g. sonnet>` | `<e.g. sonnet>` | `<baked into .claude/agents/ frontmatter at install; sonnet is the default for both seat tiers>` |
 | `<e.g. codex>` | `<model id from ~/.codex config / subscription>` | `<model id>` | `<e.g. codex exec -m <model> "...persona + inputs...">` |
 | `<other>` | `<…>` | `<…>` | `<per-session model picker / flag / config profile>` |
 

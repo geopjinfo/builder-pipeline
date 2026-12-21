@@ -135,7 +135,7 @@ records, how to resume, and the troubleshooting table.
 | `upgrade [--tool <list\|all>] [--prune]` | refresh kit-owned files (backup first; `--force` over local edits); tools and flags default to the install's, recorded in the lock; files a release dropped are reported `stale`, `--prune` removes them |
 | `uninstall --tool <list> \| --all [--dry-run]` | remove the kit's files for those tools and its pointer block; project-owned and locally edited files are kept and named |
 | `git-hooks [--dry-run]` | arm the `commit-msg` hook in this clone: commits carry human authors only (agent `Co-Authored-By:` trailers and "Generated with" lines are stripped); never overwrites a hook already there |
-| &nbsp;&nbsp;`[--dry-run] [--no-extras] [--experimental] [--models strong=x,mid=y \| codex.<tier>=x \| antigravity.<tier>=x]` | options for `unpack` / `upgrade` |
+| &nbsp;&nbsp;`[--dry-run] [--extras] [--experimental] [--models strong=x,mid=y \| codex.<tier>=x \| antigravity.<tier>=x]` | options for `unpack` / `upgrade`; the utility skills of `skills-extra/` install only with `--extras` |
 | `verify` | the install and `PIPELINE_PROFILE.md`, including its §16 settings block |
 | `features` | which optional checks are on, off, unmeasured or experimental |
 | `doctor [--tool <list>] [--json]` | per tool: each kit feature supported, partial or unsupported, and why |
@@ -176,7 +176,7 @@ Below the matrix, `doctor` adds advisory rows that never change the exit code: o
 `capacity` row (`features.capacity`; load is unmeasured on Windows) and one `reporter` row (`features.reporter`, the
 `orch status` line, never a URL).
 
-The native targets are `claude-code`, `codex` and `antigravity`. The other `--tool` targets — `generic`, `opencode`, `gemini`, `cursor`, `copilot`, `windsurf`, `cline`, `aider` — install as prompt files under `.builder/`, each with its pointer in its own instruction or rules file (`npx --no-install builder-pipeline targets` lists them).
+The native targets are `claude-code` and `antigravity`; `codex` is a legacy target, kept for existing installs but not supported for the build pipeline (the kit-on-Codex benchmark doubled turns and added regressions with no gain) and planned for removal in the next major release. The other `--tool` targets — `generic`, `opencode`, `gemini`, `cursor`, `copilot`, `windsurf`, `cline`, `aider` — install as prompt files under `.builder/`, each with its pointer in its own instruction or rules file (`npx --no-install builder-pipeline targets` lists them).
 
 ## 🧰 One tool, without the pipeline
 

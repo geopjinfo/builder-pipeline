@@ -7,6 +7,37 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **The third-01 keep, fix and cut list (`specs/pipeline-cost-4.spec.md` REQ-2033 to REQ-2039; D156 to D163; EXPERIMENTS
+  §28).** Read from the third benchmark bed (250 cells; the kit with Sonnet seats solved 49 of 50 at 1.15 USD per run,
+  the same cost as the bare agent and 1.5 times a plain CLAUDE.md). The foreground guard
+  (`hooks/claude-code/foreground-guard.cjs`, still `experimental-off`) also matches `Task` and `Agent` and denies a
+  seat dispatch with `run_in_background: true` under the same reading as a timer; the pipeline skill and the sizing
+  reference say a seat is never dispatched in the background and a run never ends its turn while a seat runs (the one
+  kit miss ended its turn waiting on a background builder). New free check `npx --no-install builder-pipeline run
+  bite-check --since <base> [--command "<cmd> {files}"] [--json]`: every test file added or changed since the base runs
+  at the base in a temporary worktree; one that passes there is `WEAK: <file> passes at <base>` (exit 1), else `BITE: n
+  test file(s) fail at <base>` (exit 0); the command is `--command` or §16 `commands.affected`. The hand-back check runs
+  it after every builder return on every track; the builder's finish contract carries the smallest-diff rule and a
+  `files changed: n (unplanned: m)` line. Tests: `tests/pipeline-cost-4.test.mjs`.
+
+### Changed
+
+- **Sonnet is the strong tier default for Claude Code (REQ-2038, D161).** `unpack` and `upgrade` write `model: sonnet`
+  for both seat tiers when PIPELINE_PROFILE.md §16 declares no model and `--models` is not given; §16 and the flag win
+  as before (REQ-2021). The install prints the defaults it took. Why: on the third bed Sonnet seats solved two cells
+  more than Opus seats at half the cost, with fewer forbidden-file touches.
+- **The utility skills install only with `--extras` (REQ-2037, D159).** `unpack` leaves `skills-extra/` and the
+  personas it ships out unless `--extras` is given; `--no-extras` names the default and stays accepted; the lock
+  keeps `install.noExtras`, so `upgrade` of an install that had the extras keeps them. The default Claude Code install
+  falls from 658,161 to 512,698 bytes of instruction files (`tests/pipeline-cost-4.test.mjs` keeps it under 540,000).
+
+### Deprecated
+
+- **The Codex target (REQ-2039, D162).** `unpack --tool codex`, `upgrade` and `doctor --tool codex` print that `codex`
+  is a legacy target, not supported for the build pipeline; the files install as before. On Codex the kit doubled the
+  turns, quadrupled the tokens and added regressions with no accuracy gain (the kit-on-Codex benchmark). Removal is
+  planned for the next major release.
+
 - **Seat model parity (`specs/pipeline-cost-3.spec.md` REQ-2021, REQ-2031 and REQ-2032; D150, D151; EXPERIMENTS §27).** The
   Claude Code install (`unpack`, `upgrade`) reads `models.strong` / `models.mid` from PIPELINE_PROFILE.md §16 for the
   agents' `model:` lines; `--models` on the command still wins, tier by tier; the lock records only the flag, never the

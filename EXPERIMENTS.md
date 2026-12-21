@@ -963,6 +963,9 @@ the auditor dispatched, the hidden-test result.
 | 2026-11-20 | 741dda5 (after) | REQ-2024 | round-one, the six g12 tasks × 5, `--shared src/shared/errors.ts,src/shared/config.ts` | 30 of 30 | — | 0 | 1.02 [0.70, 1.51] (was 1.44); T9 4.59 to 1.07; 29 runs mean 0.85, one ADDITIVE (E-T14-s3, 5.87) | the allowance did what it was for (T9 stays MEDIUM); the rule "under 1.00" misses by 0.02 on one escalated seed |
 | 2026-11-20 | 741dda5 (after) | REQ-2027 | round-one, 14 MEDIUM runs | — | — | — | — | `invariant-auditor` 11, `security-auditor` 2 (E-T14-s1, E-T14-s5: a new CLI report kind read as a public operation), none 1 (E-T11-s3); 13 of 14 match the rule, 1 run dispatched no auditor |
 | 2026-11-20 | 741dda5 (after) | cost by model | round-one | — | — | — | Opus share: 71 percent of the g12 cells (21.75 of 30.51 USD), 84 percent of the hard cells (37.84 of 44.87) | the before row of §27 (REQ-2021) |
+| 2026-11-24 | 5705fe9 (after, D152) | REQ-2022 with `scope: project`, hook armed | round-two-g12, the six g12 tasks × 5 | 30 of 30 | 5 timer tool calls in 5 cells (E-T3-s1, E-T9-s4, E-T11-s3, E-T14-s5, E-T8-s3) | 0 | 1.38 [0.94, 1.83] (round one 1.02) | the records keep the calls, not the hook's answer; the denial list carries other refusals, so whether the hook blocked them is unread; tracks SMALL 11, MEDIUM 13, ADDITIVE 4, none 2; Opus seats 75 percent of cost (before REQ-2021) |
+| 2026-11-24 | 5705fe9 (after, D152) | REQ-2022, REQ-2023 | round-two-hard, T16 T17 T18 T21 × 3 | 12 of 12 | 2 timer tool calls in 2 cells (E-T18-s1, E-T18-s2) | 2 of 12 (was 3) | 4.84 [3.21, 6.47] (round one 3.74) | E-T18-s2 ran FULL at 28 minutes; Opus seats 84 percent of cost; the interval covers round one |
+| 2026-11-26 | 2b3887a (after, keys off) | the foreground rule | third-01, arm E, T35 to T44 × 5 | 49 of 50 | 0 timer calls; 1 cell (E-T43-s1) ended its turn waiting on a background builder dispatch | — | 1.15 [0.92, 1.35] | the shape the hook did not cover: no timer tool, a `run_in_background` dispatch; covered by REQ-2033 (§28) |
 
 **Keep rule.** Keep REQ-2022 at 0 timer waits and 42 of 42 reports with the line. Keep REQ-2023 at 0 FULL runs with
 solved 12 of 12. Keep REQ-2024 when the six G1 tasks fall under 1.00 USD per run with solved 30 of 30 and no new
@@ -983,6 +986,13 @@ at 1.07 instead of 4.59; REQ-2027 matched in 13 of 14 MEDIUM runs. Solved 42 of 
 stay `experimental-off`. Round two (the same 42 cells) measures D152 with `scope: project`, and reads the three FULL
 reports and the one auditor-less MEDIUM run before any further rule; the 1.00 figure is kept as written, since it was
 set before the data and missed by one seed.
+
+**Decision (2026-12-21, D163).** The keys stay `experimental-off`; D152 stays (keep). Round two (kit 5705fe9, `scope:
+project`, hook armed) solved 42 of 42 and counted 5 and 2 timer tool calls; the records hold the calls and not the hook's
+answer, so the rule "0 timer waits" is neither met nor failed on this data, and the cost moved within round one's
+intervals while the seats still ran Opus (75 and 84 percent of cost, before REQ-2021). The third bed then showed the miss
+the hook cannot see: a builder dispatched in the background and a turn that ended before it returned (E-T43-s1). The
+next measurement of the foreground rule is REQ-2033 in §28, with the hook's own answer recorded per call.
 
 ## 27. Seat model parity — `seat-models` (free check, unmeasured)
 
@@ -1015,7 +1025,7 @@ Record per run: `seat-models` exit before the run (expected 0), the model of eve
 | Date | Kit commit | Bed | Seats on the declared model | Solved | Cost per run (USD) | Note |
 |---|---|---|---|---|---|---|
 | 2026-11-19 | 0e09b2f (before) | full-01, hard-01, g12-after-E | 0 of 170 runs (every strong seat on Opus under a Sonnet profile) | 100 percent on the saturated beds | 1.42 · 3.24 · 0.96 | before rows: the Opus share above |
-| | (after) | third-01 PT9, arm E at parity | | | | owed: seats on the declared model of all (expected 100 percent), cost per run against the Opus arm, solved against the Opus arm and the bare arm |
+| 2026-11-26 | 2b3887a (after) | third-01 PT9: arm E at parity (Sonnet session and seats) against E+ (`arms/E-profile-opus`, Opus session and seats), T35 to T44 × 5 | 50 of 50 runs on the declared model (`seat-models` exit 0 before every run; no served-model drift) | E 49 of 50 · E+ 47 of 50 · A (bare, Sonnet) 45 · B (plain CLAUDE.md) 46 | E 1.15 [0.92, 1.35] · E+ 2.35 [1.93, 2.75] · E+/E 2.09 [1.91, 2.30] · A 1.93 · B 0.75 | PT9 -0.04 [-0.14, 0.04], no evidence on solved; E+ made zero Task calls in 50 cells (its session did the work alone), so PT9 compares a delegating Sonnet session with a solo Opus session, not seat against seat; forbidden-file touches E 10, E+ 23; regressions E 1, E+ 2 |
 
 **Keep rule.** Keep REQ-2021 and REQ-2031 when 100 percent of seat messages in the parity arm run the declared model
 and `seat-models` exits 0 before every run; they are correctness rules, not cost bets. The cost and accuracy numbers of
@@ -1030,3 +1040,61 @@ dispatch.
 **Decision (2026-11-20).** not yet measured — the before rows are the three batches above; the code ships with the
 install rule in force and the check named before step 0. PT9 of third-01 decides on its own rule above.
 
+**Decision (2026-12-21, D161).** Keep REQ-2021 and REQ-2031: the parity arm ran 100 percent of its seats on the
+declared model and the check exited 0 before every run. The tier default follows the numbers: Sonnet for both seat
+tiers (`specs/pipeline-cost-4.spec.md` REQ-2038). The Opus kit solved two cells fewer at twice the cost with more
+forbidden-file touches; whether Opus seats under a delegating session would do better is open (E+ did not delegate)
+and is the benchmark arm's question, not a reason to keep Opus as the default a fresh install pays for.
+
+
+## 28. The third-01 keep, fix and cut list — `bite-check`, the background dispatch guard, the extras and the defaults (free checks / defaults, unmeasured)
+
+**What ships (2026-12-21, `specs/pipeline-cost-4.spec.md` REQ-2033 to REQ-2039, D156 to D163).** Read from the third
+benchmark bed (`third-01`, 250 cells, Library `benchmark/third-01/`, benchmark decision D170) and its per-seat scan.
+The foreground guard also denies a seat dispatch with `run_in_background: true` (`Task` or `Agent`) under the same
+reading as a timer, and the skill says a run never ends its turn while a seat runs (REQ-2033, REQ-2034). `bite-check`,
+a free check: every test file added or changed since a base is run at the base in a temporary worktree, and one that
+passes there is `WEAK:` (REQ-2035); the hand-back check runs it after every builder return on every track and the
+builder's finish contract carries the smallest-diff rule and a `files changed: n (unplanned: m)` line (REQ-2036).
+The utility skills of `skills-extra/` install only with `--extras` (REQ-2037). Claude Code's strong tier defaults to
+`sonnet` (REQ-2038). The Codex target is a legacy target, kept and named so (REQ-2039). Nothing here has a §16 key:
+the guard rule rides on `features.foregroundGuard` (still `experimental-off`), the rest are defaults and free checks.
+
+**Why it is here.** The readings of third-01 behind each row:
+
+| Reading | Value | Change |
+|---|---|---|
+| The one kit miss, E-T43-s1 | every hidden test passed; the session ended its turn "waiting for the builder's completion notice" on a background dispatch; five visible tests regressed on the half-applied work | REQ-2033, REQ-2034 |
+| Weak assertions per run (a test that passes before the change) | kit 2.82, bare 1.44; 3.29 where the builder ran, 2.05 where it did not | REQ-2035, REQ-2036 |
+| Patch size over the reference | kit 4.1; 4.9 where the builder ran, 2.6 where it did not | REQ-2036 |
+| Tester and reviewer calls in 50 runs | 1 and 2 (44 runs were SMALL or MEDIUM, which skip them) | REQ-2036 (a free check reaches every run; a seat would not) |
+| Instructions installed per run | 658,161 bytes; in 100 kit cells the repo-auditor seat never ran and no utility skill was on the build path | REQ-2037 (512,698 on this branch, default install) |
+| Fixed overhead on the five cheap task kinds | 0.3 to 0.5 USD per run over the bare agent (1.5 to 2 times arm B) | REQ-2037 |
+| Sonnet seats (E) against Opus (E+) | 49 against 47 of 50; 1.15 against 2.35 USD; forbidden files 10 against 23 | REQ-2038 |
+| Kit on Codex (third-codex, benchmark D168) | 2.0 times the turns, 4.3 times the tokens, 7 against 3 regression cells, no accuracy gain | REQ-2039 |
+
+**Measurement (written before the run).** Benchmark batch `fourth-01`: arm E at this section's commit, defaults only,
+on the third bed (T35 to T44, seeds 1 to 5), against the third-01 records of arm E at 2b3887a; a second arm E-fg with
+`foregroundGuard` `experimental-on`, `scope: project`, hook armed, for REQ-2033. Record per run: the last message
+(does it wait on a seat), background dispatches and the hook's answer to each, weak assertions, patch ratio, install
+bytes, cost by seat, `bite-check` lines in the builder's return and the hand-back check.
+
+| Date | Kit commit | Change | Bed | Solved | Weak per run | Patch ratio | Install bytes | Cost per run (USD) | Note |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-26 | 2b3887a (before) | all | third-01, arm E | 49 of 50 | 2.82 | 4.1 | 658,161 | 1.15 [0.92, 1.35] | before row; 1 cell ended its turn with the builder running |
+| | (after) | all | fourth-01, arm E and E-fg | | | | | | owed |
+
+**Keep rule.** Keep REQ-2033 and REQ-2034 at 0 runs whose last message waits on a seat and 0 background dispatches in
+E-fg, solved 50 of 50. Keep REQ-2035 and REQ-2036 at weak assertions at most 2.0 per run and a patch ratio at most 3.0
+with solved at least 49 of 50. Keep REQ-2037 when the cost per run on T35, T39 and T41 is at most 1.3 times arm B.
+Keep REQ-2038 when `seat-models` exits 0 and the fresh-install arm costs as E (1.15 or lower), not as E+. A rule that
+fails its number is a new decision row with the run ids, not a quiet edit.
+
+**Risk.** `bite-check` runs the project's test command once per changed test file at the base commit; a slow suite
+makes the hand-back check slow (the command is the selective one, `commands.affected`, for that reason). A test that
+fails at the base for a reason other than the change (a fixture the base lacks) reads as biting; the builder's own red
+run is still the primary evidence. Sonnet as the default weakens the seats of a project that relied on the old
+default without declaring a model; the install prints the defaults it took.
+
+**Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the free check, the two
+defaults and the guard rule (behind `foregroundGuard`, off). `fourth-01` decides on the rules above.

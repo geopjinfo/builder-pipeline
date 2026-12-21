@@ -103,12 +103,12 @@ describe('REQ-2022 — the foreground guard', () => {
     assert.match(read('PIPELINE_PROFILE.template.md'), /"foregroundGuard":\s*\{ "state": "experimental-off", "openHours": 12, "scope": "run" \}/);
     assert.match(read('FEATURES.md'), /^\| `foregroundGuard` \|.*`openHours`, 12.*\[§26\]\(EXPERIMENTS\.md\)/m);
     const adapter = read('adapters/claude-code.md');
-    assert.match(adapter, /"matcher": "ScheduleWakeup\|CronCreate\|Monitor"/);
+    assert.match(adapter, /"matcher": "ScheduleWakeup\|CronCreate\|Monitor\|Task\|Agent"/);
     assert.match(adapter, /foreground-guard\.cjs/);
     assert.match(read('hooks/README.md'), /`claude-code\/foreground-guard\.cjs`.*`features\.foregroundGuard` on, `openHours` \(12\)/);
     const { hooksSettings } = require('../adapters/lib/claude-code.cjs');
     const pre = hooksSettings().hooks.PreToolUse;
-    assert.ok(pre.some((e) => e.matcher === 'ScheduleWakeup|CronCreate|Monitor' && /foreground-guard\.cjs/.test(e.hooks[0].command)));
+    assert.ok(pre.some((e) => e.matcher === 'ScheduleWakeup|CronCreate|Monitor|Task|Agent' && /foreground-guard\.cjs/.test(e.hooks[0].command)));
   });
 });
 

@@ -100,7 +100,7 @@ describe('codex + antigravity together', () => {
 
 test('extras: skill folders land in .agents/skills and their personas render natively', () => {
   const { proj, cli } = project();
-  const r = run(cli, proj, ['unpack', '--tool', 'codex']);
+  const r = run(cli, proj, ['unpack', '--tool', 'codex', '--extras']);
   assert.equal(r.status, 0, r.out);
   const extras = readdirSync(join(PACK, 'skills-extra'), { withFileTypes: true }).filter((e) => e.isDirectory());
   for (const e of extras) assert.ok(existsSync(join(proj, '.agents/skills', e.name, 'SKILL.md')), e.name);
