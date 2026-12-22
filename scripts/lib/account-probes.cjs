@@ -41,7 +41,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { CONFIG_DIR_VAR } = require('./account-paths.cjs');
-const { parseUsageText, parseGatewaySnapshot, SIGN_IN } = require('./accounts.cjs');
+const { parseUsageText, parseGatewaySnapshot, parseStatuslineSnapshot, SIGN_IN } = require('./accounts.cjs');
 const codexRateLimits = require('./codex-ratelimits.cjs');
 
 const DEFAULT_TIMEOUT_MS = 12000;
@@ -353,9 +353,32 @@ function snapshotReading(account, paths, io) {
   }
   let at = null;
   try { at = fsLike.statSync(file).mtime.toISOString(); } catch { at = null; }
-  const reading = parseGatewaySnapshot(json, at || io.now, key);
+  // a status-line snapshot (REQ-2048) is read by its own parser; every other file is a gateway snapshot
+  const reading = isObject(json) && json.kind === 'statusline' ? parseStatuslineSnapshot(json, at || io.now) : parseGatewaySnapshot(json, at || io.now, key);
   if (!reading) return { reading: null, note: `usage snapshot ${b.file}: no ${key ? `keys.${key} with a ` : ''}spend number (budget.key) — usage unmeasured` };
   return { reading, note: null };
+}
+
+/**
+ * The default status-line file, `<account dir>/usage.json` (REQ-2048, D172): read for a Claude Code subscription
+ * account with no `budget.file`, only with `features.usageWindows` on (`io.usageWindows`). Absent: no reading, no
+ * note — a person's session on the account has simply not written it yet.
+ */
+function usageWindowReading(account, paths, io) {
+  if (!io || io.usageWindows !== true) return null;
+  if (account.worker !== 'claude-code' || account.pays !== 'subscription') return null;
+  const b = isObject(account.budget) ? account.budget : {};
+  if (typeof b.file === 'string' && b.file.trim()) return null;
+  const fsLike = io.fs || fs;
+  try {
+    if (!fsLike.existsSync(paths.usageFile)) return null;
+    const json = JSON.parse(fsLike.readFileSync(paths.usageFile, 'utf8'));
+    let at = null;
+    try { at = fsLike.statSync(paths.usageFile).mtime.toISOString(); } catch { at = null; }
+    return parseStatuslineSnapshot(json, at || io.now);
+  } catch {
+    return null;
+  }
 }
 
 /** Every usage reader the account has, run (REQ-210): usageCommand, the budget.file snapshot, Codex rate_limits. */
@@ -369,6 +392,8 @@ function usageReadings(account, paths, io) {
   }
   const snap = snapshotReading(account, paths, io);
   if (snap.reading) out.push(snap.reading);
+  const windows = usageWindowReading(account, paths, io);
+  if (windows) out.push(windows);
   if (account.worker === 'codex') {
     const reading = codexRateLimits.read(paths.configDir);
     if (reading) out.push(reading);
@@ -382,7 +407,7 @@ function usageReadings(account, paths, io) {
  * data for `accounts.assess(account, probes, usage, now)`.
  */
 function collect(account, paths, io = {}) {
-  const io2 = { env: io.env || process.env, now: io.now ?? Date.now(), timeoutMs: io.timeoutMs ?? DEFAULT_TIMEOUT_MS, fs: io.fs || fs };
+  const io2 = { env: io.env || process.env, now: io.now ?? Date.now(), timeoutMs: io.timeoutMs ?? DEFAULT_TIMEOUT_MS, fs: io.fs || fs, usageWindows: io.usageWindows === true };
   const env = probeEnv(io2.env, account.worker, paths.configDir);
   return {
     probes: {
@@ -399,5 +424,5 @@ module.exports = {
   DEFAULT_TIMEOUT_MS, ENV_ALLOW, ENV_ALLOW_PREFIX, FOREIGN_PROBES, PROBES, ANTIGRAVITY_BIN, ANTIGRAVITY_MODELS_ARGS, CLOSED_MARKER,
   probeEnv, runBinary, runCommand, probe, collect,
   parseClaudeAuthStatus, claudeKeyProbe, claudeExpiry, parseCodexLoginStatus, codexAuthExpiry, jwtExpiry, smokeRecord,
-  parseAntigravityModels, antigravityProbe, gatewayProbe, snapshotReading,
+  parseAntigravityModels, antigravityProbe, gatewayProbe, snapshotReading, usageWindowReading, usageReadings,
 };

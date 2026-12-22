@@ -32,7 +32,7 @@ const store = require('./orch-store.cjs');
 const { ROW_ID, stripAnnotation, normalizeStatus } = require('./board-rows.cjs');
 
 const FEATURE = 'boardLoop';
-const STOPS = Object.freeze(['all-pass', 'max-passes', 'not-ready', 'no-progress', 'consecutive-failures', 'rows-blocked', 'scope', 'stall', 'capacity']);
+const STOPS = Object.freeze(['all-pass', 'max-passes', 'not-ready', 'no-progress', 'consecutive-failures', 'rows-blocked', 'scope', 'stall', 'capacity', 'host-stop']);
 const BYPASS = /--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--permission-mode[= ]bypassPermissions|bypassPermissions|--yolo|--full-auto\b/;
 const HARNESS_CONFIG = Object.freeze(['.claude/', 'CLAUDE.md', '.mcp.json', 'PIPELINE_PROFILE.md', 'AGENTS.md', '.codex/', '.agents/']);
 const SETTLED = /^(DONE|DROPPED|DEFERRED→)/;
@@ -181,6 +181,9 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
   // M15 (REQ-1509, REQ-1516): with features.capacity on, the runner reads the governor's record before each pass and
   // holds at 0 lanes; and it samples its worker's RSS by pid, the one honest per-lane memory measurement (D83).
   const capF = profile.feature(settings, capacityLib.FEATURE);
+  const windowsF = profile.feature(settings, 'usageWindows');
+  const windowsOn = windowsF.enabled;
+  const windowsCfg = windowsF.config;
   const capOn = capF.enabled;
   const capCfg = capF.config;
   const orchRoot = store.orchRoot(env, cwd);
@@ -244,23 +247,35 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
       // the signal that took the record to 0 lanes: read once at the first held read, because the last read before
       // the pass runs often says rise-damping (the rise is being delayed) rather than what held
       let heldBy = null;
+      // REQ-2050 (D174): held by the accounts with a resumeAt on the record and features.usageWindows on, the runner
+      // parks until that time plus one interval, up to resumeHoldMaxMinutes; otherwise holdMaxMinutes rules (REQ-1509)
+      let resumeAt = null;
+      const holdLimitMs = () => {
+        const base = capCfg.holdMaxMinutes * 60000;
+        if (!windowsOn || heldBy !== 'accounts' || !resumeAt) return base;
+        const parked = Date.parse(resumeAt) + capCfg.intervalSeconds * 1000 - holdStart;
+        return Math.max(base, Math.min(parked, windowsCfg.resumeHoldMaxMinutes * 60000));
+      };
+      const holdRow = (ended) => ({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended, ...(resumeAt ? { resumeAt } : {}) });
       for (;;) {
         const g = capacityLib.laneCap(orchRoot, Date.now());
         reads += 1;
         if (g.lanes === null || g.lanes > 0) {
           if (heldBy) {
-            log({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended: 'pass' });
+            log(holdRow('pass'));
             say(`capacity: ${g.lanes === null ? 'no fresh record' : `${g.lanes} lane(s)`} — the pass runs after ${reads} read(s)`);
           }
           break;
         }
         if (!heldBy) {
           heldBy = g.heldBinding || g.binding || 'capacity';
-          say(`capacity: 0 lanes (${heldBy}) — holding up to ${capCfg.holdMaxMinutes} min, reading again every ${capCfg.intervalSeconds} s`);
+          resumeAt = g.resumeAt || null;
+          const parked = windowsOn && heldBy === 'accounts' && resumeAt;
+          say(`capacity: 0 lanes (${heldBy}) — ${parked ? `parked until ${resumeAt} (resumeAt), at most ${windowsCfg.resumeHoldMaxMinutes} min` : `holding up to ${capCfg.holdMaxMinutes} min`}, reading again every ${capCfg.intervalSeconds} s`);
         }
-        if (Date.now() - holdStart >= capCfg.holdMaxMinutes * 60000) {
-          log({ kind: 'capacity.hold', reads, seconds: Math.round((Date.now() - holdStart) / 1000), binding: heldBy, ended: 'stop' });
-          return finish('capacity', { detail: `held ${reads} read(s) at 0 lanes — ${heldBy}` });
+        if (Date.now() - holdStart >= holdLimitMs()) {
+          log(holdRow('stop'));
+          return finish('capacity', { detail: `held ${reads} read(s) at 0 lanes — ${heldBy}${resumeAt ? ` (resumes at ${resumeAt})` : ''}` });
         }
         await sleep(holdPollMs);
       }
@@ -323,7 +338,9 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
     const gateDigest = capOutput(gate.text, limit);
     const head = git(cwd, ['rev-parse', 'HEAD']).out;
     const verdict = readVerdict(claude.structuredVerdict(res.events), { head, claimed: ids, exitCode: res.exitCode, denials: claude.denials(res.events) });
-    const why = scopeFaults.length ? `FAILED-SCOPE: ${scopeFaults.join('; ')}` : res.outcome !== 'EXITED' ? `${res.outcome}${res.keyFault ? `: ${res.keyFault}` : ''}` : gate.status !== 0 ? `gate exit ${gate.status}` : verdict.job !== 'VERDICT' ? `${verdict.job}: ${verdict.reason}` : verdict.verdict.verdict !== 'PASS' ? `verdict ${verdict.verdict.verdict}` : null;
+    // a host stop (REQ-2046): Claude Code ended the worker itself; the row is not at fault and the pass is not retried
+    const host = res.outcome === 'EXITED' ? claude.hostStop(claude.resultOf(res.events), res.stderr, res.exitCode) : null;
+    const why = scopeFaults.length ? `FAILED-SCOPE: ${scopeFaults.join('; ')}` : host ? host : res.outcome !== 'EXITED' ? `${res.outcome}${res.keyFault ? `: ${res.keyFault}` : ''}` : gate.status !== 0 ? `gate exit ${gate.status}` : verdict.job !== 'VERDICT' ? `${verdict.job}: ${verdict.reason}` : verdict.verdict.verdict !== 'PASS' ? `verdict ${verdict.verdict.verdict}` : null;
     const passed = why === null;
     const turns = res.events.filter((e) => e && e.type === 'assistant').length;
     const result = claude.resultOf(res.events);
@@ -339,9 +356,12 @@ async function runLoop({ cwd, settings, accountName, board, morePasses = 0, io =
       snapshots.snapshot({ repo: cwd, runId: 'loop', lane: key, branch, worktree: cwd });
       git(cwd, ['checkout', '--', '.']);
       git(cwd, ['clean', '-fdq', '-e', '.pipeline']);
-      state.consecutiveFailures += 1;
-      state.retries[row.id] = (state.retries[row.id] || 0) + 1;
+      if (!host) {
+        state.consecutiveFailures += 1;
+        state.retries[row.id] = (state.retries[row.id] || 0) + 1;
+      }
       if (scopeFaults.length) stop = 'scope';
+      else if (host) stop = 'host-stop';
       else if (state.retries[row.id] >= cfg.maxRetriesPerRow) {
         fs.writeFileSync(boardFile, setStatus(fs.readFileSync(boardFile, 'utf8'), row, `BLOCKED (loop: ${state.retries[row.id]} failed passes)`));
         git(cwd, ['add', '--', posix(path.relative(cwd, boardFile))]);

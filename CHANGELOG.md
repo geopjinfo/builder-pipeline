@@ -7,6 +7,33 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **The delegation shape and the prefix (`specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046; D164 to D170;
+  EXPERIMENTS §29).** Read from the third bed's per-seat scan and the peer audit of 21 December. New free check
+  `npx --no-install builder-pipeline run prefix-check [--tool claude-code] [--max-kb N] [--json]`: what a session
+  loads before its first word, in four groups (`session`: the pointer block; `skill`: the pipeline skill;
+  `references`: loaded on demand; `seats`: one agent file per seat), each file with its bytes and `~` tokens, and
+  `PREFIX: <session + skill bytes> bytes (~<tokens> tokens)`; `--max-kb N` exits 1 over N kilobytes, no install exits 2.
+  `unpack --lean`: the `pipeline` group with a pointer block of at most 12 lines in place of the full one; the lock
+  records `install.lean`, `upgrade` repeats it, `--no-lean` returns to the full block, `--tools` beside it names the
+  groups. Three `experimental-off` keys: `features.sessionBuilds` (the orchestrator builds SMALL and MEDIUM itself, a
+  red test first, and dispatches no `module-builder` below ADDITIVE; the builder runs on FIX, ADDITIVE and FULL),
+  `features.explorers` (up to `maxExplorers` read-only `module-explorer` seats on the low tier, one question each,
+  before Phase 1 on ADDITIVE and FULL; the persona is in `agents/experimental/`) and `features.handbackGate`
+  (`hooks/claude-code/handback-gate.cjs`, a `SubagentStop` hook that holds the builder's hand-back until it carries a
+  test result line, the bite-check line and the `files changed:` line, with a reason naming the missing ones; copied,
+  never armed). Tests: `tests/pipeline-cost-5.test.mjs`.
+
+- **Usage windows for subscription accounts (`specs/accounts-usage-2.spec.md` REQ-2047 to REQ-2050; D171 to D174;
+  EXPERIMENTS §30).** One `experimental-off` key, `features.usageWindows` (`resumeHoldMaxMinutes` 300). On:
+  `accounts install` composes `hooks/claude-code/usage-snapshot.cjs` as a subscription Claude Code account's
+  `statusLine`; the script reads the host's status-line JSON and writes the five-hour and seven-day windows (percent
+  used, reset time; numbers only) to `<account dir>/usage.json`, beside and renamed, always exit 0. The readiness
+  assessment reads the file as the `statusline` reader (the higher window is the percentage, its reset the `until`;
+  the report shows both windows); `account-paths` gains `usageFile`. The capacity record gains `resumeAt`, the
+  earliest time a held account comes back (a usage window's reset or a LIMIT or BUDGET hold's end), and the loop
+  runner parks until it plus one interval, up to `resumeHoldMaxMinutes`, where it stopped at `holdMaxMinutes`. Off,
+  nothing of it runs. Tests: `tests/accounts-usage-2.test.mjs`.
+
 - **The third-01 keep, fix and cut list (`specs/pipeline-cost-4.spec.md` REQ-2033 to REQ-2039; D156 to D163; EXPERIMENTS
   §28).** Read from the third benchmark bed (250 cells; the kit with Sonnet seats solved 49 of 50 at 1.15 USD per run,
   the same cost as the bare agent and 1.5 times a plain CLAUDE.md). The foreground guard
@@ -21,6 +48,19 @@ versions independently of any project it is pasted into.
   `files changed: n (unplanned: m)` line. Tests: `tests/pipeline-cost-4.test.mjs`.
 
 ### Changed
+
+- **The loop runner names two host stops (REQ-2046, D169).** A worker that Claude Code itself ended is no longer read
+  as a verdict failure: a result or stderr text that says auto mode could not check an action is
+  `STOPPED-UNCHECKED-ACTION` (Claude Code 2.1.337 exits 1 on it); one that says the session belongs to another account
+  or API key is `STOPPED-ACCOUNT-SWITCH` (2.1.341). Each is the pass's `why`, counts no retry against the row, and
+  ends the loop with the new stop reason `host-stop` for a person. `adapters/claude-code.md` says that an account's
+  config dir carries its own settings and instructions, because `~/.claude` instructions do not load under
+  `CLAUDE_CONFIG_DIR` since 2.1.347.
+
+- **The capacity governor's docs say what it does (D174).** GUIDE and FEATURES said "it lowers only, never raises a
+  cap"; since REQ-1506 a drop applies at once and a rise applies by one lane after `riseAfterTicks` ticks, and the loop
+  runner holds between passes at 0 lanes. The text now says so. The governor still never stops a running lane and
+  never signals a process.
 
 - **Sonnet is the strong tier default for Claude Code (REQ-2038, D161).** `unpack` and `upgrade` write `model: sonnet`
   for both seat tiers when PIPELINE_PROFILE.md §16 declares no model and `--models` is not given; §16 and the flag win

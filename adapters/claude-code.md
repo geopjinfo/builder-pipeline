@@ -78,6 +78,10 @@ but without the frontmatter transform.
     "PostToolUse": [
       { "matcher": "Bash",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-output-cap.cjs\"" }] }
+    ],
+    "SubagentStop": [
+      { "matcher": "module-builder",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/handback-gate.cjs\"" }] }
     ]
   }
 }
@@ -129,6 +133,7 @@ defaults, and the advisory hooks say they did not run.
 | `reviewer-write-guard.cjs` | `PreToolUse` · `Write\|Edit\|MultiEdit` | The reviewer may write exactly one kind of file: its review, `<runs>/<key>/review-pass<n>.md`. Every other write by that seat is blocked. A grant of Write to one file is only a grant if something enforces the one file | `reviewTemplate` on · `paths.runs` |
 | `secret-write-guard.cjs` | `PreToolUse` · `Write\|Edit\|MultiEdit` | The content of a Write and the new text of an Edit or MultiEdit is scanned with the outbound guard's secret shapes (`scripts/lib/outbound-guard.cjs` SHAPES, D88); a hit denies the write naming the kind, never the text. A path in `features.secretScan.allow` passes. The shapes and the loader come through hook trust; untrusted, the hook passes and says so — the pre-commit scan (`hooks/secret-scan-precommit.sh`, any tool) still holds | `secretScan` on · `allow` |
 | `foreground-guard.cjs` | `PreToolUse` · `ScheduleWakeup\|CronCreate\|Monitor\|Task\|Agent` | While a pipeline run is open (any file in a `<paths.runs>/<key>/` folder written in the last `openHours`; or always, with `scope: "project"`), a timer tool call by the orchestrator is denied with the foreground rule as the reason (REQ-2004, REQ-2022), and so is a seat dispatch (`Task` or `Agent`) with `run_in_background: true` (REQ-2033): the seat is dispatched in the foreground and waited for in the same step. Off, or without a trusted profile, the hook passes. A failure in the hook allows the call | `foregroundGuard` on · `openHours` · `scope` · `paths.runs` |
+| `handback-gate.cjs` | `SubagentStop` · `module-builder` | When the builder seat (`features.handbackGate.seats`) hands back, its last message must carry a test result line (the tier or test command output, or `tests:`), the bite-check line (`BITE:` or `WEAK:`) and the `files changed: n (unplanned: m)` line of its finish contract (REQ-2036). A missing line returns `decision: block` with a reason that names the missing lines; the seat completes its report in the same dispatch (REQ-2045). Another seat, `stop_hook_active` true, the key off or an untrusted profile passes | `handbackGate` on · `seats` |
 | `lane-gate.cjs` | `TaskCompleted` · `Stop` | Runs the lane's gate (its test command) before a headless worker may call its work done. Exit 0 lets the completion through; a failed gate returns exit 2 with the gate output as the reason, so the verdict stays open. The kit writes this entry into a lane's `--settings` pin only, with the marker `builder-pipeline-lane-gate`, so the entry can be found and removed; it never enters a project's live settings | `accounts` on · the lane's gate command |
 | `lane-shell-allow.cjs` | `PreToolUse` · `Bash` | The loop worker's gate command in its two normalised forms (D69): with a `cd <own worktree> &&` prefix (no `..`, no other directory, no second command) or one `\| head -n N` / `\| tail -n N`. An accepted command answers `permissionDecision: allow`; any other command gets no answer and the exact allow list denies it as before. Written into the loop's `--settings` pin only, with the marker `builder-pipeline-lane-gate` | `boardLoop` on · the lane's gate command and worktree |
 
@@ -265,6 +270,14 @@ your CLI version before relying on it.
   under the secondary config dir and print the session's state (`working`, `done`, `idle`, `blocked`, `failed`,
   `stopped`). Without it, `orch watch` still finishes on the result file and stalls on the clock.
 - **`stopCommand`**: `claude stop {session}` under the secondary config dir.
+- **Usage windows (`features.usageWindows`, experimental-off; REQ-2047 to REQ-2049).** `accounts install` composes a
+  `statusLine` command into a subscription account's settings: `hooks/claude-code/usage-snapshot.cjs --out <account
+  dir>/usage.json`. The host calls it on every turn of an interactive session with its status-line JSON, whose
+  `rate_limits.five_hour` and `rate_limits.seven_day` carry `used_percentage` and `resets_at` (Pro, Max and Ultra
+  subscribers, after the first response); the script writes the numbers to `usage.json` and prints one line (`usage 5h
+  23 % (resets 19:00) · 7d 41 % · cache 0.87`). The readiness assessment reads the file as the `statusline` reader; the
+  capacity record carries `resumeAt` from the binding window's reset and the loop runner parks until it (REQ-2050). A
+  headless lane renders no status line, so the writer is the person's own session on that account.
 - **`usageCommand`**: `claude -p "/usage"` under the seat's config dir is a local command (no model turn) whose
   output carried "N% used" lines; the highest is recorded. Recent CLI versions print a cost and token summary
   with no percentage: that reading is recorded as `usage.unknown` with its first lines, the seat stays unmeasured
@@ -329,6 +342,25 @@ the repo's own fence hooks. It runs in a clean guard config dir under your home 
   (`opus`, `sonnet`) works for both short and full ids.
 - **Test hooks.** `BUILDER_CREDIT_WORKER_BIN` points the lane at a stub binary (the pack's tests use
   `tests/fixtures/orch/stub-worker.cjs`); it must be an absolute path to an existing file.
+
+### Host stops (REQ-2046)
+
+Two exits are the host's, not the row's, and the loop runner names them instead of reading them as a
+verdict failure (`scripts/lib/orch-worker-claude-code.cjs` `hostStop`):
+
+- `STOPPED-UNCHECKED-ACTION` — since Claude Code 2.1.337 a headless run (`-p`) exits 1 when auto mode
+  could not check an action. The result text names it. The lane stops for a person: a retry on the same
+  account repeats it.
+- `STOPPED-ACCOUNT-SWITCH` — since 2.1.341 a headless run stops before it continues a session another
+  account or API key started (`--allow-account-switch`, or `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`, lets
+  it through). The kit starts every pass as a fresh session, so this names a pin or a config dir that
+  points at another account's state.
+
+Both end the pass with `why` set to the name, no retry count against the row, and stop reason
+`host-stop`. **Config dirs.** Since 2.1.347 a session started with `CLAUDE_CONFIG_DIR` set reads no
+instructions from `~/.claude`: an account's config dir carries its own `settings.json` and
+instructions, which is what `accounts install` composes per account. A rule that lives only in
+`~/.claude/CLAUDE.md` does not reach a lane.
 
 ## Experimental (installed only with `unpack --experimental`)
 

@@ -113,6 +113,9 @@ function assessmentAgeMinutes(j, at = Date.now()) {
  *   collect  (account, paths, io) → { probes, usage } — the gatherer; default account-probes.cjs
  * @returns {{ ran: boolean, assessments: object[], ageMinutes: number }}
  */
+/** `features.usageWindows` on (specs/accounts-usage-2.spec.md): the status-line usage file is read and the record carries a resume time. */
+const usageWindowsOn = (settings) => /^(on|experimental-on)$/.test(String(settings && settings.features && settings.features.usageWindows && settings.features.usageWindows.state));
+
 function refresh(root, settings, opts = {}) {
   const f = (settings && settings.features && settings.features.accounts) || {};
   const cfg = { ...registry.FEATURE_DEFAULTS, ...f };
@@ -128,7 +131,7 @@ function refresh(root, settings, opts = {}) {
   const readings = {};
   for (const a of registry.list(settings)) {
     try {
-      readings[a.name] = collect(a, accountPaths.paths(home, a.name, a), { env: opts.env || process.env, now: at });
+      readings[a.name] = collect(a, accountPaths.paths(home, a.name, a), { env: opts.env || process.env, now: at, usageWindows: usageWindowsOn(settings) });
     } catch (e) {
       readings[a.name] = { probes: { auth: { ok: null, reason: `probe threw: ${e.message}` } }, usage: null };
     }
@@ -284,6 +287,6 @@ function raisedCaps(recorded = [], current = []) {
 }
 
 module.exports = {
-  FILE, file, load, record, markError, clearError, errorHolds, readinessOf, readingOf, assessmentAgeMinutes, refresh,
+  FILE, file, load, record, markError, clearError, errorHolds, readinessOf, readingOf, assessmentAgeMinutes, refresh, usageWindowsOn,
   budgetWarn, allows, runWithRetry, appendDecision, raiseEntry, decisionCovers, raisedCaps,
 };

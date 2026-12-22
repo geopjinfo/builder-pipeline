@@ -92,6 +92,7 @@ function hooksSettings() {
         { matcher: 'ScheduleWakeup|CronCreate|Monitor|Task|Agent', hooks: [cmd('foreground-guard.cjs')] }, // REQ-2022, REQ-2033
       ],
       PostToolUse: [{ matcher: 'Bash', hooks: [cmd('bash-output-cap.cjs')] }],
+      SubagentStop: [{ matcher: 'module-builder', hooks: [cmd('handback-gate.cjs')] }], // REQ-2045
     },
   };
 }

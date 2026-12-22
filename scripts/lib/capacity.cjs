@@ -32,7 +32,7 @@ const LEASE = 'capacity.lease.json';
 const MB = 1024 * 1024;
 /** The order the caps are judged in; the first smallest one is the binding signal. */
 const SIGNALS = Object.freeze(['memory', 'cores', 'load', 'disk', 'accounts', 'rate-limit']);
-const RECORD_FIELDS = Object.freeze(['lanes', 'plannedMax', 'binding', 'caps', 'reasons', 'at', 'ttlSeconds', 'tick']);
+const RECORD_FIELDS = Object.freeze(['lanes', 'plannedMax', 'binding', 'caps', 'reasons', 'at', 'ttlSeconds', 'tick', 'resumeAt']);
 
 const round1 = (n) => Math.round(n * 10) / 10;
 /** A size with its unit: 1536 → "1.5 GB", 900 → "900 MB" (REQ-1515). */
@@ -86,27 +86,38 @@ function readings(io = {}) {
  * The account cap: accounts that are ready, free of LIMIT / BUDGET / AUTH and under softLimitPct or unmeasured
  * (REQ-1504). `accounts` is the registry's { name: account } map; `readiness` the record's `accounts` map.
  */
-function accountCap({ on, accounts = {}, readiness = {}, softLimitPct = 80, at = Date.now() }) {
-  if (!on) return { lanes: null, source: 'unmeasured', line: 'accounts: features.accounts is off — does not bind' };
+function accountCap({ on, accounts = {}, readiness = {}, softLimitPct = 80, at = Date.now(), usageWindows = false }) {
+  if (!on) return { lanes: null, source: 'unmeasured', resumeAt: null, line: 'accounts: features.accounts is off — does not bind' };
   const names = Object.keys(accounts);
-  if (!names.length) return { lanes: null, source: 'unmeasured', line: 'accounts: no account in the registry — does not bind' };
+  if (!names.length) return { lanes: null, source: 'unmeasured', resumeAt: null, line: 'accounts: no account in the registry — does not bind' };
   const notes = [];
+  // REQ-2050 (D174): with features.usageWindows on, the earliest time a held account comes back — a usage window's
+  // reset, or a LIMIT or BUDGET hold's until — is the record's resumeAt, so the loop runner can park until it
+  const returns = [];
+  const back = (t) => {
+    const ms = Date.parse(String(t || ''));
+    if (usageWindows && Number.isFinite(ms) && ms > at) returns.push(ms);
+  };
   let free = 0;
   for (const name of names) {
     const entry = readiness[name];
     const r = accountsLib.readinessOf(entry, at);
     if (r.blocked) {
       notes.push(`${name}: ${r.why}`);
+      if (entry && entry.error && ['LIMIT', 'BUDGET'].includes(entry.error.kind)) back(entry.error.until);
       continue;
     }
     const pct = entry && entry.usage && typeof entry.usage.pct === 'number' ? entry.usage.pct : null;
     if (pct !== null && pct >= softLimitPct) {
       notes.push(`${name}: ${pct} % used, at or over the soft limit of ${softLimitPct} %`);
+      back(entry.usage.until);
       continue;
     }
     free += 1;
   }
-  return { lanes: free, source: 'readiness', line: `accounts: ${free} of ${names.length} placeable${notes.length ? ` (${notes.join('; ')})` : ''} → ${free} lane(s)` };
+  const resumeAt = returns.length ? new Date(Math.min(...returns)).toISOString() : null;
+  const resume = resumeAt ? `; resumes at ${resumeAt.slice(11, 16)}` : '';
+  return { lanes: free, source: 'readiness', resumeAt, line: `accounts: ${free} of ${names.length} placeable${notes.length ? ` (${notes.join('; ')}${resume})` : ''} → ${free} lane(s)` };
 }
 
 /**
@@ -149,6 +160,7 @@ function govern(r, policy, plannedMax, prev = null, extra = {}) {
   else cap('disk', null, `disk: ${fmtMb(disk.freeMb)} free, ${fmtMb(p.minDiskMb)} needed — no cap`);
   const acc = accountCap({ at: extra.at, ...(extra.accounts || { on: false }) });
   cap('accounts', acc.lanes, acc.line);
+  const resumeAt = acc.resumeAt || null;
   const rl = ratelimit.laneCap(extra.ratelimit || null, extra.at || Date.now());
   if (!rl) cap('rate-limit', null, 'rate-limit: no 429 on record — does not bind');
   else if (rl.holdUntil) cap('rate-limit', 0, `rate-limit: 429 back-off until ${rl.holdUntil} → 0 lanes`);
@@ -185,7 +197,7 @@ function govern(r, policy, plannedMax, prev = null, extra = {}) {
   // the held level, so a hold row or a steward can name memory, not the damping that merely delays the rise.
   const damped = lanes < planned && lanes < computed;
   const heldBinding = damped ? (prev && (prev.heldBinding || (prev.binding !== 'rise-damping' ? prev.binding : null))) || binding : lanes < planned ? binding : 'none';
-  return { lanes, computed, binding: lanes < planned ? (damped ? 'rise-damping' : binding) : 'none', heldBinding, caps, reasons, riseTicks };
+  return { lanes, computed, binding: lanes < planned ? (damped ? 'rise-damping' : binding) : 'none', heldBinding, caps, reasons, riseTicks, resumeAt };
 }
 
 const DEFAULTS = Object.freeze({ perLaneMb: null, reserveCores: 2, maxLoadPerCore: 1.0, minFreeMb: 1024, minDiskMb: 2048, intervalSeconds: 60, ttlSeconds: 180, riseAfterTicks: 3, holdMaxMinutes: 60, explainAfterTicks: 10 });
@@ -226,7 +238,7 @@ function tick(root, settings, io = {}) {
   const accountsCfg = (settings.features && settings.features.accounts) || {};
   const extra = {
     at,
-    accounts: { on, accounts: accountsCfg.accounts || {}, readiness, softLimitPct: accountsCfg.softLimitPct ?? registry.FEATURE_DEFAULTS.softLimitPct },
+    accounts: { on, accounts: accountsCfg.accounts || {}, readiness, softLimitPct: accountsCfg.softLimitPct ?? registry.FEATURE_DEFAULTS.softLimitPct, usageWindows: /^(on|experimental-on)$/.test(String(settings.features && settings.features.usageWindows && settings.features.usageWindows.state)) },
     ratelimit: io.ratelimit === undefined ? ratelimit.load(root) : io.ratelimit,
   };
   const planned = plannedMaxOf(settings, env);
@@ -234,7 +246,7 @@ function tick(root, settings, io = {}) {
   return withLock(path.join(root, LOCK), () => {
     const prev = readJson(file(root), null);
     const g = govern(readings(io), policy, planned, prev, extra);
-    const record = { lanes: g.lanes, plannedMax: planned, binding: g.binding, heldBinding: g.heldBinding, caps: g.caps, reasons: g.reasons, at: new Date(at).toISOString(), ttlSeconds: policy.ttlSeconds, tick: ((prev && prev.tick) || 0) + 1, riseTicks: g.riseTicks };
+    const record = { lanes: g.lanes, plannedMax: planned, binding: g.binding, heldBinding: g.heldBinding, caps: g.caps, reasons: g.reasons, at: new Date(at).toISOString(), ttlSeconds: policy.ttlSeconds, tick: ((prev && prev.tick) || 0) + 1, riseTicks: g.riseTicks, resumeAt: g.resumeAt || null };
     writeJsonAtomic(file(root), record);
     return record;
   });
@@ -258,7 +270,7 @@ function laneCap(root, at = Date.now()) {
   const r = read(root, at);
   if (!r) return { lanes: null, line: null };
   if (r.stale) return { lanes: null, line: r.line };
-  return { lanes: r.record.lanes, line: r.line, binding: r.record.binding, heldBinding: r.record.heldBinding || r.record.binding };
+  return { lanes: r.record.lanes, line: r.line, binding: r.record.binding, heldBinding: r.record.heldBinding || r.record.binding, resumeAt: r.record.resumeAt || null };
 }
 
 /** `orch status` line (REQ-1511). */

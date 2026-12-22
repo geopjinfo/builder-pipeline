@@ -1098,3 +1098,86 @@ default without declaring a model; the install prints the defaults it took.
 
 **Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the free check, the two
 defaults and the guard rule (behind `foregroundGuard`, off). `fourth-01` decides on the rules above.
+
+
+## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (experimental-off / free checks, unmeasured)
+
+**What ships (2026-12-21, `specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046, D164 to D170).** Read from the
+third bed's per-seat scan (benchmark D170) and the peer audit of 21 December (four studies, all saying the harness
+moves cost, not the solved rate). `prefix-check`, a free check: what a session loads before its first word, in four
+groups (`session`, `skill`, `references`, `seats`), bytes and `~` tokens, `PREFIX:` for session plus skill, `--max-kb`
+as a gate (REQ-2040). `unpack --lean`: the `pipeline` group and a pointer block of at most 12 lines in place of the
+full one, recorded in the lock (REQ-2041, REQ-2042). `features.sessionBuilds`: the orchestrator builds SMALL and
+MEDIUM itself, red test first, and dispatches no builder below ADDITIVE (REQ-2043). `features.explorers`: up to
+`maxExplorers` read-only `module-explorer` seats on the low tier answer one question each before Phase 1 on ADDITIVE
+and FULL (REQ-2044). `features.handbackGate`: a `SubagentStop` hook that holds the builder's hand-back until its test
+result, bite-check and `files changed:` lines are there (REQ-2045). The loop runner names two host stops,
+`STOPPED-UNCHECKED-ACTION` and `STOPPED-ACCOUNT-SWITCH`, in place of a verdict failure (REQ-2046). The three keys
+are `experimental-off`: nothing of them runs until a person turns them on; the two checks and the flag are free.
+
+**Why it is here.** The readings behind each row:
+
+| Reading | Value | Change |
+|---|---|---|
+| Fixed cost per run over the bare agent on the five cheap task kinds (third-01) | 0.3 to 0.5 USD; 512,698 bytes installed, of which a session reads the pointer block and the skill every run | REQ-2040 to REQ-2042 |
+| Cells that dispatched no seat against cells that dispatched the builder (third-01 per-seat scan) | 19 of 19 at 0.92 USD, weak 2.05, against 30 of 31 at 1.29 USD, weak 3.29, patches 4.9 times the reference | REQ-2043 |
+| Teams-of-agents study (arXiv 2610.17471) and MiniMax Code (arXiv 2612.13801) | cheap seats help when they plan or explore and hurt when they implement; a coordinator with cheap workers cut cost 55 to 77 percent | REQ-2043, REQ-2044 |
+| Tester seat calls in 50 kit runs | 1 (the hand-back check is instruction only) | REQ-2045 |
+| Claude Code 2.1.337 and 2.1.341 headless exits | exit 1 on an unchecked auto-mode action; a stop before another account's session | REQ-2046 |
+
+**The measurement.** Batch `fourth-01` on the third bed (T35 to T44, seeds 1 to 5), four arms, about 200 cells:
+
+| Arm | Install | Keys on |
+|---|---|---|
+| E | PR 50 defaults (full install, `--no-extras`) | none |
+| E-fg | as E | `foregroundGuard` (§26, §28) |
+| E-lean | `unpack --lean` | none |
+| E-plan | as E, `--experimental` | `sessionBuilds`, `explorers`, `handbackGate` |
+
+| Change | Expected | Keep rule |
+|---|---|---|
+| REQ-2040 to REQ-2042 | measured before the run with `prefix-check` on the third bed: E prefix 39,790 bytes (pointer block 1,814, skill 37,976), E-lean 38,847 (block 871): the lean block cuts 2.4 percent of the prefix, because the skill is 95 percent of it; the lean install cuts the installed instruction files from 342,665 to 254,152 bytes and the seat files from 72,580 to 28,437. Expected: a small cost fall on the cheap task kinds from the smaller seat set; the prefix lever is the skill, which a next spec splits or shortens | E-lean over B at most 1.2 on cost per run; solved at least 49 of 50; the skill's share of the prefix is reported |
+| REQ-2043 | SMALL and MEDIUM cells cost as the non-delegating cells did | E-plan cost per run at most 1.0 USD; weak assertions at most 2.2 per run |
+| REQ-2044 | planner briefs on ADDITIVE and FULL carry findings; planner turns fall | no rise in cost on FULL cells |
+| REQ-2045 | every builder hand-back carries the three lines; no `WEAK:` line reaches the report unfixed | weak assertions at most 2.0 per run where the builder ran |
+| REQ-2046 | no cell misreads a host stop as a verdict failure | every stop in the records carries its name |
+
+Before rows: third-01 (E 49 of 50 at 1.15 USD, B 46 of 50 at 0.75 USD; Library `benchmark/third-01/`); the prefix
+readings above (21 Dec, kit 4ce1a23, arms E and E-lean installed on a copy of the bed). After rows: fourth-01, when it
+has run on the Linux machine (subscription lane).
+
+**Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the three keys
+`experimental-off`, the two free checks and the `--lean` flag. The keep rules above decide each row; D173 (the lean
+install as the default) waits for the E-lean row.
+
+
+## 30. Usage windows — `usageWindows` (experimental-off, unmeasured)
+
+**What ships (2026-12-21, `specs/accounts-usage-2.spec.md` REQ-2047 to REQ-2050, D171 to D174).** A subscription
+Claude Code account's five-hour and seven-day usage windows, read from the status line: `hooks/claude-code/
+usage-snapshot.cjs` is a status-line command that writes the windows (percent used, reset time; numbers only) to
+`<account dir>/usage.json`; `accounts install` composes it into a subscription account's settings with the key on
+(REQ-2047, REQ-2049). The readiness assessment reads the file as the `statusline` reader, the higher window as the
+percentage and its reset as `until` (REQ-2048). The capacity record carries `resumeAt`, the earliest time a held
+account comes back, and the loop runner parks until it plus one interval, up to `resumeHoldMaxMinutes` (300), where
+it stopped at `holdMaxMinutes` before (REQ-2050). With the key off nothing of it runs: no status line is composed, the
+file is not read, the record's `resumeAt` is null and the runner holds as REQ-1509 says.
+
+**Why it is here.** A subscription has no gateway snapshot and `claude -p "/usage"` prints no percentage any more
+(KIT-DEF-8), so the governor's account cap read a subscription's usage from nothing; a loop held by a five-hour window
+stopped after 60 minutes and lost the rest of the window. The status line is the one place the host reports the
+windows without a model turn, and only in interactive sessions: the measurement has to show that a person's own
+sessions on the account write the file often enough for placement to trust it.
+
+**The measurement.** A recorded hold on the Linux machine: a loop on a subscription account whose five-hour window is
+near its limit, the key on, the status line armed through `accounts install`, a person's session open on the account.
+
+| Reading | Keep rule |
+|---|---|
+| Readiness reports with a measured `statusline` reading within `usageStaleMinutes` of a session's turn | at least one in the recorded run |
+| A `capacity.hold` row with `ended: pass` and `resumeAt` within one interval of the window's reset | one in the recorded run |
+| False holds (a record at 0 lanes while an account was placeable) | none |
+
+**Decision (2026-12-21).** not yet measured — no run on record; the code ships with the key `experimental-off`. The
+keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
+REQ-1504 to REQ-1509 state them.

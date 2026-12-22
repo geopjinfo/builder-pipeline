@@ -73,7 +73,7 @@ are an inner-loop convenience ONLY, never a board row's merge evidence; full tie
 
 **The last message of every run opens with `Track: <track> — <reason>` and a `Phases:` line** — a blocked run, an early
 stop and a `Needs a human` ending included; fill the installed `module-report` template (`specs/module-report.template.md`): the two lines are its first two (REQ-2007, REQ-2017).
-**Every run dispatches at least one seat.** The one exception is a SOLO edit with `features.soloTrack` on (→ `references/sizing.md`). The orchestrator edits no production source itself: SMALL is one `module-builder` dispatch, never a direct edit (REQ-2002).
+**Every run dispatches at least one seat.** The two exceptions: a SOLO edit with `features.soloTrack` on, and SMALL or MEDIUM with `features.sessionBuilds` on (the orchestrator builds it, red test first; the builder runs on FIX, ADDITIVE and FULL — `references/sizing.md`). Otherwise the orchestrator edits no production source itself: SMALL is one `module-builder` dispatch, never a direct edit (REQ-2002).
 
 **Keep an orchestrator state file** (`<runs>/<key>/state.md` — shape: `builder/skills/state-template.md` in the kit): loop number, open FIX rows, which
 phases must re-run, the last digest lines, the index verdict, each optional check's last result, decisions taken. Rewrite it at EVERY phase gate. After
@@ -129,13 +129,13 @@ and never raises the track** (REQ-2023): only `track-check` or the brief's `Size
 
 | Track | Nature | Phases |
 |---|---|---|
-| **FULL** | a new bounded context / feature cluster | all of them; digest **authored** at P1 |
-| **ADDITIVE** | a new field or operation on an existing module | all of them; digest **refreshed**, not authored. **Keep all four auditors** — additive read surfaces are exactly where authorization-scope defects hide |
+| **FULL** | a new bounded context / feature cluster | all of them; digest **authored** at P1. With `features.explorers` on, up to `maxExplorers` `module-explorer` seats answer one question each before P1 (`references/sizing.md`) |
+| **ADDITIVE** | a new field or operation on an existing module | all of them; digest **refreshed**, not authored. **Keep all four auditors** — additive read surfaces are exactly where authorization-scope defects hide. Explorers before P1 as on FULL, with `features.explorers` on |
 | **PLATFORM** | shared/foundation code | needs explicit human authorization named in the board header; the standards auditor is the **primary** seat, not one of four; a mechanical wiring check is mandatory — shared code ahead of its consumer must be *ruled* latent, not merely noticed |
 | **RULINGS** | decision/doc-authority work | 0.5 → 1 → 7. No coder, no tester. Search → decide-from-docs → escalate. Rows are `D-n` decisions; the artifact is a ruling request, not a diff |
 | **FIX** | remediation from a verified blocker list | 2 → 3 → 3b → 4 → 6 → 6.5 → 7. **No planner** — the blocker list *is* the plan |
-| **SMALL** | a bounded change inside one module: at most 4 production source files, one module directory, no new public operation, table, permission key or dependency, no protected path | 0.5 → 2 (one builder dispatch, TDD) → the orchestrator runs typecheck and the tiers → 7 (report). No planner, tester, auditor, docs or reviewer; no board, no pack. A broken limit escalates — `references/sizing.md` |
-| **MEDIUM** | experimental, `features.mediumTrack` on: at most 6 production source files in one module with one addition (a new migration, table or public operation); a new dependency, permission key or protected path escalates | 0.5 → 2 (one builder dispatch, TDD) → the orchestrator runs typecheck and the tiers → 4 (one auditor dispatch) → 7. No planner, tester, docs or reviewer; no board, no pack — `references/sizing.md` |
+| **SMALL** | a bounded change inside one module: at most 4 production source files, one module directory, no new public operation, table, permission key or dependency, no protected path | 0.5 → 2 (one builder dispatch, TDD; the orchestrator's own edit with `features.sessionBuilds` on) → the orchestrator runs typecheck and the tiers → 7 (report). No planner, tester, auditor, docs or reviewer; no board, no pack. A broken limit escalates — `references/sizing.md` |
+| **MEDIUM** | experimental, `features.mediumTrack` on: at most 6 production source files in one module with one addition (a new migration, table or public operation); a new dependency, permission key or protected path escalates | 0.5 → 2 (one builder dispatch, TDD; the orchestrator's own edit with `features.sessionBuilds` on) → the orchestrator runs typecheck and the tiers → 4 (one auditor dispatch) → 7. No planner, tester, docs or reviewer; no board, no pack — `references/sizing.md` |
 | **SOLO** | ledger / docs / test-only; with `features.soloTrack` on, also a change of at most 2 production source files in one module with no new behaviour, made by the orchestrator (`references/sizing.md`) | no pipeline — but **declared**, never assumed |
 
 Two rules keep this from making things worse (their history: `references/tracks-and-scope.md`):

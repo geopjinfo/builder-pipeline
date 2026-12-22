@@ -175,6 +175,25 @@ const classifyError = (response, opts) => require('./account-errors.cjs').classi
 /** A failed run's texts as the response `classifyError` reads: the status code is read from "API Error: NNN" in them. */
 const errorResponse = (result, stderrText = '') => ({ text: [...errorTexts(result), String(stderrText || '')].join('\n') });
 
+/**
+ * The two host stops (specs/pipeline-cost-5.spec.md REQ-2046, D169): a worker that Claude Code itself stopped, not a
+ * verdict failure and not an account error. Since 2.1.337 a headless run exits 1 when auto mode could not check an
+ * action; since 2.1.341 it stops before continuing a session another account or API key started. Neither is the row's
+ * fault, and a retry on the same account repeats it, so the loop names the stop and ends the pass for a person.
+ * Returns `STOPPED-UNCHECKED-ACTION`, `STOPPED-ACCOUNT-SWITCH` or null. A run that succeeded is never a host stop.
+ */
+const UNCHECKED_ACTION = /\bauto mode\b[^\n]{0,120}\b(check|verif)|\b(check|verif)\w*\b[^\n]{0,120}\bauto mode\b/i;
+const ACCOUNT_SWITCH = /\bsession\b[^\n]{0,100}\b(another|a different|different)\b[^\n]{0,20}\b(account|api key|credentials?)\b|\b(another|a different) account'?s? session\b|--allow-account-switch|CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG/i;
+function hostStop(result, stderrText = '', exitCode = null) {
+  if (runSucceeded(result, exitCode)) return null;
+  const text = [...errorTexts(result), result && typeof result.result === 'string' ? result.result : '', String(stderrText || '')].join('\n');
+  if (!text.trim()) return null;
+  if (UNCHECKED_ACTION.test(text)) return 'STOPPED-UNCHECKED-ACTION';
+  if (ACCOUNT_SWITCH.test(text)) return 'STOPPED-ACCOUNT-SWITCH';
+  return null;
+}
+const HOST_STOPS = Object.freeze(['STOPPED-UNCHECKED-ACTION', 'STOPPED-ACCOUNT-SWITCH']);
+
 const describeInput = (i = {}) => String(i.command ?? i.file_path ?? i.path ?? i.pattern ?? JSON.stringify(i)).slice(0, 160);
 
 /** Every denied action in the stream, de-duplicated by tool_use_id. */
@@ -321,7 +340,7 @@ function removeKitHooks(hooks) {
 
 module.exports = {
   NAME, API_KEY_VAR, KEY_SOURCE, CONFIG_GLOBS, DEFAULT_GUARD_DIR,
-  settings, args, allowEntries, denyEntries, env, guardDirFaults, keySourceVerdict, streamCost, resultOf, resultLine, runSucceeded, errorTexts, errorResponse, classifyError, denials, resolveBin,
+  settings, args, allowEntries, denyEntries, env, guardDirFaults, keySourceVerdict, streamCost, resultOf, resultLine, runSucceeded, errorTexts, errorResponse, classifyError, hostStop, HOST_STOPS, denials, resolveBin,
   launchSessionId, readLaunchLog, pin, withSettings, writePin,
   KIT_HOOK_MARKER, PERMISSION_MODES, launchArgs, accountEnv, structuredVerdict, gateHookEntries, isKitHook, removeKitHooks,
 };

@@ -297,8 +297,9 @@ its own change; a kit without the key prints `boardLoop: not configured`.
 
 The governor caps the number of lanes that run at the same time by what the machine and the accounts can carry. It
 is one more term in the lane-cap rule the orchestrator already has: effective lanes = min(`maxLanes`, the 429 cap,
-the governor's record). It lowers only. It never raises a cap, never stops a running lane and never signals a process;
-`ADD-LANES` and `split --max-lanes` stay with the person.
+the governor's record). A drop applies at once; a rise applies by one lane after `riseAfterTicks` ticks that allow it,
+never above the planned maximum; the loop runner holds between passes while the record is at 0 lanes. It never stops
+a running lane and never signals a process; `ADD-LANES` and `split --max-lanes` stay with the person.
 
 Signals, each with a source: free memory against `perLaneMb` and `minFreeMb`, cores minus `reserveCores`, the
 one-minute load against `maxLoadPerCore` (Unix only; `os.loadavg()` is zero on Windows, so load is unmeasured there),
@@ -320,7 +321,9 @@ npx --no-install builder-pipeline run capacity --watch           # tick every in
 `orch next` prints `CAPACITY: lanes capped at N of M — <signal>` while the record binds, `gate-launch --resume` counts
 it as a slot limit, `orch status` prints one `capacity:` line and `doctor` adds one advisory row. The loop runner reads
 the record before each pass: at 0 lanes it waits `intervalSeconds` and reads again, up to `holdMaxMinutes`, then stops
-with the reason `capacity`. A record older than `ttlSeconds` is ignored, and the reader says so: the pipeline fails
+with the reason `capacity`. With `features.usageWindows` on and the accounts holding the record, the record carries
+`resumeAt` (the earliest reset of a held account's usage window, or a LIMIT or BUDGET hold's end) and the runner parks
+until that time plus one interval, up to `resumeHoldMaxMinutes` (300), instead of stopping at `holdMaxMinutes`. A record older than `ttlSeconds` is ignored, and the reader says so: the pipeline fails
 open on a dead watcher, never closed. When the line has bound for `explainAfterTicks` ticks, the read-only
 `capacity-steward` persona explains the binding signal in words and drafts one profile change and one decision row.
 Numbers come from the script; words come from the persona (plan decision D70).
@@ -359,6 +362,14 @@ Anthropic, Claude, OpenAI, Codex or Gemini setup, no Node preload, no proxy or C
 the account's sandbox-runtime settings, it points the tool at the account's own config dir, and it starts the tool. No
 wrapper exports a key: a Claude Code account reads its token through `apiKeyHelper`; a Codex gateway account binds one
 provider entry to one budget-capped key. A subscription account's settings never name a base URL.
+
+With `features.usageWindows` on (`experimental-off` by default; `specs/accounts-usage-2.spec.md`), a subscription
+Claude Code account's settings also carry a `statusLine` command: `hooks/claude-code/usage-snapshot.cjs` reads the
+status-line JSON the host sends on every turn and writes the five-hour and seven-day windows (percent used, reset time)
+to `<account dir>/usage.json`. The readiness report reads that file as one more usage reader (`statusline`) and shows
+both windows; the capacity governor reads the percentage against the soft limit as it reads a gateway snapshot. The
+host renders the status line in interactive sessions only, after the first response, so a headless lane writes
+nothing: the person's own sessions on that account are the writer.
 
 Every file the install writes is recorded in `accounts.lock.json` under the accounts home. A file changed since the kit
 wrote it is kept and named; `--force` backs it up first and replaces it. Nothing is armed in a live tool configuration:

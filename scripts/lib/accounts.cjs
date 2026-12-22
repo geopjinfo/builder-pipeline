@@ -112,6 +112,21 @@ function parseGatewaySnapshot(json, at, key = null) {
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
+/**
+ * A status-line usage snapshot (hooks/claude-code/usage-snapshot.cjs; specs/accounts-usage-2.spec.md REQ-2048, D172):
+ * `{ kind: "statusline", at, fiveHour: { usedPercent, resetsAt }, sevenDay: { … } }`. The reading's percent is the
+ * higher window and `until` that window's reset: the window that binds first is the one placement must respect.
+ */
+function parseStatuslineSnapshot(json, at) {
+  if (!isObject(json) || json.kind !== 'statusline') return null;
+  const win = (w) => (isObject(w) && num(w.usedPercent) !== null ? { percent: round1(w.usedPercent), until: iso(w.resetsAt) } : null);
+  const fiveHour = win(json.fiveHour);
+  const sevenDay = win(json.sevenDay);
+  if (!fiveHour && !sevenDay) return null;
+  const top = fiveHour && sevenDay ? (sevenDay.percent > fiveHour.percent ? sevenDay : fiveHour) : fiveHour || sevenDay;
+  return { percent: top.percent, usd: null, limitUsd: null, until: top.until, source: 'measured', at: iso(json.at ?? at), reader: 'statusline', windows: { fiveHour, sevenDay } };
+}
+
 /** The reading placement should trust: measured beats estimate; a newer reading beats an older one of the same source. */
 function pickReading(readings) {
   const list = (Array.isArray(readings) ? readings : readings ? [readings] : []).filter(isObject);
@@ -135,6 +150,7 @@ function used(reading) {
     unpriced,
     ...(num(r.limitUsd) !== null ? { limitUsd: r.limitUsd } : {}),
     ...(typeof r.model === 'string' ? { model: r.model } : {}),
+    ...(isObject(r.windows) ? { windows: r.windows } : {}),
   };
 }
 
@@ -145,7 +161,9 @@ function renderUsage(u) {
   const tag = `(${u.source}${when ? ` ${when}` : ''})`;
   const tilde = u.source === 'estimate' ? '~' : '';
   if (u.unpriced) return `unpriced ${tag}`;
-  if (num(u.percent) !== null) return `${tilde}${u.percent} % ${tag}`;
+  const w = isObject(u.windows) ? [u.windows.fiveHour && `5h ${u.windows.fiveHour.percent} %`, u.windows.sevenDay && `7d ${u.windows.sevenDay.percent} %`].filter(Boolean) : [];
+  const windows = w.length ? ` [${w.join(', ')}]` : '';
+  if (num(u.percent) !== null) return `${tilde}${u.percent} % ${tag}${windows}`;
   if (num(u.usd) !== null) return `${tilde}$${u.usd.toFixed(2)} ${tag}`;
   return 'unmeasured';
 }
@@ -267,5 +285,5 @@ function assessAll(settings, readings = {}, now = Date.now()) {
 module.exports = {
   STATES, SOURCES, SIGN_IN,
   assess, assessAll, renderLine, renderState, renderUsage, redact, redactDeep,
-  parseUsageText, parseGatewaySnapshot, pickReading, readersFor,
+  parseUsageText, parseGatewaySnapshot, parseStatuslineSnapshot, pickReading, readersFor,
 };
