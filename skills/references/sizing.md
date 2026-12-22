@@ -36,6 +36,7 @@ part of limit 3 are the orchestrator's reading of the diff against profile §4 a
 Phase 0.5   pick SMALL from the brief and the Size hint; write `Track: SMALL — <reason>` in state.md
 Phase 2     one `module-builder` dispatch, foreground, TDD per change (red → green), returns the diff summary
             then: node scripts/track-check.mjs --since <base>   (exit 0 → stay SMALL; exit 1 → escalate, below)
+            and:  node scripts/bite-check.mjs --since <base>    (a WEAK: line → a FIX row back to the builder, REQ-2036)
 Phase 3     the orchestrator itself runs `commands.typecheck` and every `commands.tiers` tier through the log wrapper,
             and quotes each result line in the report (a selective run is never evidence)
 Phase 7     the report (header below). No board, no handoff pack, no version bump unless profile §11 asks for one
@@ -152,7 +153,11 @@ is unchanged; the hook makes it hold when the text is forgotten.
 
 Dispatch a seat and wait for its return in the same step. Concurrent seats (the four auditors) are one message with
 several dispatches, and all of them return before the next step. Never schedule a timer, a wake-up or a sleep to wait
-for a seat. In the benchmark the two full-pipeline runs spent most of 21 and 30 minutes in 20, 5, 4 and 2 minute
+for a seat. A seat is never dispatched in the background: a dispatch that returns a task id instead of the seat's
+return is read to its end in the same step, and a run never ends its turn while a seat is running (REQ-2034). On the
+third benchmark bed the kit's one miss, E-T43-s1, passed every hidden test and ended with "The builder is still running.
+I'll wait for its completion notice": the run closed with the builder's work half-applied and five visible tests
+regressed. With `features.foregroundGuard` on, the hook denies the background dispatch as well (REQ-2033). In the benchmark the two full-pipeline runs spent most of 21 and 30 minutes in 20, 5, 4 and 2 minute
 wake-ups while the background seats had already finished; a background dispatch plus a timer is the slowest shape a
 run can take and adds nothing to its coverage.
 

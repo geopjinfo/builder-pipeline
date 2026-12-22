@@ -121,7 +121,7 @@ describe('a recorded choice is applied', () => {
     const root = project();
     write(root, '.codex/agents/repo-auditor.toml', 'name = "repo-auditor"\ndescription = "ours"\ndeveloper_instructions = "ours"\n');
     choose(root, 'agent:repo-auditor', 'both');
-    const r = run(root, ['unpack', '--tool', 'codex']);
+    const r = run(root, ['unpack', '--tool', 'codex', '--extras']);
     assert.equal(r.status, 0, r.out);
     assert.match(read(root, '.codex/agents/builder-repo-auditor.toml'), /^name = "builder-repo-auditor"$/m);
     assert.match(read(root, '.codex/agents/repo-auditor.toml'), /description = "ours"/);

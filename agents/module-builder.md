@@ -82,10 +82,17 @@ that is self-review blindness with extra steps.
 ## Finish (Output contract)
 
 Self-check first: build + typecheck green; no protected-path edits; every catalogue key used exists
-in its oracle. Then return **only** a terse summary: files added/changed (paths); oracle keys used
-(all verified, cited); data model; workflow transitions; events; board rows closed (each with its
-test-file evidence); every count you wrote into the board, so the orchestrator can record it as a
-claim; assumptions or open risks (BLOCKERS if a doc gap forced a stop).
+in its oracle; every test you added fails at the base commit — run
+`node scripts/bite-check.mjs --since <base>` and quote its line (a `WEAK:` test asserts nothing about
+your change: make it bite before you return). **Smallest diff** (REQ-2036): touch only the files the
+plan or the brief names; no refactor, helper, abstraction or document outside your rows; one reason
+per unplanned file. On the third benchmark bed the builder's patches were 4.9 times the reference
+with 3.3 weak assertions per run where the session alone wrote 2.6 and 2.05. Then return **only** a
+terse summary: `files changed: n (unplanned: m)` with the paths and each unplanned file's reason;
+the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;
+events; board rows closed (each with its test-file evidence); every count you wrote into the board,
+so the orchestrator can record it as a claim; assumptions or open risks (BLOCKERS if a doc gap
+forced a stop).
 
 **You do not own the gate.** The orchestrator runs the claims check, the tester, the four auditors,
 the docs maintainer, and the final reviewer, and will re-dispatch you with a precise loop-back list

@@ -21,7 +21,9 @@ const CAP_TO_CLAUDE_TOOLS = {
   // Reads and publishes a page; never edits the repo.
   publish: 'Bash, Read, Artifact, ArtifactData',
 };
-const DEFAULT_MODELS = Object.freeze({ strong: 'opus', mid: 'sonnet', low: 'haiku' });
+// Sonnet for both seat tiers (specs/pipeline-cost-4.spec.md REQ-2038, D161): on the third benchmark bed the Sonnet-seat
+// kit solved 49 of 50 at 1.15 USD per run and the Opus kit 47 at 2.35. A project that wants Opus declares it in §16.
+const DEFAULT_MODELS = Object.freeze({ strong: 'sonnet', mid: 'sonnet', low: 'haiku' });
 const EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 
 /** The transform itself: neutral persona text → Claude Code agent text. `models` is a full tier → model map. */
@@ -87,7 +89,7 @@ function hooksSettings() {
         { matcher: 'Read', hooks: [cmd('registry-read-guard.cjs')] },
         { matcher: 'Write|Edit|MultiEdit', hooks: [cmd('reviewer-write-guard.cjs')] },
         { matcher: 'Write|Edit|MultiEdit', hooks: [cmd('secret-write-guard.cjs')] }, // REQ-1816
-        { matcher: 'ScheduleWakeup|CronCreate|Monitor', hooks: [cmd('foreground-guard.cjs')] }, // REQ-2022
+        { matcher: 'ScheduleWakeup|CronCreate|Monitor|Task|Agent', hooks: [cmd('foreground-guard.cjs')] }, // REQ-2022, REQ-2033
       ],
       PostToolUse: [{ matcher: 'Bash', hooks: [cmd('bash-output-cap.cjs')] }],
     },

@@ -86,7 +86,7 @@ loop-back list last:** when you re-dispatch the coder, the ordered `FIX-n` list 
 
 **Every seat runs in the foreground.** Dispatch and wait for the return in the same step; concurrent seats are one message
 with several dispatches, and all of them return before the next step. Never schedule a timer, a wake-up or a sleep to wait for a seat
-(D136). **`Human: none` in the brief, or a session nobody watches, makes the run unattended:** every human-only
+(D136). A seat is never dispatched in the background; a task id in place of its return is read to its end in the same step; a run never ends its turn while a seat runs (REQ-2034 → `references/sizing.md`). **`Human: none` in the brief, or a session nobody watches, makes the run unattended:** every human-only
 decision is recorded under `Needs a human` with the assumption taken, and the run ends with its verdict, never with a question (→ `references/sizing.md`).
 
 ## Inputs
@@ -221,8 +221,8 @@ run for the human to queue. **The pipeline never starts another pipeline.** Scop
    in `state.md`. → What it refuses and what `--extended` adds: `references/gate-checks.md`.
 
    **Hand-back check — after EVERY `module-builder` return (each P2 batch and every FIX-lane return), before the next
-   seat is dispatched:** `node scripts/claims-check.mjs --run <key> --extended` and
-   `node scripts/board-check-all.mjs --only <key>`. A failure → paste ONLY the failing lines back to the SAME builder
+   seat is dispatched, and only with the builder's full return in hand:** `node scripts/claims-check.mjs --run <key> --extended` and
+   `node scripts/board-check-all.mjs --only <key>`; then, on every track (SMALL included), `node scripts/bite-check.mjs --since <base>`: a `WEAK:` line is a `FIX-n` row (the test must bite), and an unplanned file in the builder's `files changed:` line without a reason is one too (REQ-2036). A failure → paste ONLY the failing lines back to the SAME builder
    lane as `FIX-n` rows (`PLANNED`, Cites = the check) and re-dispatch that lane now — not the tester, not an auditor.
    **Cap: 2 retries per hand-back**; a third failure stops the run (park it, raise it with the human, `state.md`),
    like *Loop-back* step 4. → Ledger specs, foreign reds and the `gate` event: `references/fix-loop.md`.

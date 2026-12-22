@@ -79,7 +79,7 @@ agents' frontmatter). For every other confirmed harness, record the confirmed ma
 in `PIPELINE_PROFILE.md` **§12** during Phase 3 — that section is where dispatchers read it.
 Append `--experimental` only on the human's explicit yes from Phase 1. Show the install summary
 verbatim. The CLI never overwrites and pointer blocks are marker-guarded, so re-runs are safe.
-(`--no-extras` only if the human asked for a lean install.)
+(`--extras` only if the human asked for the utility skills of `skills-extra/`; the default install leaves them out.)
 
 ## Phase 3 — discovery (fill the profile from THIS repo's docs)
 

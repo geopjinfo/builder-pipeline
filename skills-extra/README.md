@@ -6,7 +6,7 @@
 > unfilled, those phases degrade to a **recorded skip**, which the reviewer treats as
 > CHANGES-REQUIRED until a human waives it. Absent evidence is never a pass.
 
-Installed by `npx --no-install builder-pipeline unpack` alongside the pipeline (skip with `--no-extras`). Each is independent of
+Installed by `npx --no-install builder-pipeline unpack --extras` beside the pipeline (not by default: on the third benchmark bed no utility skill was on the build path and the repo-auditor seat never ran). Each is independent of
 the pipeline — useful on its own, more useful together.
 
 | Skill | What it does | Portability notes |

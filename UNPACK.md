@@ -63,8 +63,8 @@ opencode, generic — comma-separated, or `all`.
 
 It places personas/skills for each chosen tool, wires a marker-guarded pointer block into that
 tool's instruction file (`CLAUDE.md` / `AGENTS.md` / `GEMINI.md` / `.cursor/rules/` / …), installs
-the ledgers, the scripts and a blank `PIPELINE_PROFILE.md`, and the optional utility skills
-(`--no-extras` to skip). It never overwrites existing files (to take a newer release over an older
+the ledgers, the scripts and a blank `PIPELINE_PROFILE.md`; the optional utility skills install
+only with `--extras`. It never overwrites existing files (to take a newer release over an older
 install, see [Upgrading an existing install](#upgrading-an-existing-install)); `--dry-run` previews every
 destination; `verify` checks the result. Add **`--experimental`** only to install the experimental
 items (the live page keeper and shell, among others). Each has its measurement in
@@ -95,7 +95,7 @@ your own scripts, CI and instruction files, change the command name after `npx` 
 `upgrade` does not rewrite project-owned files, so the project makes this edit itself. The command of this
 folder layout, `node builder/cli.js <cmd>`, does not change.
 
-Pass the same `--tool`, `--tools`, `--models`, `--no-extras` and `--experimental` you gave the original
+Pass the same `--tool`, `--tools`, `--models`, `--extras` and `--experimental` you gave the original
 `unpack` — `upgrade` walks unpack's own source→destination mapping, so it refreshes exactly the
 files those flags install, and a different `--models` rewrites every persona's `model:` line.
 

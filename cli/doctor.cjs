@@ -171,6 +171,8 @@ function cmdDoctor(ctx, argv) {
   console.log(`builder kit ${ctx.VERSION} — doctor${none ? ' (no kit install detected — showing the native tools; pass --tool to pick)' : ''}`);
   for (const t of report) {
     console.log(`\n[${t.tool}] ${t.label}`);
+    // REQ-2039, D162: the Codex target is kept, not supported for the build pipeline.
+    if (t.tool === 'codex') console.log('  codex: a legacy target — not supported for the build pipeline; the files install as before; removal is planned for the next major release');
     for (const f of t.features) console.log(`  ${f.status.padEnd(12)}${f.feature} — ${f.note}`);
     if (t.unconfirmed.length) {
       console.log(`  left out on purpose (adapters/lib/${t.tool}.cjs):`);

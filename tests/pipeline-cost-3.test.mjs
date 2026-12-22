@@ -58,11 +58,11 @@ describe('REQ-2021 — the install reads profile §16 models', () => {
     assert.match(agent(p, 'module-planner'), /^model: big-model$/m);
     assert.match(agent(p, 'vuln-auditor'), /^model: claude-haiku-4-5$/m, 'the profile still fills the tier the flag left alone');
   });
-  test('red: AC-2021c the template placeholder <id> and a null leave the defaults in place; no profile line is printed', () => {
+  test('red: AC-2021c the template placeholder <id> and a null leave the defaults in place; no profile line is printed (AM-8: sonnet for both tiers)', () => {
     const p = project();
     const out = ok(cli(p, ['unpack', '--tool', 'claude-code', '--no-extras']));
     assert.doesNotMatch(out, /PIPELINE_PROFILE\.md §16 models/);
-    assert.match(agent(p, 'module-planner'), /^model: opus$/m);
+    assert.match(agent(p, 'module-planner'), /^model: sonnet$/m);
     assert.match(agent(p, 'vuln-auditor'), /^model: sonnet$/m);
   });
   test('red: AC-2021d upgrade re-reads the profile: a model changed in §16 reaches the agents on the next upgrade', () => {
@@ -128,7 +128,7 @@ describe('REQ-2031 — seat-models, the free parity check', () => {
   });
   test('red: an extras persona (skills-extra/*/agents) is checked too, and --write aligns it', () => {
     const p = project({ strong: 'claude-sonnet-5-5', mid: 'claude-sonnet-5-5' });
-    ok(cli(p, ['unpack', '--tool', 'claude-code', '--models', 'strong=opus,mid=opus']));
+    ok(cli(p, ['unpack', '--tool', 'claude-code', '--extras', '--models', 'strong=opus,mid=opus']));
     assert.match(agent(p, 'repo-auditor'), /^model: opus$/m, 'the extras persona was installed on the flag model');
     const before = JSON.parse(script(p, ['--json']).stdout);
     assert.ok(before.entries.some((e) => e.name === 'repo-auditor'), 'the extras persona is an entry');
