@@ -69,7 +69,7 @@ describe('REQ-2056 — size-task reads a finding list as FIX and counts the modu
   test('red: AC-2056a two or more enumerated findings with their expected behaviour are FIX, exit 4, the FIX playbook', () => {
     const r = sizeTask(PACK, ['--text', FINDINGS, '--no-repo']);
     assert.equal(r.status, 4, r.out);
-    assert.match(r.stdout, /^SIZE: FIX — 4 enumerated findings with the expected behaviour: a verified blocker list is the plan, no planner$/m);
+    assert.match(r.stdout, /^SIZE: FIX — 4 enumerated findings, each with its expected behaviour or a reproduction: the list is the plan, no planner$/m);
     assert.match(r.stdout, /^load: references\/track-fix\.md$/m);
     assert.equal(sizer.size('**Incident 1: a killed worker.** Expected: the job is retried.\n**Incident 2: lost events.** Expected: retried five times.').track, 'FIX');
     assert.equal(sizer.size('1. **Rent lands on the wrong day.** Finance expects the last day.\n2. **Totals drift.** Each report comes from a real run.').track, 'FIX');
@@ -91,8 +91,8 @@ describe('REQ-2056 — size-task reads a finding list as FIX and counts the modu
     const root = repo();
     assert.deepEqual(sizer.repoModules(root), ['accounts', 'api', 'core', 'recurring-rules', 'report', 'webhooks']);
     assert.equal(require('../scripts/lib/track-check.cjs').moduleOf('src/modules/accounts/service.ts'), 'accounts', 'a folder of modules inside a root: each child is the module');
-    assert.equal(require('../scripts/lib/track-check.cjs').moduleOf('src/modules/index.ts'), 'modules');
-    const two = sizer.size('Six modules refuse to delete a row. An account can be deleted while a recurring rule names it; the recurring rules and the accounts both count their dependents.', { repo: root });
+    assert.equal(require('../scripts/lib/track-check.cjs').moduleOf('src/modules/index.ts'), 'src', 'a flat file in the modules folder belongs to the root');
+    const two = sizer.size('Six modules refuse to delete a row. The accounts can be deleted while the recurring rules name them; the recurring rules and the accounts both count their dependents.', { repo: root });
     assert.equal(two.track, 'ADDITIVE');
     assert.match(two.reason, /2 modules named \(accounts, recurring-rules\), limit 1/);
     assert.deepEqual(two.named.modules, ['accounts', 'recurring-rules']);
@@ -141,7 +141,7 @@ describe('REQ-2057 — test-edit-check names the existing test files a diff chan
     const r = editCheck(root, ['--since', 'HEAD']);
     assert.equal(r.status, 1, r.out);
     assert.match(r.stdout, /^UNNAMED-TEST: test\/core\/core\.test\.ts \(1 line\(s\) removed or changed; the brief does not name it\)$/m);
-    assert.match(r.stdout, /^TEST-EDITS: 1 existing test file\(s\) changed since HEAD, 1 unnamed$/m);
+    assert.match(r.stdout, /^TEST-EDITS: 1 existing test-folder file\(s\) changed since HEAD, 1 refused \(the base is HEAD: a committed change is not measured; pass the Base: commit the run recorded\)$/m);
     const named = editCheck(root, ['--since', 'HEAD', '--text', 'Finding 1 changes what test/core/core.test.ts asserts.']);
     assert.equal(named.status, 0, named.out);
     assert.match(named.stdout, /^NAMED-TEST: test\/core\/core\.test\.ts \(edited; the brief names it\)$/m);
@@ -150,13 +150,13 @@ describe('REQ-2057 — test-edit-check names the existing test files a diff chan
     const root = committed();
     const clean = editCheck(root, ['--since', 'HEAD']);
     assert.equal(clean.status, 0);
-    assert.match(clean.stdout, /^test-edit-check: no existing test file changed since HEAD$/m);
+    assert.match(clean.stdout, /^test-edit-check: no existing test file changed since HEAD \(the base is HEAD/m);
     writeFileSync(join(root, 'test/core/core.test.ts'), 'test("a", () => {});\ntest("b", () => {});\ntest("c", () => { expect(1); });\n');
     writeFileSync(join(root, 'test/modules/webhooks.test.ts'), 'test("w", () => {});\n');
     const r = editCheck(root, ['--since', 'HEAD', '--json']);
     assert.equal(r.status, 0, r.out);
     const j = JSON.parse(r.stdout);
-    assert.deepEqual(j.extended, [{ path: 'test/core/core.test.ts', added: 1 }]);
+    assert.deepEqual(j.extended, [{ path: 'test/core/core.test.ts', added: 1, rewrapped: 0 }]);
     assert.deepEqual(j.added, ['test/modules/webhooks.test.ts']);
     assert.deepEqual(j.unnamed, []);
   });
@@ -170,7 +170,7 @@ describe('REQ-2057 — test-edit-check names the existing test files a diff chan
     assert.equal(editCheck(root, ['--since', 'HEAD', '--bogus']).status, 2);
     assert.equal(editCheck(root, ['--since', 'nope']).status, 2);
     assert.equal(toolGroups.SCRIPT_GROUPS?.['test-edit-check'] ?? toolGroups.groupOf?.('scripts/test-edit-check.mjs'), 'pipeline');
-    const r2 = edits.read([{ path: 'test/a.test.ts', status: 'M', added: 0, removed: 2 }], '', 'abc');
+    const r2 = edits.read([{ path: 'test/a.test.ts', status: 'M', added: 0, removed: 2, casesBefore: 2, casesAfter: 2, importsOnly: false }], '', 'abc');
     assert.equal(edits.exitCode(r2), 1);
     assert.match(edits.render(r2).join('\n'), /UNNAMED-TEST: test\/a\.test\.ts \(2 line/);
   });
@@ -178,11 +178,12 @@ describe('REQ-2057 — test-edit-check names the existing test files a diff chan
 
 describe('REQ-2058 — the FIX playbook', () => {
   test('red: AC-2058a the playbook holds the FIX steps: the finding list as the plan, the hand-back check, the tiers, the auditors the findings name, the review, the header', () => {
-    for (const must of ['The list is the plan', 'no planner', 'bite-check.mjs --since <base>', 'test-edit-check.mjs --since <base> --brief', 'track-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'tests added:', 'WEAK:', 'UNNAMED-TEST:', 'DELETED-TEST:', 'files changed:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'skipped (FIX: domain not named)', 'module-reviewer', 'MERGE-READY', 'Track: FIX', 'Phases:', 'module-report.template.md', 'full-pipeline.md', 'none (FIX: no human-only change)', '`sizing.md`']) {
+    for (const must of ['The list is the plan', 'no planner', 'bite-check.mjs --since <base>', 'test-edit-check.mjs --since <base> --brief', 'track-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'tests added:', 'WEAK:', 'UNNAMED-TEST:', 'DELETED-TEST:', 'files changed:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'skipped (FIX: domain not named)', 'module-reviewer', 'MERGE-READY', 'Track: FIX', 'Phases:', 'module-report.template.md', 'full-pipeline.md', 'none (FIX: no human-only change)', '`sizing.md`', 'PLAN-PATH', 'none (FIX)', 'Base:', 'RENAMED-TEST:', 'HELPER-EDITED:', 'orchestrator verdict', 'no auditor domain named', 'not configured']) {
       assert.ok(FIX.includes(must), `track-fix.md lacks "${must}"`);
     }
     assert.match(FIX, /one\s+run per\s+session/);
-    assert.match(FIX, /At least one runs/);
+    assert.match(FIX, /One auditor runs when a finding names its domain/);
+    assert.doesNotMatch(FIX, /At least one runs/);
     assert.match(FIX, /module-tester.{0,40}only/s);
     assert.ok(Buffer.byteLength(FIX) < 8 * 1024, `${Buffer.byteLength(FIX)} bytes: the FIX playbook is a fifth of the full skill or it is not a saving`);
   });
@@ -228,7 +229,7 @@ describe('REQ-2059 — a hand-back with a WEAK test is refused', () => {
   });
   test('red: AC-2059b the playbooks, the skill and the builder persona call a WEAK line a refusal', () => {
     for (const [name, text] of [['track-small.md', SMALL], ['track-medium.md', MEDIUM], ['track-fix.md', FIX]]) assert.match(text, /`WEAK:` line[^\n]*refusal/, name);
-    assert.match(ROUTER, /`WEAK:` line is a refusal/);
+    assert.match(ROUTER, /`WEAK:` line is a\s+refusal/);
     assert.match(FULL, /`WEAK:` line is a refusal/);
     assert.match(read('agents/module-builder.md'), /refuseWeak/);
     assert.match(read('agents/module-builder.md'), /tests added:/);
@@ -329,7 +330,11 @@ describe('REQ-2061 — the header rule stands first in the texts', () => {
     const intro = FULL.slice(0, FULL.indexOf('\n## '));
     assert.match(intro, /size-task\.mjs --brief/);
     assert.match(intro, /opens with that `Track:` line and a `Phases:` line \(REQ-2007\)/);
-    assert.match(ROUTER, /Write `Track: <track> — <reason>` into `<runs>\/<key>\/state\.md`\s+now/);
+    assert.match(ROUTER, /Write `Track: <track> — <reason>` into state\.md now/);
+    assert.match(ROUTER, /Base: <git rev-parse HEAD>/);
+    assert.match(ROUTER, /goes in \*\*verbatim\*\*/);
+    assert.match(ROUTER, /FIX, ADDITIVE and FULL always dispatch the builder/);
+    assert.match(ROUTER, /SEAT RULE BROKEN/);
     assert.match(ROUTER, /Never end without them/);
     assert.match(ROUTER, /done in this session without a seat open the same way/);
     assert.ok(ROUTER.split('\n').length < 80 && Buffer.byteLength(ROUTER) < 6 * 1024, 'the router stays short');
@@ -338,5 +343,111 @@ describe('REQ-2061 — the header rule stands first in the texts', () => {
   test('red: AC-2061b the sizer\'s JSON carries the Track line the router writes', () => {
     const r = sizer.size('Fix src/report/sum.ts');
     assert.equal(r.trackLine, 'Track: SMALL — 1 source file named in report, no addition, no dependency');
+  });
+});
+
+describe('Review round (D190, D191) — the readings the cold reviewers broke', () => {
+  const bed = () => {
+    const root = tmp('kit-smart2-bed-');
+    for (const d of ['src/modules/accounts', 'src/modules/payments', 'src/modules/statements', 'src/modules/budgets', 'src/modules/notes', 'src/modules/webhooks', 'src/core', 'src/api', 'src/report', 'src/cli', 'src/lib/format', 'packages/billing/src', 'apps/web']) mkdirSync(join(root, d), { recursive: true });
+    return root;
+  };
+  test('red: AC-2056g a module word at the end of a sentence, a file basename, a URL, a dotted event name or a derived singular is not a module mention', () => {
+    const root = bed();
+    const mods = sizer.repoModules(root);
+    assert.ok(mods.includes('billing') && mods.includes('web') && !mods.includes('format') && !mods.includes('lib'), `${mods}: packages/<name> and apps/<name> are modules; src/lib/<x> is a layer`);
+    assert.equal(sizer.size('Fix the CSV export in src/modules/statements/csv.ts: it writes the BOM twice. Nothing changes for payments.', { repo: root }).track, 'SMALL');
+    assert.equal(sizer.size('The report CLI prints the usage text twice on a bad flag. Fix src/report/cli.ts.', { repo: root }).track, 'SMALL');
+    assert.equal(sizer.size('Note: the budgets usage endpoint rounds wrong. Note: only src/modules/budgets/service.ts changes.', { repo: root }).track, 'SMALL');
+    assert.equal(sizer.size('In src/modules/payments/service.ts the `payment.settled` payload lacks the id; the `account.closed` event too.', { repo: root }).track, 'SMALL');
+    assert.equal(sizer.size('See https://example.com/docs/accounts/limits and https://example.com/docs/payments/limits. Implement in src/api/plugins/rate-limit.ts', { repo: root }).track, 'SMALL');
+    assert.equal(sizer.size('Read the version from the migrations table in src/core/db.ts and log it.', { repo: root }).track, 'SMALL', 'a mention of the migrations table is not a new migration');
+    assert.equal(sizer.size('Add a new migration for src/core/db.ts.', { repo: root }).track, 'ADDITIVE');
+    assert.deepEqual(sizer.size('The accounts page and the payments page both show the wrong total; accounts and payments share it.', { repo: root }).modules, ['accounts', 'payments']);
+    assert.deepEqual(sizer.size('GET /webhooks/:id returns 500 and `accounts` is slow.', { repo: root }).modules, ['accounts', 'webhooks'], 'a route segment and a whole backtick span count once');
+    assert.deepEqual(sizer.nameForms('statuses'), ['statuses', 'status']);
+    assert.deepEqual(sizer.nameForms('news'), ['news']);
+    assert.deepEqual(sizer.nameForms('bus'), ['bus']);
+    assert.deepEqual(sizer.nameForms('categories'), ['categories', 'category']);
+  });
+  test('red: AC-2056h a numbered bold item is a finding only when its own block states the expected behaviour; a heading-style finding counts; "finance expects" is not special', () => {
+    assert.equal(sizer.size('1. **The header row says memo.** Expected: nothing else changes.\n2. **Footer stays.** Steps: do it.').track, 'SMALL', 'one item with an expected phrase is not a list');
+    assert.equal(sizer.size('## Requirements\n1. **Accounts must have a currency.**\n2. **Budgets too.**\n## Expected behaviour\nBoth reject a missing currency.').track, 'SMALL', 'acceptance criteria are not findings');
+    assert.equal(sizer.size('### Finding 1 — BOM doubled\nExpected: one BOM\n### Finding 2 — footer missing\nExpected: a footer line').track, 'FIX');
+    assert.equal(sizer.size('1. **Rent lands on the wrong day.** Finance expects the last day.\n2. **Totals drift.** Audit expects one total per day.').track, 'FIX');
+    assert.equal(sizer.size('1. **Rent lands on the wrong day.** Ops expects the last day.\n2. **Totals drift.** The report should read one total per day.').track, 'FIX');
+    assert.equal(sizer.findingsOf('1. **a**\n2. **b**\nverified with the owner, measured twice').items, 0, 'verified and measured alone are English');
+    assert.ok(!read('scripts/lib/size-task.cjs').includes('finance expects'), 'no bed-specific phrase in the sizer');
+  });
+  test('red: AC-2057d the check reads a test folder as the grader does: a deleted fixture, a rename, a helper, a rewrapped import, a removed case in a named file, and --since HEAD after a commit', () => {
+    const root = tmp('kit-smart2-grader-');
+    for (const d of ['test/api', 'test/core', 'test/fixtures', 'test/helpers']) mkdirSync(join(root, d), { recursive: true });
+    writeFileSync(join(root, 'test/api/imports.test.ts'), 'import { a, b } from "./x";\ntest("one", () => {});\n');
+    writeFileSync(join(root, 'test/core/core.test.ts'), 'test("c1", () => {});\ntest("c2", () => {});\n');
+    writeFileSync(join(root, 'test/api/move-me.test.ts'), 'test("r", () => {});\nconst keep = 1;\n');
+    writeFileSync(join(root, 'test/helpers.ts'), 'export const h = 1;\n');
+    writeFileSync(join(root, 'test/helpers/db.ts'), 'export const db = 1;\n');
+    writeFileSync(join(root, 'test/fixtures/x.json'), '{"a":1}\n');
+    writeFileSync(join(root, 'test/fixtures/del.json'), '{}\n');
+    git(root, ['init', '-q']); git(root, ['add', '-A']); git(root, ['commit', '-qm', 'base']);
+    const base = git(root, ['rev-parse', 'HEAD']).stdout.trim();
+    writeFileSync(join(root, 'test/api/imports.test.ts'), 'import {\n  a,\n  b,\n  c,\n} from "./x";\ntest("one", () => {});\ntest("two", () => {});\n');
+    writeFileSync(join(root, 'test/core/core.test.ts'), 'test("c2", () => {});\n');
+    git(root, ['mv', 'test/api/move-me.test.ts', 'test/api/moved.test.ts']);
+    writeFileSync(join(root, 'test/helpers.ts'), 'export const h = 2;\n');
+    writeFileSync(join(root, 'test/helpers/db.ts'), 'export const db = 2;\n');
+    writeFileSync(join(root, 'test/fixtures/x.json'), '{"a":2}\n');
+    rmSync(join(root, 'test/fixtures/del.json'));
+    const r = editCheck(root, ['--since', base, '--text', 'fix test/core/core.test.ts']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.stdout, /^DELETED-TEST: test\/fixtures\/del\.json/m, 'every file under the test folder counts for a deletion');
+    assert.match(r.stdout, /^RENAMED-TEST: test\/api\/move-me\.test\.ts → test\/api\/moved\.test\.ts — move it back/m);
+    assert.match(r.stdout, /^NAMED-TEST: test\/core\/core\.test\.ts \(the brief names it, but 1 test case\(s\) were removed/m);
+    assert.match(r.stdout, /^HELPER-EDITED: test\/helpers\.ts \(\+1 -1; no test case at the base/m);
+    assert.match(r.stdout, /^HELPER-EDITED: test\/helpers\/db\.ts/m);
+    assert.match(r.stdout, /^HELPER-EDITED: test\/fixtures\/x\.json/m);
+    assert.match(r.stdout, /^EXTENDED: test\/api\/imports\.test\.ts \(\+6 lines, 1 import line\(s\) rewrapped, no test case removed; allowed\)/m);
+    assert.doesNotMatch(r.stdout, /UNNAMED-TEST/);
+    assert.match(r.stdout, /^TEST-EDITS: 7 existing test-folder file\(s\) changed since \w+, 3 refused$/m);
+    git(root, ['add', '-A']); git(root, ['commit', '-qm', 'work']);
+    const head = editCheck(root, ['--since', 'HEAD']);
+    assert.equal(head.status, 0);
+    assert.match(head.stdout, /no existing test file changed since HEAD \(the base is HEAD: a committed change is not measured; pass the Base: commit the run recorded\)/);
+    assert.equal(editCheck(root, ['--since', base]).status, 1, 'the recorded base still measures the committed change');
+    assert.equal(edits.removedImportLines('-import { a } from "x";\n-  b,\n').allImports, true);
+    assert.equal(edits.removedImportLines('-import { a } from "x";\n-expect(1);\n').allImports, false);
+  });
+  test('red: AC-2059c the WEAK regex matches bite-check\'s own lines and not prose; refuseWeak "false" and 0 turn it off; a no-change bite line satisfies the gate', () => {
+    for (const [line, weak] of [['WEAK: test/a.test.ts passes at abc', true], ['bite-check: WEAK: test/a.test.ts passes at abc', true], ['BITE: 1 test file(s) fail at abc; WEAK: 2', true], ['BITE: 1 test file(s) fail at abc', false], ['WEAK: 2 (tests/a.test.ts) fixed, re-ran: WEAK: 0', false], ['no WEAK: lines remain', false], ['WEAK: tests/a.test.ts: 0', false]]) assert.equal(gate.WEAK_LINE.test(line), weak, line);
+    const builder = (msg, extra = {}) => ({ hook_event_name: 'SubagentStop', agent_type: 'module-builder', stop_hook_active: false, last_assistant_message: msg, ...extra });
+    const weak = ['files changed: 1 (unplanned: 0)', 'tests: unit 3/3 PASS', 'BITE: 0 test file(s) fail at abc; WEAK: 1'].join('\n');
+    for (const off of ['false', 0, false]) assert.equal(gate.decide(builder(weak), withFeatures({ handbackGate: { state: 'experimental-on', refuseWeak: off } })).block, false, String(off));
+    assert.equal(gate.decide(builder(weak), withFeatures({ handbackGate: { state: 'experimental-on' } })).block, true);
+    const none = ['files changed: 1 (unplanned: 0)', 'tests: unit 3/3 PASS', 'bite-check: no test files changed since abc'].join('\n');
+    assert.equal(gate.decide(builder(none), withFeatures({ handbackGate: { state: 'experimental-on' } })).block, false, 'a hand-back with no test file changed quotes the no-change line');
+  });
+  test('red: AC-2060f the transcript reader joins the lines of one message, skips a sidechain line and reads only the tail; a heading-style header passes; an empty message passes', () => {
+    const root = tmp('kit-smart2-transcript2-');
+    const transcript = join(root, 't.jsonl');
+    const L = (o) => JSON.stringify(o);
+    const header = 'Track: FIX — 4 enumerated findings\nPhases: 2 run (1 builder dispatch)';
+    const pad = L({ type: 'user', message: { content: 'x'.repeat(4000) } });
+    const lines = [...Array(200).fill(pad), L({ type: 'assistant', message: { id: 'm0', content: [{ type: 'text', text: 'old turn' }] } }), L({ type: 'user', message: { content: 'go' } }),
+      L({ type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: header }] } }),
+      L({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', name: 'Bash' }] } }),
+      L({ type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: '## Verdict\nMERGE-READY' }] } }),
+      L({ type: 'assistant', isSidechain: true, message: { id: 's1', content: [{ type: 'text', text: 'builder hand-back' }] } }), ''];
+    writeFileSync(transcript, lines.join('\n'));
+    assert.equal(report.lastAssistantMessage(transcript), `${header}\n## Verdict\nMERGE-READY`);
+    const on = withFeatures({ reportGate: { state: 'experimental-on', scope: 'project' } });
+    const stop = (msg, extra = {}) => ({ hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: msg, ...extra });
+    assert.equal(report.decide(stop(undefined, { transcript_path: transcript }), on).block, false);
+    assert.equal(report.decide(stop(''), on).block, false, 'nothing to read passes');
+    assert.equal(report.decide(stop('## Track: FIX — x\n**Phases**: 2 run'), on).block, false);
+    assert.equal(report.decide(stop('Track FIX\nPhases: 2 run'), on).block, true, 'a colon is required');
+    const d = report.decide(stop('done'), on);
+    assert.match(d.reason, /Send one more message that begins with/);
+    assert.match(d.reason, /If this turn ran no pipeline work, repeat the header/);
+    assert.doesNotMatch(d.reason, /and end with it/);
   });
 });

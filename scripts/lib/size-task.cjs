@@ -48,13 +48,22 @@ const DEPENDENCY_PHRASES = [/\bnew (?:dependency|package|library)\b/i, /\bnpm (?
 const PERMISSION_PHRASES = [/\bpermission key\b/i, /\bnew (?:permission|role|grant)\b/i];
 /** One addition each: a migration or a table, and a public operation. The MEDIUM rule admits one. */
 const ADDITIONS = [
-  { kind: 'migration', re: /\bnew (?:migration|table|column|schema)\b|\bmigrations?\b|\bschema change\b/i },
+  // "add a migration" counts; "the migrations table" and "the migration guide" do not (a mention is not an addition)
+  { kind: 'migration', re: /\bnew (?:migration|table|column|schema)\b|\b(?:add|write|create)(?:s|ing)? (?:a |the |one )?migration\b|\bschema change\b/i },
   { kind: 'operation', re: /\bnew (?:public )?(?:route|endpoint|operation|command|handler|query parameter|report kind|api)\b|\bpublic operation\b/i },
 ];
-/** An enumerated finding: `**Finding 1:`, `Incident 2.`, `Part 3 —`, or a numbered bold item `1. **…**`. */
-const FINDING_ITEM = /^[\s>*_-]*(?:\*\*)?(?:finding|incident|defect|issue|problem|gap|bug|report|part|item|case)\s+\d+\b|^\s*\d+[.)]\s+\*\*/gim;
-/** The words that make a finding list verified: it was reproduced or measured, and the expected behaviour is stated. */
-const VERIFIED_PHRASES = [/\bexpected(?: behaviou?r)?\s*:/i, /\bexpected behaviou?r\b/i, /\breproduced\b/i, /\bmeasured\b/i, /\bverified\b/i, /\breal run\b/i, /\bfinance expects\b/i];
+/**
+ * An enumerated finding opens a line: `**Finding 1:`, `### Incident 2`, `Part 3 —`, or a numbered bold item `1. **…**`.
+ * A labelled item (finding, incident, defect, …) is a finding when the brief carries one verified phrase anywhere; a
+ * numbered bold item (acceptance criteria and step lists look the same) only when its own block carries one.
+ */
+const FINDING_ITEM = /^[\s>*_#-]*(?:\*\*)?(?:finding|incident|defect|issue|problem|gap|bug|report|part|item|case)\s+\d+\b|^\s*\d+[.)]\s*\*\*/gim;
+const LABELLED_ITEM = /^[\s>*_#-]*(?:\*\*)?(?:finding|incident|defect|issue|problem|gap|bug|report|part|item|case)\s+\d+\b/i;
+/** The phrases that make a finding verified: the expected behaviour is stated, or the finding was reproduced. */
+const VERIFIED_PHRASES = [/\bexpected(?: behaviou?r| result| output)?\s*:/i, /\bexpected behaviou?r\b/i, /\breproduced\b/i, /\breal run\b/i, /\b[a-z]+ expects\b/i, /\bshould (?:be|return|read|reject|accept|fail|keep|stay|hold)\b/i];
+/** The folders whose children are the modules: `src/modules/accounts`, `packages/billing`. `src/lib/<x>` is a layer. */
+const MODULE_FOLDERS = new Set(['modules', 'packages', 'apps', 'services', 'features', 'domains']);
+const URL = /https?:\/\/\S+/g;
 /** Folders under a source root that are not modules. */
 const NOT_MODULE = new Set(['node_modules', 'dist', 'build', 'out', 'coverage', 'test', 'tests', '__tests__', 'spec', 'fixtures', 'migrations', 'migration', 'types', 'typings', 'generated', 'vendor', 'public', 'static', 'assets', 'bin', 'scripts', 'docs', 'doc']);
 /** Module names too generic to count from a plain word: they name a layer, not a bounded context. */
@@ -96,49 +105,77 @@ function repoModules(repo, src = trackCheck.DEFAULT_SRC) {
   for (const root of src) {
     const dir = path.join(repo, root);
     for (const name of list(dir)) {
-      // src/modules/<name>: a root inside a root is a folder of modules, not a module; its children are the modules
-      if (src.includes(name)) for (const inner of list(path.join(dir, name))) out.add(inner);
-      else out.add(name);
+      // src/modules/<name>: a folder of modules inside a root is not a module; its children are the modules
+      if (MODULE_FOLDERS.has(name)) for (const inner of list(path.join(dir, name))) out.add(inner);
+      else if (!src.includes(name)) out.add(name); // src/lib, src/app: a layer inside a root, not a module
     }
   }
   return [...out].sort();
 }
 
-/** The forms a module name takes in prose: `recurring-rules` → recurring rules, recurring_rules, recurring rule. */
-function nameForms(name) {
+/**
+ * The forms a module name takes in prose: `recurring-rules` → recurring rules, recurring_rules; with `number`, also
+ * the other number (recurring rule). `statuses` → status, `categories` → category; `status`, `news` and `series`
+ * stay as they are; a derived form under four letters is dropped (`bus` → `bu` would match nothing useful).
+ */
+function nameForms(name, { number = true } = {}) {
   const words = name.split(/[-_]/).filter(Boolean);
   const bases = new Set([words.join(' ')]);
   const last = words[words.length - 1];
-  if (/ies$/.test(last)) bases.add([...words.slice(0, -1), last.replace(/ies$/, 'y')].join(' '));
-  else if (/s$/.test(last) && !/ss$/.test(last)) bases.add([...words.slice(0, -1), last.replace(/s$/, '')].join(' '));
-  else bases.add([...words.slice(0, -1), `${last}s`].join(' '));
+  if (number) {
+    let other = null;
+    if (/ies$/.test(last)) other = last.replace(/ies$/, 'y');
+    else if (/(?:[sxz]|ch|sh)es$/.test(last)) other = last.replace(/es$/, '');
+    else if (/(?:us|ss|is|ews|ies)$/.test(last)) other = null;
+    else if (/s$/.test(last)) other = last.replace(/s$/, '');
+    else other = `${last}s`;
+    if (other && other.length >= 4) bases.add([...words.slice(0, -1), other].join(' '));
+  }
   return [...bases].map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ _-]'));
 }
 
 /**
- * The repository modules the brief uses by name: as a path segment or in backticks once, or as a plain word at least
- * twice (a layer name in GENERIC_MODULE counts from a path segment or backticks only, never from prose). Returns the
- * names found, sorted, with how each was found.
+ * The repository modules the brief uses by name. A module counts from one **directory mention**: a path segment
+ * (`src/modules/accounts/service.ts`, `accounts/service.ts`, a route `/webhooks/:id`) or a whole backtick span
+ * (`` `accounts` ``), in either number. A plain word counts from **two mentions** of the name as it is on disk
+ * (`payments … payments`; a sentence-final `payments.` is prose, not a path). A layer name in GENERIC_MODULE counts
+ * from a path segment only: `cli`, `report` and `core` are English words and `src/report/cli.ts` names `report`, not
+ * `cli`. URLs are stripped first. Returns the names found, sorted, with how each was found.
  */
 function mentionedModules(text, modules) {
+  const body = String(text || '').replace(URL, ' ');
   const found = [];
   for (const name of modules) {
     const alt = nameForms(name).join('|');
-    const code = new RegExp(`(?:^|[\\s\`'"(/])(?:${alt})(?=[/\`'".)])`, 'i');
-    const inCode = code.test(text) || new RegExp(`\`[^\`\\n]*\\b(?:${alt})\\b[^\`\\n]*\``, 'i').test(text);
-    if (inCode) { found.push({ name, by: 'path' }); continue; }
+    // a segment: `name/`, or `/name` closed by a quote, a space or the end; the segment after a dot is a file
+    const segment = new RegExp(`(?:^|[\\s\`'"(])(?:${alt})/|/(?:${alt})(?=[/\`'"\\s)]|$)`, 'im');
+    const span = new RegExp(`\`(?:${alt})\``, 'i');
+    if (segment.test(body)) { found.push({ name, by: 'path' }); continue; }
     if (GENERIC_MODULE.has(name)) continue;
-    const words = text.match(new RegExp(`\\b(?:${alt})\\b`, 'gi')) || [];
+    if (span.test(body)) { found.push({ name, by: 'path' }); continue; }
+    const words = body.match(new RegExp(`\\b(?:${nameForms(name, { number: false }).join('|')})\\b`, 'gi')) || [];
     if (words.length >= 2) found.push({ name, by: 'word' });
   }
   return found.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The enumerated findings of a brief: their count and whether the list reads as verified. */
+/**
+ * The enumerated findings of a brief: the count of items that read as verified, and whether they make a list (two or
+ * more). A labelled item counts when the brief carries a verified phrase anywhere; a numbered bold item only when the
+ * text from it to the next item does.
+ */
 function findingsOf(text) {
-  const items = (text.match(FINDING_ITEM) || []).length;
-  const verified = VERIFIED_PHRASES.some((re) => re.test(text));
-  return { items, verified, list: items >= 2 && verified };
+  const body = String(text || '');
+  const starts = [...body.matchAll(FINDING_ITEM)].map((m) => m.index);
+  const anywhere = VERIFIED_PHRASES.some((re) => re.test(body));
+  let items = 0;
+  starts.forEach((at, i) => {
+    const block = body.slice(at, i + 1 < starts.length ? starts[i + 1] : body.length);
+    const labelled = LABELLED_ITEM.test(block.split('\n')[0]);
+    const own = VERIFIED_PHRASES.some((re) => re.test(block));
+    if (own || (labelled && anywhere)) items += 1;
+  });
+  return { items, verified: items > 0, list: items >= 2 };
 }
 
 /**
@@ -171,7 +208,7 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
 
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const where = modules.length ? ` in ${modules.join(', ')}` : '';
-  const counted = files.length ? `${plural(files.length, 'source file')} named${where}` : 'no source file named';
+  const counted = files.length ? `${plural(files.length, 'source file')} named${where}` : `no source file named${modules.length ? `; touches ${modules.join(', ')}` : ''}`;
   const finish = (track, reason) => ({ ok: true, track, reason, trackLine: `Track: ${track} — ${reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, human, files, modules, additions, signals, findings: findings.items, named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
 
   // (1) the brief names the track
@@ -188,7 +225,7 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   const hard = signals.filter((s) => s !== 'new bounded context');
   if (hard.length) return finish('ADDITIVE', `${hard.join('; ')}: no small track admits it`);
   // (4) a verified finding list is the plan: FIX, no planner (D184)
-  if (findings.list) return finish('FIX', `${plural(findings.items, 'enumerated finding')} with the expected behaviour: a verified blocker list is the plan, no planner${modules.length ? `; touches ${modules.join(', ')}` : ''}`);
+  if (findings.list) return finish('FIX', `${plural(findings.items, 'enumerated finding')}, each with its expected behaviour or a reproduction: the list is the plan, no planner${modules.length ? `; touches ${modules.join(', ')}` : ''}`);
   // (5) the named files, the modules named from the repository, and the additions against the limits
   const limit = medium || maxFiles;
   if (modules.length > 1) return finish('ADDITIVE', `${plural(modules.length, 'module')} named (${modules.join(', ')}), limit 1`);
@@ -211,4 +248,4 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
 /** The two lines to print: the answer and the playbook to load. */
 const render = (r) => [`SIZE: ${r.track} — ${r.reason}`, `load: ${r.load}`];
 
-module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths, repoModules, mentionedModules, nameForms, findingsOf, GENERIC_MODULE };
+module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths, repoModules, mentionedModules, nameForms, findingsOf, GENERIC_MODULE, MODULE_FOLDERS };

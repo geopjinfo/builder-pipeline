@@ -71,6 +71,8 @@ function moduleOf(path, src = DEFAULT_SRC) {
     if (parts.length > 3 && src.includes(parts[2]) && parts[0] !== parts[2]) return parts[1];
     // src/modules/<name>/<file>: a folder of modules inside a root; each child is the module (REQ-2056)
     if (parts.length > 3 && src.includes(parts[1]) && parts[0] !== parts[1]) return parts[2];
+    // src/modules/index.ts: a flat file in the modules folder belongs to the root, not to a module named "modules"
+    if (parts.length === 3 && src.includes(parts[1]) && parts[0] !== parts[1]) return parts[0];
     return parts.length > 2 ? parts[1] : parts[0];
   }
   return parts[0];

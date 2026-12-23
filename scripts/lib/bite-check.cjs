@@ -115,7 +115,8 @@ function check({ root, since, command, timeoutMs = 10 * 60 * 1000, spawn = spawn
 
 /** The lines printed for a result. */
 function render(result) {
-  if (!result.files.length) return [`bite-check: no test files changed since ${result.since}`];
+  // --since HEAD after a commit measures nothing: say so, so that the orchestrator passes the run's Base: commit
+  if (!result.files.length) return [`bite-check: no test files changed since ${result.since}${/^HEAD$/i.test(String(result.since)) ? ' (the base is HEAD: a committed change is not measured; pass the Base: commit the run recorded)' : ''}`];
   const lines = result.weak.map((f) => `WEAK: ${f} passes at ${result.since}`);
   lines.push(`BITE: ${result.bite.length} test file(s) fail at ${result.since}${result.weak.length ? `; WEAK: ${result.weak.length}` : ''}`);
   return lines;

@@ -37,6 +37,7 @@ Phase 0.5   pick SMALL from the brief and the Size hint; write `Track: SMALL —
 Phase 2     one `module-builder` dispatch, foreground, TDD per change (red → green), returns the diff summary
             then: node scripts/track-check.mjs --since <base>   (exit 0 → stay SMALL; exit 1 → escalate, below)
             and:  node scripts/bite-check.mjs --since <base>    (a WEAK: line → a FIX row back to the builder, REQ-2036)
+            and:  node scripts/test-edit-check.mjs --since <base> --brief <file>   (an unnamed test edit → a FIX row, REQ-2057)
 Phase 3     the orchestrator itself runs `commands.typecheck` and every `commands.tiers` tier through the log wrapper,
             and quotes each result line in the report (a selective run is never evidence)
 Phase 7     the report (header below). No board, no handoff pack, no version bump unless profile §11 asks for one
@@ -242,6 +243,19 @@ With `unpack --smart` the installed skill is a short router: it loads the profil
 `Size hint:` line first, then its phrases (a new bounded context is FULL; a new dependency, permission key or
 protected path is ADDITIVE; a migration, table or public operation is an addition), then the files it names against
 the limits above; nothing named is SMALL, because the size is a floor and `track-check` measures the diff after the
-builder returns. The two track playbooks hold the steps of this file and nothing else; the reasons stay here. The
+builder returns. The track playbooks hold the steps of this file and nothing else; the reasons stay here. The
 default install keeps the full skill; EXPERIMENTS §31 holds the measurement.
+
+### The FIX track from the brief (REQ-2056 to REQ-2058, D184, D185, D189, D190)
+
+`size-task` reads two or more enumerated findings, incidents or defects, each with its expected behaviour or a
+reproduction (a numbered bold item counts only when its own text carries one), as FIX: the list is the plan, no planner
+runs, and the router loads `track-fix.md`. It also counts the repository's module directories the brief uses by name
+(`--repo <dir>`, default the project root): a path segment or a whole backtick span counts once, a plain word as it is
+on disk twice; a layer name (`core`, `api`, `report`, …) counts from a path segment only. Two modules is ADDITIVE. On
+FIX the file and module limits do not apply; a dependency, a permission key or a protected path still escalates. The
+FIX playbook sizes the seats: the builder always; the tester only for a finding no added test asserts; one auditor only
+when a finding names its domain and no added test asserts that rule; the reviewer only after an auditor finding or a
+retried hand-back. On the fourth bed the cells that ran four auditors cost 2.4 to 4.5 USD and solved no more than the
+cells that ran one or none; the tester ran in 2 of 50 cells at 49 of 50 solved.
 

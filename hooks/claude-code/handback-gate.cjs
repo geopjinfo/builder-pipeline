@@ -32,15 +32,19 @@ const DEFAULT_SEATS = ['module-builder'];
 /** A line that reads as a test result: a tier, a test command or `tests:` beside a pass, fail or count reading. */
 const TEST_LINE = /^[^\n]*\b(tests?|typecheck|tier|unit|integration|e2e|suite|smoke|lint)\b[^\n]*\b(pass(ed|ing)?|fail(ed|ing|ure)?|green|red|ok|\d+\s*\/\s*\d+)\b[^\n]*$/im;
 const TESTS_LABEL = /^\s*tests?:\s*\S/im;
-const BITE_LINE = /\b(BITE|WEAK):/;
-/** A WEAK reading that names a file or a count above zero: `WEAK: test/a.test.ts passes at …`, `; WEAK: 2`. */
-const WEAK_LINE = /\bWEAK:\s*(?:[1-9]\d*\b|\S*[\w.-]+\.[a-z]{1,8}\b)/i;
+/** The bite-check line: `BITE: n test file(s) fail at <base>`, a `WEAK:` line, or `bite-check: no test files changed since <base>`. */
+const BITE_LINE = /\b(BITE|WEAK):|\bbite-check: no test files changed\b/;
+/**
+ * A WEAK reading as bite-check prints it: `WEAK: <file> passes at <base>` at the start of a line, or `; WEAK: <n>` with
+ * n above zero at the end of the `BITE:` line. Prose such as "WEAK: 0" or "the WEAK: lines are fixed" does not match.
+ */
+const WEAK_LINE = /(?:^|\bbite-check:)\s*WEAK:\s*\S+\s+passes at\b|;\s*WEAK:\s*[1-9]\d*\s*$/im;
 const FILES_LINE = /\bfiles changed:\s*\d+/i;
 
 /** The checks, in the order the reason names them: [name, test]. */
 const REQUIRED = [
   ['a test result line: run the project\'s tiers and quote the result line (or `tests: …`)', (m) => TEST_LINE.test(m) || TESTS_LABEL.test(m)],
-  ['the bite-check line: run bite-check (`--since <base>`) and quote its `BITE:` or `WEAK:` line', (m) => BITE_LINE.test(m)],
+  ['the bite-check line: run bite-check (`--since <base>`) and quote its last `BITE:` or `WEAK:` line, or its line that says no test file changed', (m) => BITE_LINE.test(m)],
   ['the files-changed line: `files changed: n (unplanned: m)` with the paths', (m) => FILES_LINE.test(m)],
 ];
 
@@ -65,7 +69,8 @@ function decide(input, settings) {
       reason: `The hand-back is missing ${missing.length} of the three lines the builder's finish contract (REQ-2036) returns — ${missing.join('; ')}. Complete the report, then stop.`,
     };
   }
-  const refuseWeak = feature?.refuseWeak !== false;
+  // the loader hands over JSON values; a person may write "false" or 0 by hand, and each of those means off
+  const refuseWeak = !(feature?.refuseWeak === false || feature?.refuseWeak === 'false' || feature?.refuseWeak === 0);
   if (refuseWeak && WEAK_LINE.test(message)) {
     return {
       block: true,

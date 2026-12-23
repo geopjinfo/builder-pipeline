@@ -23,34 +23,63 @@ const path = require('node:path');
 const DEFAULT_OPEN_HOURS = 12;
 const SCOPES = ['run', 'project'];
 const TRACKS = ['SOLO', 'SMALL', 'MEDIUM', 'FIX', 'ADDITIVE', 'FULL', 'PLATFORM', 'RULINGS'];
-/** `Track: FIX — …`, `**Track:** ADDITIVE`, `Track: SMALL-equivalent …`: the label, then a track word. */
-const TRACK_LINE = new RegExp(`^[\\s>*_-]*(?:\\*\\*)?\\s*Track\\s*:?\\s*(?:\\*\\*)?\\s*:?\\s*\`?(?:${TRACKS.join('|')})\\b`, 'im');
-const PHASES_LINE = /^[\s>*_-]*(?:\*\*)?\s*Phases\s*:?\s*(?:\*\*)?\s*:?\s*\S/im;
+/** `Track: FIX — …`, `**Track:** ADDITIVE`, `## Track: SMALL-equivalent …`: the label, a colon, then a track word. */
+const TRACK_LINE = new RegExp(`^[\\s>*_#-]*(?:\\*\\*)?\\s*Track\\s*(?::\\s*(?:\\*\\*)?|(?:\\*\\*)\\s*:)\\s*\`?(?:${TRACKS.join('|')})\\b`, 'im');
+const PHASES_LINE = /^[\s>*_#-]*(?:\*\*)?\s*Phases\s*(?::\s*(?:\*\*)?|(?:\*\*)\s*:)\s*\S/im;
+/** How much of the transcript's tail is read; a run's last message sits there, and a long session is tens of MB. */
+const TAIL_BYTES = 512 * 1024;
 
 const REQUIRED = [
   ['`Track: <TRACK> — <reason>` (SOLO, SMALL, MEDIUM, FIX, ADDITIVE, FULL, PLATFORM or RULINGS)', (m) => TRACK_LINE.test(m)],
   ['`Phases: …` (every phase once, as `run` or `skipped (<reason>)`)', (m) => PHASES_LINE.test(m)],
 ];
 
-/** The text of the last assistant message in a Claude Code transcript (JSONL), or ''. */
+/** The tail of a file as text: the last `bytes`, or the whole file when shorter; '' when unreadable. */
+function tailOf(file, bytes) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    const start = Math.max(0, size - bytes);
+    const buf = Buffer.alloc(size - start);
+    fs.readSync(fd, buf, 0, buf.length, start);
+    const text = buf.toString('utf8');
+    // a cut through the first line leaves a partial JSON line: drop it
+    return start > 0 ? text.slice(text.indexOf('\n') + 1) : text;
+  } catch {
+    return '';
+  } finally {
+    if (fd !== null) fs.closeSync(fd);
+  }
+}
+
+/**
+ * The text of the last assistant message in a Claude Code transcript (JSONL), or ''. Claude Code writes one line per
+ * content block, every line of one message sharing `message.id`, so the message is every trailing assistant line with
+ * the last line's id, joined in order. A sidechain line (a subagent's turn) is not the session's message: skipped.
+ */
 function lastAssistantMessage(transcriptPath) {
-  let text;
-  try { text = fs.readFileSync(transcriptPath, 'utf8'); } catch { return ''; }
+  const text = tailOf(transcriptPath, TAIL_BYTES);
+  if (!text) return '';
   const lines = text.split('\n');
+  const parts = [];
+  let id = null;
   for (let i = lines.length - 1; i >= 0; i--) {
     if (!lines[i].trim()) continue;
     let entry;
     try { entry = JSON.parse(lines[i]); } catch { continue; }
-    const message = entry && entry.type === 'assistant' ? entry.message : null;
-    if (!message) continue;
+    if (!entry || entry.isSidechain === true) continue;
+    const message = entry.type === 'assistant' ? entry.message : null;
+    if (!message) { if (parts.length) break; continue; }
+    const thisId = message.id ?? null;
+    if (parts.length && (id === null || thisId !== id)) break;
+    id = thisId;
     const content = message.content;
-    if (typeof content === 'string') return content;
-    if (Array.isArray(content)) {
-      const parts = content.filter((c) => c && c.type === 'text' && typeof c.text === 'string').map((c) => c.text);
-      if (parts.length) return parts.join('\n');
-    }
+    if (typeof content === 'string') parts.unshift(content);
+    else if (Array.isArray(content)) for (const c of content.slice().reverse()) if (c && c.type === 'text' && typeof c.text === 'string') parts.unshift(c.text);
+    if (id === null && parts.length) break;
   }
-  return '';
+  return parts.join('\n');
 }
 
 /** The open-run reading of the foreground guard, shared so both hooks agree on "a run is open". */
@@ -58,6 +87,7 @@ function openRuns(root, runs, openHours, now) {
   for (const p of [path.join(__dirname, 'foreground-guard.cjs')]) {
     if (fs.existsSync(p)) return require(p).openRuns(root, runs, openHours, now);
   }
+  process.stderr.write('report-gate: foreground-guard.cjs is missing beside this hook; scope "run" never blocks\n');
   return [];
 }
 
@@ -84,11 +114,13 @@ function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}
   const message = typeof input.last_assistant_message === 'string' && input.last_assistant_message
     ? input.last_assistant_message
     : lastAssistantMessage(String(input.transcript_path || ''));
+  // nothing to read (no message and no transcript) is a reason the session cannot act on: the failure rule passes
+  if (!message) return { block: false };
   const missing = REQUIRED.filter(([, test]) => !test(message)).map(([name]) => name);
   if (!missing.length) return { block: false };
   return {
     block: true,
-    reason: `The run's last message must open with the report header (REQ-2007, REQ-2017): ${where}. Missing: ${missing.join('; ')}. Fill specs/module-report.template.md — its first two lines are the header — and end with it; a blocked run, an early stop and a Needs-a-human ending open the same way. Then stop.`,
+    reason: `Your previous message ended without the report header (REQ-2007, REQ-2017): ${where}. Missing: ${missing.join('; ')}. Send one more message that begins with the two lines \`Track: <TRACK> — <reason>\` and \`Phases: …\` (the first two lines of the module-report template), then stop. A blocked run, an early stop and a Needs-a-human ending open the same way. If this turn ran no pipeline work, repeat the header of the run's report as it stands.`,
   };
 }
 

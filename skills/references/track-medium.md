@@ -39,9 +39,11 @@ node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
   the diff as the planner's context.
 - A `WEAK:` line from bite-check is a refusal: the hand-back is not accepted. A `FIX-n` row back to the builder: the
   test must fail at the base. Two retries, then stop and record it.
-- An `UNNAMED-TEST:` or `DELETED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file and put the new
-  assertion in a new test file, unless the brief's behaviour contradicts the old assertion; then keep the edit and
-  name the file under `Needs a human`.
+- An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file
+  (or move it back) and put the new assertion in a new test file. When the brief's behaviour contradicts the old
+  assertion the edit stays, changes the fewest lines, and the report names the file under `Needs a human`: a reviewer,
+  and a grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:`
+  and `EXTENDED:` are recorded, not refused. `<base>` is the `Base:` commit state.md recorded before the first edit.
 
 The hand-back check applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when the
 return wrote counts; a failure goes back to the same builder as `FIX-n` rows, two retries at most.
