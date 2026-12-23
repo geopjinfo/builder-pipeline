@@ -2,7 +2,7 @@
  * M6 — the Codex worker adapter (REQ-601 to REQ-604): a stub `codex` on BUILDER_CODEX_WORKER_BIN, no model, no key.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -38,7 +38,8 @@ async function start(fixtureFile, { passTimeoutMs = 5000, stallTimeoutMs = 5000,
   const env = codex.env(POLLUTED, { configDir, accountEnv: {} });
   Object.assign(env, { BUILDER_STUB_FIXTURE: fixtureFile, BUILDER_STUB_ECHO: echo }, extraEnv);
   const r = await runWorker({ bin: STUB, args: codex.args({ schemaFile: join(tmp, 'schema.json') }), env, cwd: tmp, prompt: 'do the row', passTimeoutMs, stallTimeoutMs, keySourceVerdict: codex.keySourceVerdict });
-  return { ...r, echo: JSON.parse(readFileSync(echo, 'utf8')) };
+  // A worker stopped by the pass timeout may not have written its echo yet; the tests that read it run to completion.
+  return { ...r, echo: existsSync(echo) ? JSON.parse(readFileSync(echo, 'utf8')) : null };
 }
 
 describe('REQ-601 — child env from an allowlist', () => {
