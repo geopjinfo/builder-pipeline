@@ -8,24 +8,33 @@ versions independently of any project it is pasted into.
 ### Added
 
 - **Smart mode, second round: the FIX reading, the FIX playbook, the test-edit check and the report gate
-  (`specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061; D184 to D189; EXPERIMENTS §31).** `size-task` reads two
-  or more enumerated findings with their expected behaviour as FIX (exit 4, `load: references/track-fix.md`) and
-  counts the repository's module directories the brief uses by name (`--repo <dir>`, default the project root;
-  `--no-repo`); its JSON carries `trackLine`, `findings` and `named.modules`. `track-check` reads
-  `src/modules/<name>` as the module `<name>`. New steps-only playbook `skills/references/track-fix.md`: the finding
-  list as the board, one builder dispatch per batch, the orchestrator's tiers, the tester only for a finding no added
-  test asserts, the auditors the findings name and no other, the reviewer, the pack only on a human-only change; the
-  router and the full skill point at it. New free check `npx --no-install builder-pipeline run test-edit-check
-  --since <base> [--brief <file>] [--json]`: the existing test files a diff changed that the brief does not name
-  (`UNNAMED-TEST:`, `DELETED-TEST:`, exit 1; `EXTENDED:`, `NAMED-TEST:`), part of the hand-back check on every track.
+  (`specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061; D184 to D191; EXPERIMENTS §31).** `size-task` reads two
+  or more enumerated findings, each with its expected behaviour or a reproduction, as FIX (exit 4,
+  `load: references/track-fix.md`); a numbered bold item counts only when its own block states the expected
+  behaviour. It counts the repository's module directories the brief uses by name (`--repo <dir>`, default the
+  project root; `--no-repo`): a path, route or whole backtick span once, a plain word in its on-disk form twice; a
+  layer name from a path only; a sentence-final word, a file basename, a dotted event name or a URL is not a mention.
+  Its JSON carries `trackLine`, `findings` and `named.modules`. `track-check` reads `src/modules/<name>` as the
+  module `<name>`. New steps-only playbook `skills/references/track-fix.md`: the finding list as the board, the
+  builder with `PLAN-PATH none (FIX)`, the orchestrator's tiers, the tester only for a finding no added test asserts,
+  one auditor only when a finding names its domain and no added test asserts it, the reviewer only after an auditor
+  finding or a retried hand-back, the pack only on a human-only change; the router and the full skill point at it.
+  The router pins `Base: <git rev-parse HEAD>` in state.md before any edit and writes a text task into the brief
+  verbatim. New free check `npx --no-install builder-pipeline run test-edit-check --since <base> [--brief <file>]
+  [--json]`: the test-folder files a diff changed, read as the benchmark grader reads them (`UNNAMED-TEST:`,
+  `DELETED-TEST:` for a test or a fixture, `RENAMED-TEST:`, a named file that lost a case: exit 1; `HELPER-EDITED:`,
+  `EXTENDED:` with a rewrapped import allowed, `NAMED-TEST:`); part of the hand-back check on every track.
   `features.handbackGate.refuseWeak` (default true, inside the experimental-off key): the `SubagentStop` hook also
-  holds a hand-back whose bite-check line names a `WEAK:` test. New `experimental-off` key `features.reportGate`
-  (`hooks/claude-code/report-gate.cjs`, a `Stop` hook): while a run is open, or always with `scope: "project"`, the
-  session's last message must carry `Track:` and `Phases:`; copied, never armed. The router and the skill state the
-  header rule first; the builder returns `tests added:`. Measured before the run: the sizer reads FIX on 9 of the 10
-  third-bed briefs (was SMALL on 8), agrees with 49 of the 88 fourth-01 kit cells that recorded a track and reads
-  lower than 34 (an escalation); a FIX run on the smart install reads 14,360 bytes before its first dispatch against
-  40,686 on the default install. Tests: `tests/pipeline-smart-2.test.mjs`.
+  blocks a hand-back whose bite-check line names a `WEAK:` test file or a count above zero, in bite-check's own
+  shapes. New `experimental-off` key `features.reportGate` (`hooks/claude-code/report-gate.cjs`, a `Stop` hook):
+  while a run is open, or always with `scope: "project"`, the session's last message must carry `Track:` and
+  `Phases:`; it reads the transcript's last message as the lines that share one `message.id`, skips a subagent's
+  line, and asks for one more message; copied, never armed. The router and the skill state the header rule first;
+  the seat rule stands first and a seatless run writes `SEAT RULE BROKEN`; the builder returns `tests added:`.
+  Measured before the run: the sizer reads FIX on 9 of the 10 third-bed briefs (was SMALL on 8). Against the 88
+  fourth-01 kit cells that recorded a track, 49 agree; 34 recorded a higher track (an escalation); 5 a lower one. A
+  FIX run on the smart install reads 16,012 bytes before its first dispatch. The default install reads 40,962.
+  Tests: `tests/pipeline-smart-2.test.mjs`.
 
 - **Smart mode: size the task first, then load one playbook (`specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055;
   D175 to D179; EXPERIMENTS §31).** New free check `npx --no-install builder-pipeline run size-task --brief <file> |
