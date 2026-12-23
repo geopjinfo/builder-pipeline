@@ -120,6 +120,14 @@ E (PR 50 defaults), E-fg (`foregroundGuard` on), E-lean (`--lean` install), E-pl
 | REQ-2045 | every builder hand-back carries the three lines; 0 `WEAK:` lines reach the report unfixed | weak assertions at most 2.0 per run where the builder ran |
 | REQ-2046 | 0 cells misread a host stop as a verdict failure | every stop in the records carries its name |
 
+**Measured (2026-12-23, fourth-01, 250 cells, kit main d12f920).** E 49 of 50 at 1.05 USD per run, 1.41 [1.31, 1.54]
+times B. E-lean 45 of 50 at 1.31 USD, 1.75 [1.62, 1.94] times B: rule not met (REQ-2040 to REQ-2042); the lean
+install delegated more (builder 31 of 50 runs, tester 13) and wrote more cache tokens, and the block is 2.4 percent of
+the prefix. E-plan 45 of 50 at 1.14 USD (rule 1.0 not met), weak 1.70 (rule 2.2 met), 3 SMALL or MEDIUM runs, 0
+explorer dispatches, 16 builder hand-backs: REQ-2043 to REQ-2045 had too little surface on this bed to be read.
+REQ-2046: 0 host stops in 250 cells. Decisions D175 to D178 below; EXPERIMENTS §29; Library
+`benchmark/fourth-01/fourth-01-report.md`.
+
 ## API contract
 
 No API contract — the module is one script, one flag, one hook, three keys, one persona and skill text.
@@ -160,3 +168,7 @@ Kit decision ids continue the kit's own sequence (D163 was the last). The audit 
 | D168 | `features.handbackGate`: a `SubagentStop` hook refuses a builder stop without a test line, a bite-check line and a files-changed line. | The tester ran once in fifty runs; REQ-2036 put the lines in the builder's contract; a hook makes the contract hold where the seat forgets it. |
 | D169 | Two named host stops in the loop runner, and the `CLAUDE_CONFIG_DIR` note. | Claude Code 2.1.337, 2.1.341 and 2.1.347 changed what a headless exit means; a stop read as a verdict failure would be retried and counted wrong in fourth-01. |
 | D170 | fourth-01 measures PR 50 and this spec in one batch of four arms. | One batch costs less than two, and the arms share the bed and the controls. |
+| D175 | 2026-12-23. fourth-01 read: the §28 defaults are `keep` (E 49 of 50 at 1.05 USD, weak 1.74, patch 2.72); REQ-2037's cheap-task ratio (1.86, 1.98, 1.31 times B on T35, T39, T41; rule 1.3) and REQ-2033/2034 (one timer call in E-fg with the hook armed) stay open; `foregroundGuard` stays `experimental-off`. | The rules were written before the run; a rule not met is a row, not a quiet edit. The cheap-task overhead is the prefix, which the extras switch did not touch. |
+| D176 | The lean install is not the default (the audit's D173 is dropped); `--lean` stays as a named, measured option. The next spec takes the skill's share of the prefix: a short core skill with the phase detail loaded on demand, measured with `prefix-check` before and after. | E-lean 1.75 times B at 45 of 50 against 1.2 and 49; the block is 943 of 39,790 prefix bytes and the skill 37,976. |
+| D177 | `sessionBuilds`, `explorers` and `handbackGate` stay `experimental-off`; their measurement moves to a bed with SMALL, MEDIUM and FULL tasks (the g12 shape: T9, T14, T16 to T18, T21), not the audit tasks of the third bed. | E-plan gave the keys 3, 10 and 16 runs of surface and no explorer ran; the arm reads as E within noise, which is no reading. |
+| D178 | The `Track:` line is a fix item: 25 to 34 of 50 kit runs per arm carried none in fourth-01, so the harness and the experimental keys read the track from nothing. | REQ-2001 asks for a declared track on every run; a free check or the hand-back check can hold a run that ends without one. |

@@ -49,6 +49,14 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- **fourth-01 read (EXPERIMENTS §28 and §29; D175 to D178).** The third bed's fourth batch (250 cells, 22 to 23 Dec,
+  kit main d12f920) measured PR 50 and PR 51. §28 is `keep`: the defaults arm solved 49 of 50 at 1.05 USD per run
+  (third-01: 1.15) with 1.74 weak assertions (2.82) and a patch ratio of 2.72 (4.1). §29 is `drop` for the lean install
+  as the default (1.75 times the plain-file arm at 45 of 50; the flag stays) and `experimental-off` unchanged for
+  `sessionBuilds`, `explorers` and `handbackGate`, which the bed's tasks gave almost no surface (0 explorer dispatches).
+  `foregroundGuard` stays off (one timer call with the hook armed). The two specs carry the measured paragraphs; no
+  behaviour changes.
+
 - **The loop runner names two host stops (REQ-2046, D169).** A worker that Claude Code itself ended is no longer read
   as a verdict failure: a result or stderr text that says auto mode could not check an action is
   `STOPPED-UNCHECKED-ACTION` (Claude Code 2.1.337 exits 1 on it); one that says the session belongs to another account
