@@ -31,6 +31,7 @@ Then measure what happened:
 ```
 node scripts/track-check.mjs --since <base> [--medium] [--solo] [--shared <profile §5 files>]
 node scripts/bite-check.mjs --since <base>
+node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
 ```
 
 - `SMALL:` or `SOLO:` (exit 0): stay. A `SMALL:` line on a SOLO run continues as SMALL: one `module-builder`
@@ -38,7 +39,13 @@ node scripts/bite-check.mjs --since <base>
 - `MEDIUM:` (exit 3, `--medium` on): continue in `track-medium.md` at its Phase 3; the auditor it names runs.
 - `ESCALATE:` (exit 1): the run continues from Phase 1 as ADDITIVE in the full playbook (`full-pipeline.md` beside
   the smart router; otherwise the skill itself), the diff as the planner's context. Nothing is thrown away.
-- A `WEAK:` line from bite-check is a `FIX-n` row back to the builder (or to your own edit): the test must bite.
+- A `WEAK:` line from bite-check is a refusal: the hand-back is not accepted. A `FIX-n` row back to the builder (or
+  to your own edit): the test must fail at the base. Two retries, then stop and record it.
+- An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file
+  (or move it back) and put the new assertion in a new test file. When the brief's behaviour contradicts the old
+  assertion the edit stays, changes the fewest lines, and the report names the file under `Needs a human`: a reviewer,
+  and a grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:`
+  and `EXTENDED:` are recorded, not refused. `<base>` is the `Base:` commit state.md recorded before the first edit.
 - A new public operation, a permission key or a protected path in the diff is your reading, not git's: it escalates
   the same way (REQ-2023).
 

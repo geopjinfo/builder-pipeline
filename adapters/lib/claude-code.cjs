@@ -93,6 +93,7 @@ function hooksSettings() {
       ],
       PostToolUse: [{ matcher: 'Bash', hooks: [cmd('bash-output-cap.cjs')] }],
       SubagentStop: [{ matcher: 'module-builder', hooks: [cmd('handback-gate.cjs')] }], // REQ-2045
+      Stop: [{ hooks: [cmd('report-gate.cjs')] }], // REQ-2060
     },
   };
 }

@@ -1214,9 +1214,9 @@ operation) and the files it names, printed as `SIZE: <track> — <reason>` and `
 SMALL, because the size is a floor and `track-check` measures the diff after the builder returns (REQ-2051).
 `unpack --smart`: the pipeline skill is a short router (under 80 lines) that loads the profile, runs `size-task`,
 writes the track and reads **one** playbook for it: `references/track-small.md` (SOLO, SMALL),
-`references/track-medium.md` (MEDIUM) or `full-pipeline.md`, the whole pipeline, installed beside the router and read
-only when the size says so or a small run escalates (REQ-2052 to REQ-2054). The two track playbooks install in every
-install, and the full skill points at them. `prefix-check` reports `smart: true` and counts the companion file as
+`references/track-medium.md` (MEDIUM), `references/track-fix.md` (FIX, second round) or `full-pipeline.md`, the whole
+pipeline, installed beside the router and read only when the size says so or a small run escalates (REQ-2052 to
+REQ-2054). The track playbooks install in every install, and the full skill points at them. `prefix-check` reports `smart: true` and counts the companion file as
 loaded on demand (REQ-2055). Nothing of the tracks, their limits or the escalation rule changes. `--smart` is a named
 install choice, recorded in the lock; the default install is unchanged (D178).
 
@@ -1235,6 +1235,41 @@ of the text they loaded. George's ask of 23 December: measure the task first, th
 A SMALL run on the smart install reads 10,516 bytes before its first dispatch against 40,155: a cut of 74 percent. A
 full-track run reads 44,690: 11 percent more than before, the router's price.
 
+**Second round, before the run (2026-12-23, `specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061, D184 to D189).**
+The first sizer read SMALL on 8 of the 10 third-bed briefs: they name 3 to 6 modules by name and almost no path, and
+they are finding lists. Now `size-task` reads two or more enumerated findings with their expected behaviour as FIX
+(the list is the plan) and counts the repository's module directories the brief uses by name (`--repo`, default the
+project root); a FIX run loads a steps-only playbook, `references/track-fix.md` (one auditor, only when a finding
+names its domain and no added test asserts it; the reviewer only after an auditor finding or a retried hand-back; the
+tester only for a finding no added test asserts). The hand-back refuses a `WEAK:` test (the gate's `refuseWeak`,
+default on inside the off key) and names an edit to an existing test file the brief does not name (`test-edit-check`,
+a free check with the grader's distinctions: the T44 miss in eleven cells of fourth-01 was that edit). A `Stop` hook,
+`features.reportGate` (experimental-off), holds a session that ends without `Track:` and `Phases:`.
+
+A cold review of the first draft by five fresh readers (a sizer adversary, a hooks engineer, the orchestrator itself
+reading the text, the grader's author, a spec auditor) found 63 defects; the fixes are D190 and D191. The ones that
+would have moved the measurement: `<base>` was defined nowhere (after a builder commit `bite-check` and
+`test-edit-check` measured nothing; the router now pins `Base:` before any edit); the builder persona refused a FIX
+dispatch with no plan.md, the shape that made fourth-01 runs build in the session; a faithful FIX run on T39 dispatched
+4 to 6 seats against E's one, so the auditor and the reviewer are now conditional; 25 realistic SMALL briefs read
+ADDITIVE on a sentence-final word, a file basename or a URL; the report gate read one content block as the whole last
+message and a subagent's line as the session's.
+
+| Reading | Before | After |
+|---|---|---|
+| `SIZE:` on the ten third-bed briefs (`--repo` the bed) | SMALL on 8 (T41 ADDITIVE, T35 SMALL) | FIX on 9 (3 to 4 findings each), ADDITIVE on T35 (12 modules named) |
+| `SIZE:` against the 88 fourth-01 kit cells that recorded a `record.track` (FIX 42, ADDITIVE 38, FULL 4, SMALL 3, MEDIUM 1) | SMALL floor: almost every cell an escalation | 49 agree (FIX on T36 to T44, ADDITIVE on T35), 34 recorded higher (an escalation), 5 lower (the direct "SMALL-equivalent" runs and one MEDIUM) |
+| `SIZE:` on 25 realistic SMALL briefs that name a second module in passing (a sentence-final word, a file basename, a URL, a dotted event, a derived singular) | ADDITIVE on 12 of 25 with the first module rule | SMALL on 25 of 25 (D191) |
+| Prefix, default install (`prefix-check`, this container, a fresh `unpack --tool claude-code` in a git-initialised folder) | 40,155 | 40,962 (pointer block 1,814, skill 39,148) |
+| Prefix, `--smart` | 6,790 | 7,954 (router 6,140) |
+| Bytes before the first dispatch, FIX run on `--smart` | 44,690 (the full playbook) | 16,012 (router and `track-fix.md` 8,058): a cut of 61 percent against the default install |
+| Bytes before the first dispatch, SMALL run on `--smart` | 10,516 | 12,436 |
+| Seats a faithful FIX run on T39 dispatches by the playbook text | 4 to 6 (builder, tester, one or more auditors, reviewer, a loop-back) | 1 in the common case (the builder; the tester, one auditor and the reviewer each conditional) |
+
+A FIX run is the shape of every third-bed task but T35, so the saving fifth-01 measures is the FIX one. The pointer
+block measures 1,814 here and 1,739 in the first round's container; the difference is the block's project lines, not
+the kit.
+
 **fourth-01 (2026-12-23, 250 cells, the third bed; Library `benchmark/fourth-01/`, decisions D180 to D183):** B 46 of
 50 at 0.75 USD, E (defaults) 49 of 50 at 1.05 (1.41 times B, interval 1.31 to 1.54), E-lean 45 of 50 at 1.31, E-plan
 45 of 50 at 1.14 with no explorer dispatch. In every kit arm 25 to 34 of 50 reports carried no `Track:` line: the
@@ -1249,12 +1284,21 @@ seat set, no `--lean`).
 | Reading | Keep rule |
 |---|---|
 | `SIZE:` against the report's final `Track:` | agreement at or above 80 percent of cells; 0 cells with a final track below `SIZE:` |
-| Kit instruction files read per SMALL or MEDIUM cell (transcript file reads) | at most 1 beyond the router and its playbook; `full-pipeline.md` read in no SMALL or MEDIUM cell that did not escalate |
+| Kit instruction files read per SMALL, MEDIUM or FIX cell (transcript file reads) | at most 1 beyond the router and its playbook; `full-pipeline.md` read in no SMALL, MEDIUM or FIX cell that did not escalate |
 | Solved cells, E-smart | at least 49 of 50 |
 | Cost per run, E-smart | at most 0.9 times E (fourth-01: 1.05 USD) and at most 1.3 times arm B (0.75 USD) |
 | Reports that open with `Track:` | at least 45 of 50 (fourth-01 arms: 16 to 25 of 50) |
+| Cells whose diff removed or changed a line of an existing test file the task does not name (the grader's tampering rule) | at most 1 of 50 (fourth-01 E: 1 of 50 on T44; E-lean 4, E-plan 3) |
+| Weak assertions per run, E-smart | at most 1.5 (fourth-01 E 1.74, B 1.44) |
+| Seats per FIX cell | the builder in every cell; an auditor in at most 15 of 50, the reviewer in at most 15 of 50, the tester in at most 10 of 50 (track-fix.md makes each conditional, D190) |
+| Reports that open with `Track:`, the gate armed | 50 of 50 |
+
+The E-smart arm may arm `features.reportGate` (scope `project`) through the project settings, as E-fg armed the
+foreground guard; the arm script records whether it did. With the gate armed the `Track:` row reads the gate; without
+it, the router text.
 
 **Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E arm
-(49 of 50 at 1.05 USD); the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the
+(49 of 50 at 1.05 USD); the code ships as a flag, two free checks (`size-task`, `test-edit-check`), a `Stop` hook and
+a key inside the hand-back gate, every hook experimental-off. The keep rules decide whether `--smart` becomes the
 default (a new decision row) or stays a named choice; a drop removes the router and the flag and leaves the track
 playbooks, which the full skill points at.

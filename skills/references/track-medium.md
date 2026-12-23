@@ -28,6 +28,7 @@ Then measure what happened:
 ```
 node scripts/track-check.mjs --since <base> --medium [--shared <profile §5 files>] --json
 node scripts/bite-check.mjs --since <base>
+node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
 ```
 
 - `SMALL:` (exit 0): the diff stayed inside the SMALL limits; finish as MEDIUM as sized, or as SMALL when no addition
@@ -36,7 +37,13 @@ node scripts/bite-check.mjs --since <base>
 - `ESCALATE:` (exit 1): a seventh file, a second module, a second addition, a dependency: the run continues from
   Phase 1 as ADDITIVE in the full playbook (`full-pipeline.md` beside the smart router; otherwise the skill itself),
   the diff as the planner's context.
-- A `WEAK:` line from bite-check is a `FIX-n` row back to the builder: the test must bite.
+- A `WEAK:` line from bite-check is a refusal: the hand-back is not accepted. A `FIX-n` row back to the builder: the
+  test must fail at the base. Two retries, then stop and record it.
+- An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file
+  (or move it back) and put the new assertion in a new test file. When the brief's behaviour contradicts the old
+  assertion the edit stays, changes the fewest lines, and the report names the file under `Needs a human`: a reviewer,
+  and a grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:`
+  and `EXTENDED:` are recorded, not refused. `<base>` is the `Base:` commit state.md recorded before the first edit.
 
 The hand-back check applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when the
 return wrote counts; a failure goes back to the same builder as `FIX-n` rows, two retries at most.

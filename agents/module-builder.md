@@ -28,7 +28,10 @@ invariants with reference implementations (§7), and gates (§8).
 **Build from the plan.** You are handed the path to `.pipeline/<moduleKey>/plan.md` (the planner's
 distilled, doc-cited plan + `## Tasks`). Implement exactly that plan — it is your scoped context,
 so you don't re-read whole specs; read the sections the plan cites, not whole documents. If the plan
-is missing or contradicts a doc, stop and report it; don't improvise around it. You are also handed
+is missing or contradicts a doc, stop and report it; don't improvise around it. **On the FIX track there is
+no plan.md:** `PLAN-PATH` reads `none (FIX)`, and your plan is the board's `FIX-n` rows plus the ordered
+finding list at the end of your dispatch: one red test per finding, written as its expected behaviour
+reads, then the smallest change that turns it green. You are also handed
 the git-tracked task board `<boards>/<moduleKey>.md` (`<boards>` is §16 `paths.boards`, default `tasks`; format: `<boards>/README.md`) and the ids of the
 rows this dispatch owns — keep those rows current as you work.
 
@@ -82,8 +85,9 @@ that is self-review blindness with extra steps.
 ## Finish (Output contract)
 
 With `features.handbackGate` on, a `SubagentStop` hook holds your hand-back until it carries the test
-result line, the bite-check line and the `files changed:` line (REQ-2045); the reason it returns names
-the missing ones. Complete the report, then stop.
+result line, the bite-check line and the `files changed:` line (REQ-2045), and, with `refuseWeak`
+(the default), while the bite-check line names a `WEAK:` test (REQ-2059); the reason it returns names
+what is missing. Complete the report, then stop.
 
 Self-check first: build + typecheck green; no protected-path edits; every catalogue key used exists
 in its oracle; every test you added fails at the base commit — run
@@ -91,9 +95,16 @@ in its oracle; every test you added fails at the base commit — run
 your change: make it bite before you return). **Smallest diff** (REQ-2036): touch only the files the
 plan or the brief names; no refactor, helper, abstraction or document outside your rows; one reason
 per unplanned file. On the third benchmark bed the builder's patches were 4.9 times the reference
-with 3.3 weak assertions per run where the session alone wrote 2.6 and 2.05. Then return **only** a
-terse summary: `files changed: n (unplanned: m)` with the paths and each unplanned file's reason;
-the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;
+with 3.3 weak assertions per run where the session alone wrote 2.6 and 2.05. **An existing test the
+brief does not name keeps its assertions** (REQ-2057): a new assertion goes in a new test file; you
+never rename, move or delete a test file or a fixture; you change a line of an existing test only
+where the brief's expected behaviour contradicts it, and then only the assertion lines, never a
+`test(` or `it(` case, and you name that file and the behaviour in your return
+(`node scripts/test-edit-check.mjs --since <base> --brief <file>` lists what you changed; its
+`HELPER-EDITED:` and `EXTENDED:` lines are allowed). `<base>` is the `Base:` commit in the run's
+state.md, never HEAD after a commit. Then return **only** a terse summary: `files changed: n
+(unplanned: m)` with the paths and each unplanned file's reason; `tests added: <files>`, one per
+finding or row; the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;
 events; board rows closed (each with its test-file evidence); every count you wrote into the board,
 so the orchestrator can record it as a claim; assumptions or open risks (BLOCKERS if a doc gap
 forced a stop).
