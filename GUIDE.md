@@ -107,9 +107,10 @@ flowchart LR
 
 **Size first (smart mode, `unpack --smart`, EXPERIMENTS §31):** the installed skill is a short router. It runs
 `npx --no-install builder-pipeline run size-task --brief <file>` on the brief, which prints `SIZE: <track> — <reason>` and the one playbook to
-read: `references/track-small.md` (SOLO, SMALL), `references/track-medium.md` (MEDIUM) or `full-pipeline.md`, the whole
-pipeline beside the router. A SMALL run then loads a quarter of the text it loaded before; the tracks and limits are the
-same, and `track-check` still measures the diff after the builder returns. The default install keeps the full skill.
+read: `references/track-small.md` (SOLO, SMALL), `references/track-medium.md` (MEDIUM), `references/track-fix.md` (FIX: a
+verified finding list) or `full-pipeline.md`, the whole pipeline beside the router. A SMALL or FIX run then loads a quarter
+of the text it loaded before; the tracks and limits are the same, and `track-check` still measures the diff after the builder
+returns. The default install keeps the full skill.
 
 **The track is a floor, not a ceiling:** a run may escalate up mid-flight, never down (recorded as a board row).
 Work that belongs to another module or track becomes a `SPLIT` finding — a deferred-registry row plus a proposed

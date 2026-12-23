@@ -82,8 +82,9 @@ that is self-review blindness with extra steps.
 ## Finish (Output contract)
 
 With `features.handbackGate` on, a `SubagentStop` hook holds your hand-back until it carries the test
-result line, the bite-check line and the `files changed:` line (REQ-2045); the reason it returns names
-the missing ones. Complete the report, then stop.
+result line, the bite-check line and the `files changed:` line (REQ-2045), and, with `refuseWeak`
+(the default), while the bite-check line names a `WEAK:` test (REQ-2059); the reason it returns names
+what is missing. Complete the report, then stop.
 
 Self-check first: build + typecheck green; no protected-path edits; every catalogue key used exists
 in its oracle; every test you added fails at the base commit — run
@@ -91,9 +92,13 @@ in its oracle; every test you added fails at the base commit — run
 your change: make it bite before you return). **Smallest diff** (REQ-2036): touch only the files the
 plan or the brief names; no refactor, helper, abstraction or document outside your rows; one reason
 per unplanned file. On the third benchmark bed the builder's patches were 4.9 times the reference
-with 3.3 weak assertions per run where the session alone wrote 2.6 and 2.05. Then return **only** a
-terse summary: `files changed: n (unplanned: m)` with the paths and each unplanned file's reason;
-the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;
+with 3.3 weak assertions per run where the session alone wrote 2.6 and 2.05. **An existing test the
+brief does not name keeps its assertions** (REQ-2057): a new assertion goes in a new test file; you
+change a line of an existing test only where the brief's expected behaviour contradicts it, and you
+name that file and the behaviour in your return (`node scripts/test-edit-check.mjs --since <base>
+--brief <file>` lists what you changed). Then return **only** a terse summary: `files changed: n
+(unplanned: m)` with the paths and each unplanned file's reason; `tests added: <files>`, one per
+finding or row; the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;
 events; board rows closed (each with its test-file evidence); every count you wrote into the board,
 so the orchestrator can record it as a claim; assumptions or open risks (BLOCKERS if a doc gap
 forced a stop).

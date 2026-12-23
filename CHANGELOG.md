@@ -7,6 +7,26 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **Smart mode, second round: the FIX reading, the FIX playbook, the test-edit check and the report gate
+  (`specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061; D184 to D189; EXPERIMENTS §31).** `size-task` reads two
+  or more enumerated findings with their expected behaviour as FIX (exit 4, `load: references/track-fix.md`) and
+  counts the repository's module directories the brief uses by name (`--repo <dir>`, default the project root;
+  `--no-repo`); its JSON carries `trackLine`, `findings` and `named.modules`. `track-check` reads
+  `src/modules/<name>` as the module `<name>`. New steps-only playbook `skills/references/track-fix.md`: the finding
+  list as the board, one builder dispatch per batch, the orchestrator's tiers, the tester only for a finding no added
+  test asserts, the auditors the findings name and no other, the reviewer, the pack only on a human-only change; the
+  router and the full skill point at it. New free check `npx --no-install builder-pipeline run test-edit-check
+  --since <base> [--brief <file>] [--json]`: the existing test files a diff changed that the brief does not name
+  (`UNNAMED-TEST:`, `DELETED-TEST:`, exit 1; `EXTENDED:`, `NAMED-TEST:`), part of the hand-back check on every track.
+  `features.handbackGate.refuseWeak` (default true, inside the experimental-off key): the `SubagentStop` hook also
+  holds a hand-back whose bite-check line names a `WEAK:` test. New `experimental-off` key `features.reportGate`
+  (`hooks/claude-code/report-gate.cjs`, a `Stop` hook): while a run is open, or always with `scope: "project"`, the
+  session's last message must carry `Track:` and `Phases:`; copied, never armed. The router and the skill state the
+  header rule first; the builder returns `tests added:`. Measured before the run: the sizer reads FIX on 9 of the 10
+  third-bed briefs (was SMALL on 8), agrees with 49 of the 88 fourth-01 kit cells that recorded a track and reads
+  lower than 34 (an escalation); a FIX run on the smart install reads 14,360 bytes before its first dispatch against
+  40,686 on the default install. Tests: `tests/pipeline-smart-2.test.mjs`.
+
 - **Smart mode: size the task first, then load one playbook (`specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055;
   D175 to D179; EXPERIMENTS §31).** New free check `npx --no-install builder-pipeline run size-task --brief <file> |
   --text "<brief>" [--medium] [--solo] [--protected a,b] [--json]`: the track a brief supports before its diff

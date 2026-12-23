@@ -69,6 +69,8 @@ function moduleOf(path, src = DEFAULT_SRC) {
   if (src.includes(parts[0])) {
     // packages/<name>/src/<file>: the package is the module, not its inner src folder
     if (parts.length > 3 && src.includes(parts[2]) && parts[0] !== parts[2]) return parts[1];
+    // src/modules/<name>/<file>: a folder of modules inside a root; each child is the module (REQ-2056)
+    if (parts.length > 3 && src.includes(parts[1]) && parts[0] !== parts[1]) return parts[2];
     return parts.length > 2 ? parts[1] : parts[0];
   }
   return parts[0];

@@ -13,12 +13,15 @@
  * THE RULE. With `features.handbackGate` on, a stopping seat whose `agent_type` is in `features.handbackGate.seats`
  * (default `module-builder`) must have, in `last_assistant_message`:
  *   - a test result line: a line that names a tier, a test command or `tests:` with a pass or fail reading;
- *   - a bite-check line: `BITE:` or `WEAK:` (a WEAK line passes the gate: the orchestrator reads it and acts);
+ *   - a bite-check line: `BITE:` or `WEAK:`;
  *   - a files-changed line: `files changed: n`.
- * A missing line is `{ "decision": "block", "reason": "…" }` on stdout naming REQ-2036 and the missing lines. Any
- * other seat, the key off, no trusted profile, or `stop_hook_active` true (the seat already continued once for this
- * hook) passes. A failure in the hook passes. Copied, never armed: a person adds the `SubagentStop` entry
- * (adapters/claude-code.md § Settings).
+ * A missing line is `{ "decision": "block", "reason": "…" }` on stdout naming REQ-2036 and the missing lines. With
+ * `features.handbackGate.refuseWeak` true (the default; specs/pipeline-smart-2.spec.md REQ-2059, D187) a `WEAK:` line
+ * that names a test file is a block too: the seat makes the test fail at the base before it hands back, instead of the
+ * orchestrator reading the line and re-dispatching (fourth-01: 1.74 weak assertions per run with the line reported,
+ * not refused). `BITE: n test file(s) fail at <base>` with no `WEAK:` count passes. Any other seat, the key off, no
+ * trusted profile, or `stop_hook_active` true (the seat already continued once for this hook) passes. A failure in
+ * the hook passes. Copied, never armed: a person adds the `SubagentStop` entry (adapters/claude-code.md § Settings).
  */
 'use strict';
 const fs = require('node:fs');
@@ -30,6 +33,8 @@ const DEFAULT_SEATS = ['module-builder'];
 const TEST_LINE = /^[^\n]*\b(tests?|typecheck|tier|unit|integration|e2e|suite|smoke|lint)\b[^\n]*\b(pass(ed|ing)?|fail(ed|ing|ure)?|green|red|ok|\d+\s*\/\s*\d+)\b[^\n]*$/im;
 const TESTS_LABEL = /^\s*tests?:\s*\S/im;
 const BITE_LINE = /\b(BITE|WEAK):/;
+/** A WEAK reading that names a file or a count above zero: `WEAK: test/a.test.ts passes at …`, `; WEAK: 2`. */
+const WEAK_LINE = /\bWEAK:\s*(?:[1-9]\d*\b|\S*[\w.-]+\.[a-z]{1,8}\b)/i;
 const FILES_LINE = /\bfiles changed:\s*\d+/i;
 
 /** The checks, in the order the reason names them: [name, test]. */
@@ -54,11 +59,20 @@ function decide(input, settings) {
   if (!seats.includes(String(input.agent_type ?? ''))) return { block: false };
   const message = typeof input.last_assistant_message === 'string' ? input.last_assistant_message : '';
   const missing = REQUIRED.filter(([, test]) => !test(message)).map(([name]) => name);
-  if (!missing.length) return { block: false };
-  return {
-    block: true,
-    reason: `The hand-back is missing ${missing.length} of the three lines the builder's finish contract (REQ-2036) returns — ${missing.join('; ')}. Complete the report, then stop.`,
-  };
+  if (missing.length) {
+    return {
+      block: true,
+      reason: `The hand-back is missing ${missing.length} of the three lines the builder's finish contract (REQ-2036) returns — ${missing.join('; ')}. Complete the report, then stop.`,
+    };
+  }
+  const refuseWeak = feature?.refuseWeak !== false;
+  if (refuseWeak && WEAK_LINE.test(message)) {
+    return {
+      block: true,
+      reason: 'The hand-back carries a WEAK: line: an added or changed test passes at the base commit, so it asserts nothing about the change (REQ-2035, REQ-2059). Make each WEAK test fail at the base (assert the new behaviour, not the old), run bite-check again, quote its BITE: line with no WEAK count, then stop.',
+    };
+  }
+  return { block: false };
 }
 
 function trustLib() {
@@ -90,4 +104,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, DEFAULT_SEATS, REQUIRED, TEST_LINE, BITE_LINE, FILES_LINE };
+module.exports = { decide, DEFAULT_SEATS, REQUIRED, TEST_LINE, BITE_LINE, WEAK_LINE, FILES_LINE };

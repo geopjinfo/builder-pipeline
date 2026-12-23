@@ -10,27 +10,33 @@
  *
  * THE READING, in order. (1) A `Track:` or `Size hint:` line that names a track word wins (the brief raises the
  * track, D147). (2) A phrase for a new bounded context is FULL. (3) A new dependency, a new permission key or a named
- * protected path is ADDITIVE: no small track admits them. (4) The files the brief names, classified as track-check
- * classifies a diff: production source files and their module directories against the SMALL limit (and the MEDIUM
- * limit with `medium`); additions it names (a migration, a table, a public operation) against the one-addition rule.
- * (5) With nothing named, the answer is SMALL: the size is a floor, the measured diff escalates it (REQ-2003), and
- * nothing de-escalates.
+ * protected path is ADDITIVE: no small track admits them. (4) A verified finding list is FIX (REQ-2056, D184): two or
+ * more enumerated findings, incidents, defects or parts, each with its expected behaviour or a reproduction; the list
+ * is the plan, so no planner runs. (5) The modules the brief touches, from two sources: the files it names, classified
+ * as track-check classifies a diff, and the module directories of the repository whose names the brief uses (REQ-2056,
+ * D185: the fourth benchmark bed named 3 to 6 modules by name and almost no path, and the sizer read SMALL on 8 of 10
+ * briefs). Two modules is ADDITIVE; then the files and additions against the SMALL limit (and the MEDIUM limit with
+ * `medium`). (6) With nothing named, the answer is SMALL: the size is a floor, the measured diff escalates it
+ * (REQ-2003), and nothing de-escalates.
  *
  * The answer carries `load`: the playbook the router reads for that size (`references/track-small.md`,
- * `references/track-medium.md`, or the full playbook). Exit codes follow track-check: SOLO and SMALL 0, MEDIUM 3,
- * everything that loads the full playbook 1, a bad argument 2.
+ * `references/track-medium.md`, `references/track-fix.md`, or the full playbook). Exit codes follow track-check: SOLO
+ * and SMALL 0, MEDIUM 3, FIX 4, everything that loads the full playbook 1, a bad argument 2.
  *
  * A free check: it reads no PIPELINE_PROFILE.md feature and has no off state. The orchestrator, which reads §16
  * anyway, passes `--medium` and `--solo` only when those features are on (as for track-check, D145). Pure over the
  * brief text; the CLI reads the file.
  */
+const fs = require('node:fs');
+const path = require('node:path');
 const trackCheck = require('./track-check.cjs');
 
 const TRACKS = ['SOLO', 'SMALL', 'MEDIUM', 'FIX', 'ADDITIVE', 'FULL', 'PLATFORM', 'RULINGS'];
 /** The playbook each answer loads. The full playbook sits beside the router skill on a smart install. */
 const FULL_PLAYBOOK = 'full-pipeline.md';
-const LOAD = { SOLO: 'references/track-small.md', SMALL: 'references/track-small.md', MEDIUM: 'references/track-medium.md' };
-const EXIT = { SOLO: 0, SMALL: 0, MEDIUM: 3 };
+const LOAD = { SOLO: 'references/track-small.md', SMALL: 'references/track-small.md', MEDIUM: 'references/track-medium.md', FIX: 'references/track-fix.md' };
+/** Exit codes: SOLO and SMALL 0, MEDIUM 3, FIX 4 (its own playbook, REQ-2056), everything that loads the full playbook 1. */
+const EXIT = { SOLO: 0, SMALL: 0, MEDIUM: 3, FIX: 4 };
 
 const HINT_LINE = /^[\s>*_-]*(?:\*\*)?\s*(track|size hint)\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/im;
 const HUMAN_LINE = /^[\s>*_-]*(?:\*\*)?\s*human\s*:?\s*(?:\*\*)?\s*:?\s*`?(none|available)\b/im;
@@ -45,6 +51,14 @@ const ADDITIONS = [
   { kind: 'migration', re: /\bnew (?:migration|table|column|schema)\b|\bmigrations?\b|\bschema change\b/i },
   { kind: 'operation', re: /\bnew (?:public )?(?:route|endpoint|operation|command|handler|query parameter|report kind|api)\b|\bpublic operation\b/i },
 ];
+/** An enumerated finding: `**Finding 1:`, `Incident 2.`, `Part 3 —`, or a numbered bold item `1. **…**`. */
+const FINDING_ITEM = /^[\s>*_-]*(?:\*\*)?(?:finding|incident|defect|issue|problem|gap|bug|report|part|item|case)\s+\d+\b|^\s*\d+[.)]\s+\*\*/gim;
+/** The words that make a finding list verified: it was reproduced or measured, and the expected behaviour is stated. */
+const VERIFIED_PHRASES = [/\bexpected(?: behaviou?r)?\s*:/i, /\bexpected behaviou?r\b/i, /\breproduced\b/i, /\bmeasured\b/i, /\bverified\b/i, /\breal run\b/i, /\bfinance expects\b/i];
+/** Folders under a source root that are not modules. */
+const NOT_MODULE = new Set(['node_modules', 'dist', 'build', 'out', 'coverage', 'test', 'tests', '__tests__', 'spec', 'fixtures', 'migrations', 'migration', 'types', 'typings', 'generated', 'vendor', 'public', 'static', 'assets', 'bin', 'scripts', 'docs', 'doc']);
+/** Module names too generic to count from a plain word: they name a layer, not a bounded context. */
+const GENERIC_MODULE = new Set(['core', 'shared', 'common', 'lib', 'utils', 'util', 'helpers', 'types', 'config', 'index', 'main', 'app', 'src', 'api', 'cli', 'client', 'server', 'web', 'ui', 'db', 'data', 'domain', 'infra', 'internal', 'pkg', 'modules', 'services', 'ops', 'jobs', 'events', 'report', 'reports', 'docs']);
 
 /** The value after `Track:` or `Size hint:`, or null. */
 function hintOf(text) {
@@ -69,12 +83,71 @@ function namedPaths(text) {
 const under = (p, roots) => roots.some((r) => p === r || p.startsWith(`${r.replace(/\/+$/, '')}/`));
 
 /**
+ * The module directories of a repository: the folders under each source root (`src/report`, `packages/billing`), and
+ * under a root's `modules`-like child (`src/modules/accounts`), by name. Read once per call, never written.
+ * @param {string|null} repo  the repository root; null or an unreadable folder gives []
+ */
+function repoModules(repo, src = trackCheck.DEFAULT_SRC) {
+  if (!repo) return [];
+  const out = new Set();
+  const list = (dir) => {
+    try { return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && !NOT_MODULE.has(e.name)).map((e) => e.name); } catch { return []; }
+  };
+  for (const root of src) {
+    const dir = path.join(repo, root);
+    for (const name of list(dir)) {
+      // src/modules/<name>: a root inside a root is a folder of modules, not a module; its children are the modules
+      if (src.includes(name)) for (const inner of list(path.join(dir, name))) out.add(inner);
+      else out.add(name);
+    }
+  }
+  return [...out].sort();
+}
+
+/** The forms a module name takes in prose: `recurring-rules` → recurring rules, recurring_rules, recurring rule. */
+function nameForms(name) {
+  const words = name.split(/[-_]/).filter(Boolean);
+  const bases = new Set([words.join(' ')]);
+  const last = words[words.length - 1];
+  if (/ies$/.test(last)) bases.add([...words.slice(0, -1), last.replace(/ies$/, 'y')].join(' '));
+  else if (/s$/.test(last) && !/ss$/.test(last)) bases.add([...words.slice(0, -1), last.replace(/s$/, '')].join(' '));
+  else bases.add([...words.slice(0, -1), `${last}s`].join(' '));
+  return [...bases].map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ _-]'));
+}
+
+/**
+ * The repository modules the brief uses by name: as a path segment or in backticks once, or as a plain word at least
+ * twice (a layer name in GENERIC_MODULE counts from a path segment or backticks only, never from prose). Returns the
+ * names found, sorted, with how each was found.
+ */
+function mentionedModules(text, modules) {
+  const found = [];
+  for (const name of modules) {
+    const alt = nameForms(name).join('|');
+    const code = new RegExp(`(?:^|[\\s\`'"(/])(?:${alt})(?=[/\`'".)])`, 'i');
+    const inCode = code.test(text) || new RegExp(`\`[^\`\\n]*\\b(?:${alt})\\b[^\`\\n]*\``, 'i').test(text);
+    if (inCode) { found.push({ name, by: 'path' }); continue; }
+    if (GENERIC_MODULE.has(name)) continue;
+    const words = text.match(new RegExp(`\\b(?:${alt})\\b`, 'gi')) || [];
+    if (words.length >= 2) found.push({ name, by: 'word' });
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The enumerated findings of a brief: their count and whether the list reads as verified. */
+function findingsOf(text) {
+  const items = (text.match(FINDING_ITEM) || []).length;
+  const verified = VERIFIED_PHRASES.some((re) => re.test(text));
+  return { items, verified, list: items >= 2 && verified };
+}
+
+/**
  * The reading of one brief.
  * @param {string} text  the brief
  * @param {{ maxFiles?: number, medium?: number|null, solo?: number|null, src?: string[], protected?: string[] }} o
  * @returns {{ ok: true, track, reason, load, exit, hint, human, files, modules, additions, signals, named }}
  */
-function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, solo = null, src = trackCheck.DEFAULT_SRC, protected: protectedPaths = [] } = {}) {
+function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, solo = null, src = trackCheck.DEFAULT_SRC, protected: protectedPaths = [], repo = null } = {}) {
   const body = String(text || '');
   // "no new route", "without a new dependency": a denial names the thing to say it is absent; it is not a signal.
   const positive = body.replace(NEGATED, ' ');
@@ -84,7 +157,10 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   const named = namedPaths(body);
   const files = named.filter((p) => trackCheck.kindOf(p) === 'source');
   const other = named.filter((p) => trackCheck.kindOf(p) !== 'source');
-  const modules = [...new Set(files.map((f) => trackCheck.moduleOf(f, src)))].sort();
+  const pathModules = [...new Set(files.map((f) => trackCheck.moduleOf(f, src)))];
+  const repoNamed = mentionedModules(body, repoModules(repo, src).filter((m) => !pathModules.includes(m)));
+  const modules = [...new Set([...pathModules, ...repoNamed.map((m) => m.name)])].sort();
+  const findings = findingsOf(body);
   const additions = ADDITIONS.filter((a) => a.re.test(positive)).map((a) => a.kind);
   const signals = [];
   if (FULL_PHRASES.some((re) => re.test(positive))) signals.push('new bounded context');
@@ -96,7 +172,7 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const where = modules.length ? ` in ${modules.join(', ')}` : '';
   const counted = files.length ? `${plural(files.length, 'source file')} named${where}` : 'no source file named';
-  const finish = (track, reason) => ({ ok: true, track, reason, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, human, files, modules, additions, signals, named: { source: files, other } });
+  const finish = (track, reason) => ({ ok: true, track, reason, trackLine: `Track: ${track} — ${reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, human, files, modules, additions, signals, findings: findings.items, named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
 
   // (1) the brief names the track
   const word = trackWord(hint && hint.value);
@@ -111,7 +187,9 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   // (3) what no small track admits
   const hard = signals.filter((s) => s !== 'new bounded context');
   if (hard.length) return finish('ADDITIVE', `${hard.join('; ')}: no small track admits it`);
-  // (4) the named files and additions against the limits
+  // (4) a verified finding list is the plan: FIX, no planner (D184)
+  if (findings.list) return finish('FIX', `${plural(findings.items, 'enumerated finding')} with the expected behaviour: a verified blocker list is the plan, no planner${modules.length ? `; touches ${modules.join(', ')}` : ''}`);
+  // (5) the named files, the modules named from the repository, and the additions against the limits
   const limit = medium || maxFiles;
   if (modules.length > 1) return finish('ADDITIVE', `${plural(modules.length, 'module')} named (${modules.join(', ')}), limit 1`);
   if (files.length > limit) return finish('ADDITIVE', `${counted}, limit ${limit}`);
@@ -125,7 +203,7 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
     return finish('SOLO', `only ${plural(other.length, 'doc, test or ledger file')} named, no production source`);
   }
   if (solo && files.length > 0 && files.length <= solo) return finish('SOLO', `${counted}, no addition, no dependency; features.soloTrack admits at most ${solo}`);
-  // (5) the floor
+  // (6) the floor
   const tail = files.length ? ', no addition, no dependency' : ': the size is a floor; track-check measures the diff after the builder returns';
   return finish('SMALL', `${counted}${tail}`);
 }
@@ -133,4 +211,4 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
 /** The two lines to print: the answer and the playbook to load. */
 const render = (r) => [`SIZE: ${r.track} — ${r.reason}`, `load: ${r.load}`];
 
-module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths };
+module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths, repoModules, mentionedModules, nameForms, findingsOf, GENERIC_MODULE };

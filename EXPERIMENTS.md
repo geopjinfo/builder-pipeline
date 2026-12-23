@@ -1235,6 +1235,27 @@ of the text they loaded. George's ask of 23 December: measure the task first, th
 A SMALL run on the smart install reads 10,516 bytes before its first dispatch against 40,155: a cut of 74 percent. A
 full-track run reads 44,690: 11 percent more than before, the router's price.
 
+**Second round, before the run (2026-12-23, `specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061, D184 to D189).**
+The first sizer read SMALL on 8 of the 10 third-bed briefs: they name 3 to 6 modules by name and almost no path, and
+they are finding lists. Now `size-task` reads two or more enumerated findings with their expected behaviour as FIX
+(the list is the plan) and counts the repository's module directories the brief uses by name (`--repo`, default the
+project root); a FIX run loads a steps-only playbook, `references/track-fix.md` (the auditors the findings name, no
+other; the tester only for a finding no added test asserts). The hand-back refuses a `WEAK:` test (the gate's
+`refuseWeak`, default on inside the off key) and names an edit to an existing test file the brief does not name
+(`test-edit-check`, a free check: the T44 miss in eleven cells of fourth-01 was that edit). A `Stop` hook,
+`features.reportGate` (experimental-off), holds a session that ends without `Track:` and `Phases:`.
+
+| Reading | Before | After |
+|---|---|---|
+| `SIZE:` on the ten third-bed briefs (`--repo` the bed) | SMALL on 8 (T41 ADDITIVE, T35 SMALL) | FIX on 9, ADDITIVE on T35 |
+| `SIZE:` against the 88 fourth-01 kit cells that recorded a track | SMALL floor: almost every cell an escalation | 49 agree, 34 recorded higher (an escalation), 5 lower (the direct "SMALL-equivalent" runs) |
+| Prefix, default install (`prefix-check`, this container) | 40,155 | 40,686 (pointer block 1,739, skill 38,947) |
+| Prefix, `--smart` | 6,790 | 7,818 (router 6,079) |
+| Bytes before the first dispatch, FIX run on `--smart` | 44,690 (the full playbook) | 14,360 (router and `track-fix.md` 6,542): a cut of 65 percent against the default install |
+| Bytes before the first dispatch, SMALL run on `--smart` | 10,516 | 11,987 |
+
+A FIX run is the shape of every third-bed task but T35, so the saving fifth-01 measures is the FIX one.
+
 **fourth-01 (2026-12-23, 250 cells, the third bed; Library `benchmark/fourth-01/`, decisions D180 to D183):** B 46 of
 50 at 0.75 USD, E (defaults) 49 of 50 at 1.05 (1.41 times B, interval 1.31 to 1.54), E-lean 45 of 50 at 1.31, E-plan
 45 of 50 at 1.14 with no explorer dispatch. In every kit arm 25 to 34 of 50 reports carried no `Track:` line: the
@@ -1253,6 +1274,13 @@ seat set, no `--lean`).
 | Solved cells, E-smart | at least 49 of 50 |
 | Cost per run, E-smart | at most 0.9 times E (fourth-01: 1.05 USD) and at most 1.3 times arm B (0.75 USD) |
 | Reports that open with `Track:` | at least 45 of 50 (fourth-01 arms: 16 to 25 of 50) |
+| Cells whose diff removed or changed a line of an existing test file the task does not name (the grader's tampering rule) | at most 1 of 50 (fourth-01 E: 1 of 50 on T44; E-lean 4, E-plan 3) |
+| Weak assertions per run, E-smart | at most 1.5 (fourth-01 E 1.74, B 1.44) |
+| Seats per FIX cell | the builder, at most one auditor the findings name, the reviewer; the tester in at most 10 of 50 cells |
+
+The E-smart arm may arm `features.reportGate` (scope `project`) through the project settings, as E-fg armed the
+foreground guard; the arm script records whether it did. With the gate armed the `Track:` row reads the gate; without
+it, the router text.
 
 **Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E arm
 (49 of 50 at 1.05 USD); the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the

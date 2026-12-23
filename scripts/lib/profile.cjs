@@ -282,7 +282,11 @@ const FEATURES = {
    * files-changed lines (D168). All experimental-off until fourth-01 measures them. */
   sessionBuilds: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§29' },
   explorers: { defaults: { state: 'experimental-off', maxExplorers: 4 }, requires: [], experiment: '§29' },
-  handbackGate: { defaults: { state: 'experimental-off', seats: ['module-builder'] }, requires: [], experiment: '§29' },
+  handbackGate: { defaults: { state: 'experimental-off', seats: ['module-builder'], refuseWeak: true }, requires: [], experiment: '§29' },
+  /* The report gate (specs/pipeline-smart-2.spec.md REQ-2060, D188, EXPERIMENTS.md §31): hooks/claude-code/report-gate.cjs,
+   * a Stop hook that holds the session's last message until it carries `Track:` and `Phases:` while a run is open
+   * (scope `run`, the foreground guard's reading) or always (scope `project`). Copied, never armed. */
+  reportGate: { defaults: { state: 'experimental-off', openHours: 12, scope: 'run' }, requires: [], experiment: '§31' },
   /* Usage windows (specs/accounts-usage-2.spec.md, EXPERIMENTS.md §30): a subscription account's five-hour and
    * seven-day windows from the status line, read as one more usage reader; the capacity record carries the time a
    * held account comes back and the loop runner parks until it, up to resumeHoldMaxMinutes (D171 to D174). */

@@ -261,7 +261,9 @@ describe('REQ-2037 — the extras install only with --extras', () => {
       }
     };
     walk(proj);
-    assert.ok(bytes <= 540000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 540,000`);
+    // 560,000 since pipeline-smart-2 (AM-21): the FIX playbook, the report gate and the test-edit check added 16,836 bytes
+    // loaded on demand; the prefix, the measure §29 found drives cost, stays at 40,686 (prefix-check).
+    assert.ok(bytes <= 560000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 560,000 (540,000 before pipeline-smart-2 AM-21)`);
   });
   test('red: AC-2037e the docs and the setup skill say the extras need --extras', () => {
     assert.match(read('README.md'), /--extras/);

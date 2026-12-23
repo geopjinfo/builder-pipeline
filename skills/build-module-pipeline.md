@@ -9,7 +9,9 @@ You are the **orchestrator** (main agent). You do not write module code yourself
 agents in order, thread each one's output into the next, and own the gate-fail loop. Some harnesses let a subagent
 dispatch subagents of its own. This pipeline never uses that and caps it wherever the harness exposes the setting
 (Claude Code: spawn depth 1 — see `adapters/claude-code.md`). Seats never dispatch, so the sequencing is yours to run
-— see *The pipeline never starts another pipeline* below.
+— see *The pipeline never starts another pipeline* below. **Two lines are fixed before anything else:** size the brief
+first (`node scripts/size-task.mjs --brief <file>`, Phase 0.5) and write `Track: <track> — <reason>` to `state.md`; and
+the last message of the run, however it ends, opens with that `Track:` line and a `Phases:` line (REQ-2007).
 
 **Load `PIPELINE_PROFILE.md` (repo root) first.** Its prose sections define this project's oracles, protected paths,
 contracts, gates and ledgers; its §16 `pipeline-settings` block holds the commands, paths, models and optional
@@ -19,8 +21,7 @@ once: `node scripts/features.mjs`.
 **Every optional step below has a "not configured" branch.** When a feature is `off`, its script prints
 `<feature>: not configured` and does nothing. Record that line where the step says to — the run log, `state.md` or the
 board — and move on. A skipped check that leaves no line reads as a pass, and absent evidence is never a pass. An
-`unmeasured` feature runs, and every report of it says it is unmeasured. `experimental-*` features and what would
-promote or remove each are in `EXPERIMENTS.md`.
+`unmeasured` feature runs and every report of it says so; `experimental-*` features and what would promote or remove each are in `EXPERIMENTS.md`.
 
 **Paths.** `<runs>`, `<boards>`, `<handoffs>`, `<decisions>` and `<registry>` are `paths.runs`, `paths.boards`,
 `paths.handoffs`, `paths.decisions` and `paths.registry` from §16 (defaults `.pipeline`, `tasks`, `handoffs`,
@@ -38,8 +39,7 @@ instructions. There is deliberately no cross-run agent memory — the authoritat
 source each run.
 
 **The board file is the one progress surface.** `<boards>/<key>.md` is the durable, git-tracked truth and the only
-place progress is written. Do not mirror its rows into a harness to-do list or task tracker (why:
-`references/run-discipline.md`).
+place progress is written. Do not mirror its rows into a harness to-do list or task tracker (why: `references/run-discipline.md`).
 
 **One writer at a time — the board is a file, not a database.** A seat that flips a row does a read-modify-write of
 the whole markdown file. Two seats running **concurrently** therefore clobber each other (the measured case:
@@ -146,7 +146,7 @@ Two rules keep this from making things worse (their history: `references/tracks-
    brief does. FULL is entered from the `Size hint:` or a new bounded context named in the brief. Record the escalation as a board row.
 3. **Size the run before the first dispatch.** Read the brief's `Size hint:` and `Human:` lines. A diff inside the SMALL
    limits is SMALL; after the builder returns, `node scripts/track-check.mjs --since <base>` measures them (add `--medium` only with `features.mediumTrack` on, `--solo` only with `features.soloTrack` on, `--shared <files>` from profile §5's shared catalogue), and `ESCALATE`
-   means the run continues from Phase 1 as `ADDITIVE` with the builder's diff as context (REQ-2003); with `features.mediumTrack` off the MEDIUM row is not offered. On MEDIUM the auditor is `invariant-auditor`, or `security-auditor` for a new public operation; no other (REQ-2027). Before the first dispatch, `node scripts/size-task.mjs --brief <file>` reads the brief the same way (`SIZE:` and the playbook to load; a smart install, `unpack --smart`, loads one of `references/track-small.md`, `references/track-medium.md` or the full playbook from it). → The steps, the shared allowance, the foreground guard, the unattended mode and the report header: `references/sizing.md`; the small and MEDIUM steps alone: `references/track-small.md`, `references/track-medium.md`.
+   means the run continues from Phase 1 as `ADDITIVE` with the builder's diff as context (REQ-2003); with `features.mediumTrack` off the MEDIUM row is not offered. On MEDIUM the auditor is `invariant-auditor`, or `security-auditor` for a new public operation; no other (REQ-2027). Before the first dispatch, `node scripts/size-task.mjs --brief <file>` reads the brief the same way, its finding list and the modules it names included (`SIZE:` and the playbook to load; a smart install, `unpack --smart`, loads one of `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md` or the full playbook from it). → The steps, the shared allowance, the foreground guard, the unattended mode and the report header: `references/sizing.md`; the small, MEDIUM and FIX steps alone: `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md` (FIX: the finding list is the plan; the auditors the findings name, no other).
 
 **`SPLIT` — work that belongs somewhere else.** When any seat finds work belonging to another module or another track, the
 output is a `SPLIT` finding: a deferred-registry row (with its blocking dependency and how-to-resume) plus a **proposed** separate
@@ -222,7 +222,7 @@ run for the human to queue. **The pipeline never starts another pipeline.** Scop
 
    **Hand-back check — after EVERY `module-builder` return (each P2 batch and every FIX-lane return), before the next
    seat is dispatched, and only with the builder's full return in hand:** `node scripts/claims-check.mjs --run <key> --extended` and
-   `node scripts/board-check-all.mjs --only <key>`; then, on every track (SMALL included), `node scripts/bite-check.mjs --since <base>`: a `WEAK:` line is a `FIX-n` row (the test must bite), and an unplanned file in the builder's `files changed:` line without a reason is one too (REQ-2036). A failure → paste ONLY the failing lines back to the SAME builder
+   `node scripts/board-check-all.mjs --only <key>`; then, on every track (SMALL included), `node scripts/bite-check.mjs --since <base>` and `node scripts/test-edit-check.mjs --since <base> --brief <file>`: a `WEAK:` line is a refusal and a `FIX-n` row (the test must bite; REQ-2059), an `UNNAMED-TEST:` or `DELETED-TEST:` line is one too (restore the file, assert in a new test, or name the brief's behaviour that contradicts the old assertion; REQ-2057), and an unplanned file in the builder's `files changed:` line without a reason is one too (REQ-2036). A failure → paste ONLY the failing lines back to the SAME builder
    lane as `FIX-n` rows (`PLANNED`, Cites = the check) and re-dispatch that lane now — not the tester, not an auditor.
    **Cap: 2 retries per hand-back**; a third failure stops the run (park it, raise it with the human, `state.md`),
    like *Loop-back* step 4. → Ledger specs, foreign reds and the `gate` event: `references/fix-loop.md`.

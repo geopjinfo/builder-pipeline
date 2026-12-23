@@ -235,7 +235,7 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
     assert.equal(f.defaults.state, 'experimental-off');
     assert.deepEqual(f.defaults.seats, ['module-builder']);
     assert.equal(f.experiment, '§29');
-    assert.match(read('PIPELINE_PROFILE.template.md'), /"handbackGate":\s*\{ "state": "experimental-off", "seats": \["module-builder"\] \}/);
+    assert.match(read('PIPELINE_PROFILE.template.md'), /"handbackGate":\s*\{ "state": "experimental-off", "seats": \["module-builder"\], "refuseWeak": true \}/);
   });
   test('red: AC-2045a the three lines present: passes', () => {
     assert.deepEqual(gate.decide(builder(full), on), { block: false });
@@ -253,8 +253,13 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
     assert.match(d.reason, /files changed/);
     assert.match(d.reason, /test result/);
   });
-  test('red: AC-2045c a WEAK line counts as the bite-check line (the orchestrator reads it)', () => {
-    assert.equal(gate.decide(builder(full.replace(/BITE: [^\n]*/, 'WEAK: test/a.test.ts passes at abc123')), on).block, false);
+  test('red: AC-2045c a WEAK line counts as the bite-check line; with refuseWeak false the orchestrator reads it (REQ-2059 refuses it by default)', () => {
+    const weak = builder(full.replace(/BITE: [^\n]*/, 'WEAK: test/a.test.ts passes at abc123'));
+    assert.equal(gate.decide(weak, withFeatures({ handbackGate: { state: 'experimental-on', refuseWeak: false } })).block, false);
+    const d = gate.decide(weak, on);
+    assert.equal(d.block, true);
+    assert.match(d.reason, /REQ-2059/);
+    assert.doesNotMatch(d.reason, /missing/);
   });
   test('red: AC-2045d another seat passes', () => {
     assert.equal(gate.decide(builder('done', { agent_type: 'module-tester' }), on).block, false);
