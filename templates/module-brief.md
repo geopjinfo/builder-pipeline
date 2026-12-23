@@ -28,7 +28,8 @@ forbidden doc paths — changes there ride the handoff pack.
 > operation, table, permission key or dependency, no protected path → the `SMALL` track (one builder dispatch); anything
 > larger names its track (`ADDITIVE`, `FULL` …). With `features.mediumTrack` on, one module, at most 6 files and one
 > addition (a migration, a table, a public operation) → `MEDIUM`; with `features.soloTrack` on, one or two named files
-> and no new behaviour → `SOLO`. The orchestrator measures it with `track-check` after the builder returns.
+> and no new behaviour → `SOLO`. The orchestrator reads it with `size-task` before the first dispatch and measures the diff with
+> `track-check` after the builder returns.
 >
 > **0a. Context budget:** this thread dispatches and decides only. Every heavy step (reading a spec,
 > building a row, a seat, writing the pack) goes to one sub-agent that returns at most 10 lines
