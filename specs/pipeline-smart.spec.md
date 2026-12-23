@@ -110,7 +110,7 @@ playbook each run loads (3,726 SMALL, 4,025 MEDIUM, 37,900 full).
 |---|---|---|
 | REQ-2051 | the `SIZE:` track agrees with the final `Track:` of the report in most cells; a disagreement is an escalation, never a de-escalation | agreement at or above 80 percent of cells; 0 cells where the final track is lower than `SIZE:` |
 | REQ-2052, REQ-2053 | SMALL and MEDIUM cells read the router and one playbook (two kit files), never the full playbook | at or under 1 kit instruction file read per cell beyond the router and its playbook (transcript file reads) |
-| REQ-2054, REQ-2055 | the fixed cost on the cheap task kinds falls with the prefix: E-smart under E on cost per run, solved rate held | E-smart solved at least 49 of 50; E-smart cost per run at most 0.9 times E (1.05 USD), and at most 1.3 times arm B (0.75 USD); every report opens with `Track:` |
+| REQ-2054, REQ-2055 | the fixed cost on the cheap task kinds falls with the prefix: E-smart under E on cost per run, solved rate held | E-smart solved at least 49 of 50; E-smart cost per run at most 0.9 times E (1.05 USD), and at most 1.3 times arm B (0.75 USD); at least 45 of 50 reports open with `Track:` (fourth-01 arms: 16 to 25 of 50) |
 
 ## API contract
 

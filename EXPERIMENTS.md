@@ -1212,8 +1212,10 @@ of the text they loaded. George's ask of 23 December: measure the task first, th
 A SMALL run on the smart install reads 10,516 bytes before its first dispatch against 40,155: a cut of 74 percent. A
 full-track run reads 44,690: 11 percent more than before, the router's price.
 
-**fourth-01 (2026-12-23, 250 cells, the third bed):** B 46 of 50 at 0.75 USD, E (defaults) 49 of 50 at 1.05, E-lean
-45 of 50 at 1.31, E-plan 45 of 50 at 1.14. The lean install failed its keep rule (§29): with the seat set cut, the
+**fourth-01 (2026-12-23, 250 cells, the third bed; Library `benchmark/fourth-01/`, decisions D180 to D183):** B 46 of
+50 at 0.75 USD, E (defaults) 49 of 50 at 1.05 (1.41 times B, interval 1.31 to 1.54), E-lean 45 of 50 at 1.31, E-plan
+45 of 50 at 1.14 with no explorer dispatch. In every kit arm 25 to 34 of 50 reports carried no `Track:` line: the
+rule sits deep in a 399-line skill. The router writes `Track:` before the first dispatch, so §31 measures that too. The lean install failed its keep rule (§29): with the seat set cut, the
 session worked without seats and wrote larger patches, and the cost rose. So `--smart` is measured on the default
 install, not on the lean one, and the comparison arm is E, the arm that holds the solved rate.
 
@@ -1227,7 +1229,7 @@ seat set, no `--lean`).
 | Kit instruction files read per SMALL or MEDIUM cell (transcript file reads) | at most 1 beyond the router and its playbook; `full-pipeline.md` read in no SMALL or MEDIUM cell that did not escalate |
 | Solved cells, E-smart | at least 49 of 50 |
 | Cost per run, E-smart | at most 0.9 times E (fourth-01: 1.05 USD) and at most 1.3 times arm B (0.75 USD) |
-| Reports that open with `Track:` | every one |
+| Reports that open with `Track:` | at least 45 of 50 (fourth-01 arms: 16 to 25 of 50) |
 
 **Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E arm
 (49 of 50 at 1.05 USD); the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the
