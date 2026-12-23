@@ -231,3 +231,17 @@ Phase 0.7   (ADDITIVE, FULL) write the questions: one per explorer, at most maxE
             dispatch every explorer in ONE message, in the foreground; read every return before Phase 1
 Phase 1     the planner's brief: the digest, the explorer findings, the Size hint — the planner returns `Track hint:` as before
 ```
+
+## Size first — the smart install (REQ-2051 to REQ-2055, D175 to D178; `unpack --smart`, unmeasured)
+
+The pipeline skill is 95 percent of what a session reads before its first word, and a SMALL run uses a tenth of it.
+With `unpack --smart` the installed skill is a short router: it loads the profile, runs
+`node scripts/size-task.mjs --brief <file> [--medium] [--solo] [--protected <profile §4 paths>]` on the brief, writes
+`Track:` to `state.md` and reads one playbook for the answer: `track-small.md` (SOLO, SMALL), `track-medium.md`
+(MEDIUM) or `full-pipeline.md`, the whole pipeline beside the router. `size-task` reads the brief's `Track:` or
+`Size hint:` line first, then its phrases (a new bounded context is FULL; a new dependency, permission key or
+protected path is ADDITIVE; a migration, table or public operation is an addition), then the files it names against
+the limits above; nothing named is SMALL, because the size is a floor and `track-check` measures the diff after the
+builder returns. The two track playbooks hold the steps of this file and nothing else; the reasons stay here. The
+default install keeps the full skill; EXPERIMENTS §31 holds the measurement.
+
