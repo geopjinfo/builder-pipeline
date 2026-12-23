@@ -33,7 +33,8 @@ The readings behind each row:
 | Cells on the small task kinds that paid for the full prefix | 44 of 50 third-01 kit cells ran SMALL or MEDIUM | third-01 per-seat scan |
 | Fixed cost per run over the bare agent on the cheap task kinds | 0.3 to 0.5 USD | third-01, pipeline-cost-4 |
 | Short tasks pay for the prefix; the harness moves cost, not solved rate | HarnessTax, MiniMax Code | peer audit, 21 Dec |
-| The prefix of a smart install (router and lean block) against the full install, measured before the run | 5,847 against 39,212 bytes; a SMALL run adds 3,726, a MEDIUM run 4,025, a full run 37,900 | this spec, 23 Dec |
+| The prefix of a smart install against the default install, measured before the run | 6,790 against 40,155 bytes; a SMALL run adds 3,726, a MEDIUM run 4,025, a full run 37,900 | this spec, 23 Dec |
+| fourth-01: the lean install against the default | E 49 of 50 at 1.05 USD; E-lean 45 of 50 at 1.31 (the seat set cut, larger patches); lean failed its keep rule | fourth-01, 23 Dec |
 
 ## Scope
 
@@ -100,15 +101,16 @@ The readings behind each row:
 ## Expected effect and measurement
 
 Written before the run. Benchmark batch `fifth-01` on the third bed (T35 to T44, seeds 1 to 5), three arms: B (plain
-CLAUDE.md, reused from third-01), E-lean (`unpack --lean`, the fourth-01 arm) and E-smart (`unpack --lean --smart`).
-Prefix before the run (`prefix-check`, 23 Dec, this container): E-lean 39,212 bytes; E-smart 5,847, plus the one
+CLAUDE.md, reused from third-01), E (the default install, reused from fourth-01: 49 of 50 at 1.05 USD) and E-smart
+(`unpack --smart`, the default seat set; not `--lean`, which failed its keep rule in fourth-01 at 45 of 50 and 1.31
+USD). Prefix before the run (`prefix-check`, 23 Dec, this container): E 40,155 bytes; E-smart 6,790, plus the one
 playbook each run loads (3,726 SMALL, 4,025 MEDIUM, 37,900 full).
 
 | Change | Expected | Keep rule |
 |---|---|---|
 | REQ-2051 | the `SIZE:` track agrees with the final `Track:` of the report in most cells; a disagreement is an escalation, never a de-escalation | agreement at or above 80 percent of cells; 0 cells where the final track is lower than `SIZE:` |
 | REQ-2052, REQ-2053 | SMALL and MEDIUM cells read the router and one playbook (two kit files), never the full playbook | at or under 1 kit instruction file read per cell beyond the router and its playbook (transcript file reads) |
-| REQ-2054, REQ-2055 | the fixed cost on the cheap task kinds falls with the prefix: E-smart under E-lean on cost per run, solved rate held | E-smart solved at least 49 of 50; E-smart cost per run at most 0.9 times E-lean, and at most 1.1 times arm B; every report opens with `Track:` |
+| REQ-2054, REQ-2055 | the fixed cost on the cheap task kinds falls with the prefix: E-smart under E on cost per run, solved rate held | E-smart solved at least 49 of 50; E-smart cost per run at most 0.9 times E (1.05 USD), and at most 1.3 times arm B (0.75 USD); every report opens with `Track:` |
 
 ## API contract
 

@@ -19,8 +19,8 @@ versions independently of any project it is pasted into.
   or a small run escalates. The lock records `install.smart`, `upgrade` repeats it, `--no-smart` returns to the full
   skill. The two track playbooks (steps only; the reasons stay in `references/sizing.md`) install in every install
   and the full skill points at them. `prefix-check` reports `smart: true` on a smart install and counts the companion
-  file under `references`. Measured before the run: the SMALL prefix falls from 39,212 to 9,573 bytes (EXPERIMENTS
-  §31). The default install is unchanged. Tests: `tests/pipeline-smart.test.mjs`.
+  file under `references`. Measured before the run: the SMALL prefix falls from 40,155 to 10,516 bytes on the default install
+  (EXPERIMENTS §31). The default install is unchanged. Tests: `tests/pipeline-smart.test.mjs`.
 
 - **The delegation shape and the prefix (`specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046; D164 to D170;
   EXPERIMENTS §29).** Read from the third bed's per-seat scan and the peer audit of 21 December. New free check

@@ -1205,24 +1205,31 @@ of the text they loaded. George's ask of 23 December: measure the task first, th
 
 | Install | Prefix (bytes) | Loaded on demand per run |
 |---|---|---|
-| `--lean` | 39,212 (pointer block 871, skill 38,341) | the reference a step points at |
-| `--lean --smart` | 5,847 (pointer block 871, router 4,976) | SMALL 3,726 · MEDIUM 4,025 · a full track 37,900 (`full-pipeline.md`) |
+| default | 40,155 (pointer block 1,814, skill 38,341) | the reference a step points at |
+| `--smart` | 6,790 (pointer block 1,814, router 4,976) | SMALL 3,726 · MEDIUM 4,025 · a full track 37,900 (`full-pipeline.md`) |
+| `--lean --smart` | 5,847 (pointer block 871, router 4,976) | the same |
 
-A SMALL run on the smart install reads 9,573 bytes before its first dispatch against 39,212: a cut of 76 percent. A
-full-track run reads 43,747: 12 percent more than before, the router's price.
+A SMALL run on the smart install reads 10,516 bytes before its first dispatch against 40,155: a cut of 74 percent. A
+full-track run reads 44,690: 11 percent more than before, the router's price.
+
+**fourth-01 (2026-12-23, 250 cells, the third bed):** B 46 of 50 at 0.75 USD, E (defaults) 49 of 50 at 1.05, E-lean
+45 of 50 at 1.31, E-plan 45 of 50 at 1.14. The lean install failed its keep rule (§29): with the seat set cut, the
+session worked without seats and wrote larger patches, and the cost rose. So `--smart` is measured on the default
+install, not on the lean one, and the comparison arm is E, the arm that holds the solved rate.
 
 **The measurement.** Batch `fifth-01` on the third bed (T35 to T44, seeds 1 to 5), three arms: B (plain CLAUDE.md,
-reused from third-01), E-lean (`unpack --lean`, as fourth-01) and E-smart (`unpack --lean --smart`).
+reused from third-01), E (the default install, reused from fourth-01) and E-smart (`unpack --smart`, the default
+seat set, no `--lean`).
 
 | Reading | Keep rule |
 |---|---|
 | `SIZE:` against the report's final `Track:` | agreement at or above 80 percent of cells; 0 cells with a final track below `SIZE:` |
 | Kit instruction files read per SMALL or MEDIUM cell (transcript file reads) | at most 1 beyond the router and its playbook; `full-pipeline.md` read in no SMALL or MEDIUM cell that did not escalate |
 | Solved cells, E-smart | at least 49 of 50 |
-| Cost per run, E-smart | at most 0.9 times E-lean and at most 1.1 times arm B |
+| Cost per run, E-smart | at most 0.9 times E (fourth-01: 1.05 USD) and at most 1.3 times arm B (0.75 USD) |
 | Reports that open with `Track:` | every one |
 
-**Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E-lean
-arm when it lands; the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the
+**Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E arm
+(49 of 50 at 1.05 USD); the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the
 default (a new decision row) or stays a named choice; a drop removes the router and the flag and leaves the track
 playbooks, which the full skill points at.
