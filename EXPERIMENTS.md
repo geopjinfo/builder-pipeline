@@ -1047,7 +1047,7 @@ forbidden-file touches; whether Opus seats under a delegating session would do b
 and is the benchmark arm's question, not a reason to keep Opus as the default a fresh install pays for.
 
 
-## 28. The third-01 keep, fix and cut list — `bite-check`, the background dispatch guard, the extras and the defaults (free checks / defaults, unmeasured)
+## 28. The third-01 keep, fix and cut list — `bite-check`, the background dispatch guard, the extras and the defaults (free checks / defaults, measured 2026-12-23)
 
 **What ships (2026-12-21, `specs/pipeline-cost-4.spec.md` REQ-2033 to REQ-2039, D156 to D163).** Read from the third
 benchmark bed (`third-01`, 250 cells, Library `benchmark/third-01/`, benchmark decision D170) and its per-seat scan.
@@ -1082,7 +1082,8 @@ bytes, cost by seat, `bite-check` lines in the builder's return and the hand-bac
 | Date | Kit commit | Change | Bed | Solved | Weak per run | Patch ratio | Install bytes | Cost per run (USD) | Note |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | 2b3887a (before) | all | third-01, arm E | 49 of 50 | 2.82 | 4.1 | 658,161 | 1.15 [0.92, 1.35] | before row; 1 cell ended its turn with the builder running |
-| | (after) | all | fourth-01, arm E and E-fg | | | | | | owed |
+| 2026-12-23 | d12f920 (after) | all | fourth-01, arm E | 49 of 50 | 1.74 | 2.72 | 521,917 | 1.05 [0.87, 1.24] | after row; builder in 17 of 50 cells (was 31) at 0.18 USD per run (was 0.42); E over B 1.41 [1.31, 1.54] (was 1.56 [1.43, 1.71]); 3 timer calls in 1 run; the last-message reading is owed to the transcript scan |
+| 2026-12-23 | d12f920 (after) | `foregroundGuard` on, hook armed | fourth-01, arm E-fg | 46 of 50 | 1.90 | 2.70 | 522,245 | 1.14 [0.88, 1.43] | 1 timer call reached the transcript (E-fg-T40-s1), 3 hook denials; 1.09 times E; the misses are 2 hidden-test misses on T37 and 2 grading-rule misses (unnamed test files) |
 
 **Keep rule.** Keep REQ-2033 and REQ-2034 at 0 runs whose last message waits on a seat and 0 background dispatches in
 E-fg, solved 50 of 50. Keep REQ-2035 and REQ-2036 at weak assertions at most 2.0 per run and a patch ratio at most 3.0
@@ -1096,11 +1097,16 @@ fails at the base for a reason other than the change (a fixture the base lacks) 
 run is still the primary evidence. Sonnet as the default weakens the seats of a project that relied on the old
 default without declaring a model; the install prints the defaults it took.
 
-**Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the free check, the two
-defaults and the guard rule (behind `foregroundGuard`, off). `fourth-01` decides on the rules above.
+**Decision (2026-12-23).** keep — REQ-2035, REQ-2036 and REQ-2038 on fourth-01 arm E: 49 of 50 at 1.05 USD per run
+(third-01: 1.15), weak assertions 1.74 (2.82), patch ratio 2.72 (4.1), `seat-models` in step in 200 of 200 installs;
+the builder ran in 17 cells at 0.18 USD per run (31 and 0.42). Two rules were not met and stay open as kit D180: the
+REQ-2037 cheap-task ratio (T35 1.86, T39 1.98, T41 1.31 times B; rule 1.3), because the skill is 95 percent of the
+per-run prefix and the extras were never on the build path; and REQ-2033/2034 in E-fg, where one timer call reached
+the transcript with the hook armed and the arm cost 1.09 times E, so `foregroundGuard` stays `experimental-off`.
+Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177.
 
 
-## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (experimental-off / free checks, unmeasured)
+## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (experimental-off / free checks, measured 2026-12-23)
 
 **What ships (2026-12-21, `specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046, D164 to D170).** Read from the
 third bed's per-seat scan (benchmark D170) and the peer audit of 21 December (four studies, all saying the harness
@@ -1143,12 +1149,29 @@ are `experimental-off`: nothing of them runs until a person turns them on; the t
 | REQ-2046 | no cell misreads a host stop as a verdict failure | every stop in the records carries its name |
 
 Before rows: third-01 (E 49 of 50 at 1.15 USD, B 46 of 50 at 0.75 USD; Library `benchmark/third-01/`); the prefix
-readings above (21 Dec, kit 4ce1a23, arms E and E-lean installed on a copy of the bed). After rows: fourth-01, when it
-has run on the Linux machine (subscription lane).
+readings above (21 Dec, kit 4ce1a23, arms E and E-lean installed on a copy of the bed). After rows: fourth-01, run
+22 to 23 Dec on the Linux machine (subscription lane, 250 cells, kit main d12f920, Claude Code 2.1.356):
 
-**Decision (2026-12-21).** not yet measured — the before row is third-01; the code ships with the three keys
-`experimental-off`, the two free checks and the `--lean` flag. The keep rules above decide each row; D173 (the lean
-install as the default) waits for the E-lean row.
+| Arm | Solved | Cost per run (USD) | Over B | Weak per run | Patch ratio | Builder dispatched | Note |
+|---|---|---|---|---|---|---|---|
+| B | 46 of 50 | 0.75 [0.60, 0.90] | 1 | 1.44 | 2.35 | none | third-01 records, regraded |
+| E | 49 of 50 | 1.05 [0.87, 1.24] | 1.41 [1.31, 1.54] | 1.74 | 2.72 | 17 of 50 | prefix 39,862 bytes at install |
+| E-lean | 45 of 50 | 1.31 [1.10, 1.54] | 1.75 [1.62, 1.94] | 2.30 | 3.44 | 31 of 50 | prefix 38,901; tester in 13, planner in 7; cache writes 182 k tokens per run (E 137 k); 7 timer calls in 2 runs |
+| E-plan | 45 of 50 | 1.14 [0.86, 1.48] | 1.52 [1.34, 1.71] | 1.70 | 3.26 | 16 of 50 | 3 runs declared SMALL or MEDIUM; 10 ADDITIVE or FULL; 0 `module-explorer` dispatches; PT11 (E-plan minus E weak) -0.04 [-0.52, 0.38] |
+
+Read: the lean install removes the seats the skill's phases name, and the session delegates more to the ones left
+(the builder in 31 runs, the tester in 13), so each seat writes the prefix again; tokens per run fall to 1.27 M and
+cost rises. The lean block is 943 bytes of a 39,790-byte prefix. E-plan is E within noise: the bed's tasks are
+FIX-shaped audits, so `sessionBuilds` had 3 runs of surface and `explorers` 10, and no explorer ran in them.
+Transcript readings owed to the per-seat scan: hand-back gate blocks per builder return, the three hand-back lines.
+
+**Decision (2026-12-23).** drop — the lean install as the default (the audit's D173): fourth-01 E-lean cost 1.75
+[1.62, 1.94] times B at 45 of 50 against the rule of 1.2 and 49. The `--lean` flag stays as an install option, named
+as measured. `sessionBuilds`, `explorers` and `handbackGate` stay `experimental-off`, unread rather than refuted:
+E-plan 1.14 USD per run (rule 1.0), weak 1.70 (rule 2.2, met), 45 of 50, with 3 SMALL or MEDIUM runs, 0 explorer
+dispatches and 16 builder hand-backs of surface; their measurement moves to a bed with SMALL, MEDIUM and FULL tasks
+(kit D182). `prefix-check` stays, and the skill's share of the prefix (95 percent) is taken by `--smart` (`specs/pipeline-smart.spec.md`, §31, PR 52; kit D181).
+Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177 to D180.
 
 
 ## 30. Usage windows — `usageWindows` (experimental-off, unmeasured)
