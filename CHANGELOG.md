@@ -7,6 +7,21 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **Smart mode: size the task first, then load one playbook (`specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055;
+  D175 to D179; EXPERIMENTS §31).** New free check `npx --no-install builder-pipeline run size-task --brief <file> |
+  --text "<brief>" [--medium] [--solo] [--protected a,b] [--json]`: the track a brief supports before its diff
+  exists, from its `Track:` or `Size hint:` line, its phrases and the files it names, as `SIZE: <track> — <reason>`
+  and `load: <playbook>` (exit 0 SOLO or SMALL, 3 MEDIUM, 1 a track that loads the full playbook); nothing named is
+  SMALL, the floor `track-check` measures after the builder returns. `unpack --smart`: the pipeline skill is a short
+  router (`skills/smart/build-module-pipeline.md`, the same name and trigger) that loads the profile, runs
+  `size-task` and reads one playbook: `references/track-small.md` (SOLO, SMALL), `references/track-medium.md`
+  (MEDIUM) or `full-pipeline.md`, the whole pipeline installed beside the router and read only when the size says so
+  or a small run escalates. The lock records `install.smart`, `upgrade` repeats it, `--no-smart` returns to the full
+  skill. The two track playbooks (steps only; the reasons stay in `references/sizing.md`) install in every install
+  and the full skill points at them. `prefix-check` reports `smart: true` on a smart install and counts the companion
+  file under `references`. Measured before the run: the SMALL prefix falls from 39,212 to 9,573 bytes (EXPERIMENTS
+  §31). The default install is unchanged. Tests: `tests/pipeline-smart.test.mjs`.
+
 - **The delegation shape and the prefix (`specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046; D164 to D170;
   EXPERIMENTS §29).** Read from the third bed's per-seat scan and the peer audit of 21 December. New free check
   `npx --no-install builder-pipeline run prefix-check [--tool claude-code] [--max-kb N] [--json]`: what a session

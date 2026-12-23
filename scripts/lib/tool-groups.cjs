@@ -66,6 +66,8 @@ const SKILLS = {
   // skills/state-template.md: the pipeline skill's run cursor, installed under its references/ (see DL-3 in the spec).
   'state-template': 'pipeline',
   references: 'pipeline',
+  // the smart install (REQ-2054): the full pipeline playbook beside the router, .builder/playbooks/full-pipeline.md
+  'full-pipeline': 'pipeline',
   // skills-extra/
   adr: 'pipeline',
   caveman: 'pipeline',
@@ -128,6 +130,7 @@ const SCRIPTS = {
   'track-check': 'pipeline', // pipeline sizing (REQ-2008): the free SMALL-or-ESCALATE check of Phase 0.5
   'bite-check': 'pipeline', // test bite (REQ-2035): the free check that every added test fails at the base commit
   'prefix-check': 'pipeline', // the prefix measure (REQ-2040): what a session loads before its first word, by group
+  'size-task': 'pipeline', // the sizer (REQ-2051): the track a brief supports before its diff exists, and the playbook to load
   // 2.0.0 accounts line: the loop runner and the account key helper go with the orchestrator; the evidence programme
   // scripts with evals; readme-badges is the kit's own README reader (core, like features)
   'board-loop': 'orchestrator',
@@ -196,6 +199,7 @@ const LIBS = {
   'track-check': 'pipeline',
   'bite-check': 'pipeline',
   'prefix-check': 'pipeline',
+  'size-task': 'pipeline',
   'board-parse': CORE, // read by the pipeline boards tooling and by the progress reporter (orchestrator), 2.1.0
   'page-docs': 'pipeline',
   'run-log': CORE,

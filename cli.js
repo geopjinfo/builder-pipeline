@@ -147,6 +147,13 @@ let NO_EXTRAS = true;
 let EXPERIMENTAL = false;
 /** `--lean` (REQ-2041, D165): the pipeline group plus the short pointer block (REQ-2042); recorded in the lock, repeated by upgrade. */
 let LEAN = false;
+/**
+ * `--smart` (REQ-2054, D178): the pipeline skill is the short router of skills/smart/ (size the task with size-task,
+ * then load one track playbook); the full skill installs beside it as full-pipeline.md, read only when the size says
+ * so. Recorded in the lock, repeated by upgrade; --no-smart returns to the full skill.
+ */
+let SMART = false;
+const FULL_PLAYBOOK = 'full-pipeline.md';
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
 /** Files place() met per group this run: { installed: { group: n }, skipped: { group: n } } (the dry-run tally). */
@@ -240,7 +247,7 @@ function writeLock({ bootstrap = false, install = null } = {}) {
 }
 function installRecord() {
   const models = Object.fromEntries(Object.entries(MODEL_OVERRIDES).filter(([, m]) => Object.keys(m).length));
-  const record = { tools: [...POINTER_TOOLS].sort(), models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL, lean: LEAN };
+  const record = { tools: [...POINTER_TOOLS].sort(), models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL, lean: LEAN, smart: SMART };
   // Absent = every group, so a lock from before --tools reads as the full install it was.
   if (TOOL_GROUPS) record.toolGroups = TOOL_GROUPS.slice();
   return record;
@@ -611,6 +618,19 @@ function installAgent(tool, src, file) {
 }
 
 /** A kit skill through its tool's adapter. Returns the folder it landed in (null when skipped). */
+/** The kit source of a skill: the smart router stands in for the pipeline skill with --smart (REQ-2054). */
+function skillSource(name) {
+  if (SMART && name === 'build-module-pipeline') return path.join(KIT, 'skills', 'smart', 'build-module-pipeline.md');
+  return path.join(KIT, 'skills', `${name}.md`);
+}
+
+/** The full pipeline skill as the smart router's companion file: the body under a title, no frontmatter (it is not a second skill). */
+function fullPlaybook() {
+  const text = fs.readFileSync(path.join(KIT, 'skills', 'build-module-pipeline.md'), 'utf8');
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  return `<!-- The full build-module-pipeline playbook. The smart router (SKILL.md beside this file) loads it when size-task says FIX, ADDITIVE, FULL, PLATFORM or RULINGS, or when a small run escalates. -->\n${body}`;
+}
+
 function installSkill(tool, name, content) {
   const a = ADAPTERS[tool];
   const out = a.renderSkill(name, content);
@@ -786,12 +806,13 @@ function installTool(tool) {
     }
     let pipelineDir = null;
     for (const s of SKILLS) {
-      const dir = installSkill(tool, s, fs.readFileSync(path.join(KIT, 'skills', `${s}.md`), 'utf8'));
+      const dir = installSkill(tool, s, fs.readFileSync(skillSource(s), 'utf8'));
       if (s === 'build-module-pipeline') pipelineDir = dir;
     }
     // The pipeline skill's references sit beside it — wherever it landed (renamed for "both"); a skipped skill
     // takes them with it, so nothing lands inside a project's own skill folder.
     if (pipelineDir) {
+      if (SMART) place(path.join(pipelineDir, FULL_PLAYBOOK), () => kitPaths(fullPlaybook()), 'kit');
       copyIfAbsent(path.join(KIT, 'skills', 'state-template.md'), path.join(pipelineDir, 'references', 'state-template.md'));
       for (const r of references) copyIfAbsent(path.join(KIT, 'skills', 'references', r), path.join(pipelineDir, 'references', r));
     }
@@ -828,8 +849,9 @@ function installTool(tool) {
       for (const f of experimentalAgentFiles()) copyIfAbsent(path.join(KIT, 'agents', 'experimental', f), path.join('.builder', 'personas', 'experimental', f));
     }
     for (const f of fs.readdirSync(path.join(KIT, 'skills')).filter((x) => x.endsWith('.md'))) {
-      installPlain('skill', path.basename(f, '.md'), path.join(KIT, 'skills', f), path.join('.builder', 'playbooks', f));
+      installPlain('skill', path.basename(f, '.md'), skillSource(path.basename(f, '.md')), path.join('.builder', 'playbooks', f));
     }
+    if (SMART) place(path.join('.builder', 'playbooks', FULL_PLAYBOOK), () => kitPaths(fullPlaybook()), 'kit');
     for (const r of references) copyIfAbsent(path.join(KIT, 'skills', 'references', r), path.join('.builder', 'playbooks', 'references', r));
   }
   if (!NO_EXTRAS) {
@@ -843,6 +865,7 @@ function installTool(tool) {
   }
   console.log(NO_EXTRAS ? 'extras: not installed (--extras adds them)' : 'extras: installed (skills-extra/ and their personas)');
   if (LEAN) console.log('lean: pipeline group + short pointer block');
+  if (SMART) console.log(`smart: size first — the router skill, size-task, one track playbook per run; the full pipeline is ${FULL_PLAYBOOK} beside it`);
   wirePointer(t.pointer, pointerBlock(tool), Boolean(t.mdc));
 }
 
@@ -1723,6 +1746,8 @@ function main() {
                                         the core files come with any group; upgrade repeats what builder.lock.json recorded)
       [--lean|--no-lean]                the pipeline group with a short pointer block (at most 12 lines) in place of the full one;
                                         recorded in builder.lock.json, upgrade repeats it; --tools beside it names the groups
+      [--smart|--no-smart]              size first: a short router skill that runs size-task on the brief and loads one track playbook;
+                                        the full pipeline installs beside it as full-pipeline.md; recorded in builder.lock.json, upgrade repeats it
     uninstall --tool <list> | --all     remove the kit files builder.lock.json recorded (local edits and project-owned files kept) [--dry-run]
     git-hooks [--dry-run]               arm the commit-msg hook in this clone: commits carry human authors only (no AI co-author trailers)
     git-hooks --secret-scan [--dry-run] arm the pre-commit secret scan in this clone: a staged secret shape rejects the commit
@@ -1763,6 +1788,10 @@ function main() {
   if (argv.includes('--lean')) LEAN = true;
   else if (argv.includes('--no-lean')) LEAN = false;
   else if (cmd === 'upgrade' && recorded) LEAN = recorded.lean === true;
+  // --smart (REQ-2054): the same shape as --lean.
+  if (argv.includes('--smart')) SMART = true;
+  else if (argv.includes('--no-smart')) SMART = false;
+  else if (cmd === 'upgrade' && recorded) SMART = recorded.smart === true;
   const g = argv.indexOf('--tools');
   if (g !== -1) {
     if (!argv[g + 1] || argv[g + 1].startsWith('--')) die(`--tools needs a value: ${toolGroups.GROUPS.join(', ')} (comma-separated), or all`);

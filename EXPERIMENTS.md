@@ -1181,3 +1181,48 @@ near its limit, the key on, the status line armed through `accounts install`, a 
 **Decision (2026-12-21).** not yet measured — no run on record; the code ships with the key `experimental-off`. The
 keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
 REQ-1504 to REQ-1509 state them.
+
+## 31. Smart mode — size first, then load one playbook (`--smart`, `size-task`; free check and install flag, unmeasured)
+
+**What ships (2026-12-23, `specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055, D175 to D179).** `size-task`, a free
+check: the track a brief supports before its diff exists, from the brief's `Track:` or `Size hint:` line, its phrases
+(a new bounded context, a new dependency, a permission key, a protected path, a migration or table, a public
+operation) and the files it names, printed as `SIZE: <track> — <reason>` and `load: <playbook>`; nothing named is
+SMALL, because the size is a floor and `track-check` measures the diff after the builder returns (REQ-2051).
+`unpack --smart`: the pipeline skill is a short router (under 80 lines) that loads the profile, runs `size-task`,
+writes the track and reads **one** playbook for it: `references/track-small.md` (SOLO, SMALL),
+`references/track-medium.md` (MEDIUM) or `full-pipeline.md`, the whole pipeline, installed beside the router and read
+only when the size says so or a small run escalates (REQ-2052 to REQ-2054). The two track playbooks install in every
+install, and the full skill points at them. `prefix-check` reports `smart: true` and counts the companion file as
+loaded on demand (REQ-2055). Nothing of the tracks, their limits or the escalation rule changes. `--smart` is a named
+install choice, recorded in the lock; the default install is unchanged (D178).
+
+**Why it is here.** §29 measured the skill at 37,976 of the 39,790 prefix bytes and found that the lean block could
+cut 2.4 percent of the prefix and no more. On the third bed 44 of 50 kit cells ran SMALL or MEDIUM and used a tenth
+of the text they loaded. George's ask of 23 December: measure the task first, then load accordingly.
+
+**Measured before the run (2026-12-23, this container, `prefix-check` on a copy of the kit at the spec's commit).**
+
+| Install | Prefix (bytes) | Loaded on demand per run |
+|---|---|---|
+| `--lean` | 39,212 (pointer block 871, skill 38,341) | the reference a step points at |
+| `--lean --smart` | 5,847 (pointer block 871, router 4,976) | SMALL 3,726 · MEDIUM 4,025 · a full track 37,900 (`full-pipeline.md`) |
+
+A SMALL run on the smart install reads 9,573 bytes before its first dispatch against 39,212: a cut of 76 percent. A
+full-track run reads 43,747: 12 percent more than before, the router's price.
+
+**The measurement.** Batch `fifth-01` on the third bed (T35 to T44, seeds 1 to 5), three arms: B (plain CLAUDE.md,
+reused from third-01), E-lean (`unpack --lean`, as fourth-01) and E-smart (`unpack --lean --smart`).
+
+| Reading | Keep rule |
+|---|---|
+| `SIZE:` against the report's final `Track:` | agreement at or above 80 percent of cells; 0 cells with a final track below `SIZE:` |
+| Kit instruction files read per SMALL or MEDIUM cell (transcript file reads) | at most 1 beyond the router and its playbook; `full-pipeline.md` read in no SMALL or MEDIUM cell that did not escalate |
+| Solved cells, E-smart | at least 49 of 50 |
+| Cost per run, E-smart | at most 0.9 times E-lean and at most 1.1 times arm B |
+| Reports that open with `Track:` | every one |
+
+**Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E-lean
+arm when it lands; the code ships as a flag and a free check. The keep rules decide whether `--smart` becomes the
+default (a new decision row) or stays a named choice; a drop removes the router and the flag and leaves the track
+playbooks, which the full skill points at.
