@@ -62,6 +62,13 @@ versions independently of any project it is pasted into.
   it after every builder return on every track; the builder's finish contract carries the smallest-diff rule and a
   `files changed: n (unplanned: m)` line. Tests: `tests/pipeline-cost-4.test.mjs`.
 
+### Fixed
+
+- **The worker stubs write their echo record atomically (tests only).** `tests/fixtures/orch/stub-codex.cjs` and
+  `stub-worker.cjs` write the record beside and rename it, and the Codex adapter test reads it only when it exists.
+  Why: on the Windows runner the pass-timeout test (REQ-603, a 400 ms timeout) stopped the stub mid-write and the
+  test read an empty file (`Unexpected end of JSON input`). No shipped file changes.
+
 ### Changed
 
 - **fourth-01 read (EXPERIMENTS §28 and §29; D180 to D183).** The third bed's fourth batch (250 cells, 22 to 23 Dec,

@@ -16,7 +16,11 @@ process.stdin.on('data', (c) => chunks.push(c));
 process.stdin.on('end', async () => {
   const argv = process.argv.slice(2);
   if (process.env.BUILDER_STUB_ECHO) {
-    fs.writeFileSync(process.env.BUILDER_STUB_ECHO, JSON.stringify({ argv, envNames: Object.keys(process.env).sort(), codexHome: process.env.CODEX_HOME || null, stdin: Buffer.concat(chunks).toString('utf8') }, null, 2));
+    // Written beside and renamed: the runner may stop this process mid-write (the hang fixture under a short pass
+    // timeout), and a reader must see the whole record or none.
+    const echo = process.env.BUILDER_STUB_ECHO;
+    fs.writeFileSync(`${echo}.tmp`, JSON.stringify({ argv, envNames: Object.keys(process.env).sort(), codexHome: process.env.CODEX_HOME || null, stdin: Buffer.concat(chunks).toString('utf8') }, null, 2));
+    fs.renameSync(`${echo}.tmp`, echo);
   }
   const lines = process.env.BUILDER_STUB_FIXTURE ? fs.readFileSync(process.env.BUILDER_STUB_FIXTURE, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)) : [];
   let code = 0;

@@ -23,7 +23,10 @@ process.stdin.on('end', async () => {
   const cfg = process.env.CLAUDE_CONFIG_DIR;
   const acct = !cfg ? 'primary' : path.basename(cfg) === '.claude-secondary' ? 'secondary' : 'credit';
   if (process.env.BUILDER_STUB_ECHO) {
-    fs.writeFileSync(process.env.BUILDER_STUB_ECHO, JSON.stringify({ argv: process.argv.slice(2), envNames: Object.keys(process.env).sort(), configDir: cfg || null, stdinFirstLine: stdin.split(/\r?\n/)[0] }, null, 2));
+    // Written beside and renamed, so a reader never sees a record cut by a stop mid-write.
+    const echo = process.env.BUILDER_STUB_ECHO;
+    fs.writeFileSync(`${echo}.tmp`, JSON.stringify({ argv: process.argv.slice(2), envNames: Object.keys(process.env).sort(), configDir: cfg || null, stdinFirstLine: stdin.split(/\r?\n/)[0] }, null, 2));
+    fs.renameSync(`${echo}.tmp`, echo);
   }
   if (process.env.BUILDER_STUB_LOG) fs.appendFileSync(process.env.BUILDER_STUB_LOG, JSON.stringify({ acct, hasKey: 'ANTHROPIC_API_KEY' in process.env, hasToken: 'ANTHROPIC_AUTH_TOKEN' in process.env }) + '\n');
   const fixture = (acct !== 'credit' && process.env[`BUILDER_STUB_FIXTURE_${acct}`]) || process.env.BUILDER_STUB_FIXTURE;
