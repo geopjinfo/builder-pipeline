@@ -1099,7 +1099,7 @@ default without declaring a model; the install prints the defaults it took.
 
 **Decision (2026-12-23).** keep — REQ-2035, REQ-2036 and REQ-2038 on fourth-01 arm E: 49 of 50 at 1.05 USD per run
 (third-01: 1.15), weak assertions 1.74 (2.82), patch ratio 2.72 (4.1), `seat-models` in step in 200 of 200 installs;
-the builder ran in 17 cells at 0.18 USD per run (31 and 0.42). Two rules were not met and stay open as kit D175: the
+the builder ran in 17 cells at 0.18 USD per run (31 and 0.42). Two rules were not met and stay open as kit D180: the
 REQ-2037 cheap-task ratio (T35 1.86, T39 1.98, T41 1.31 times B; rule 1.3), because the skill is 95 percent of the
 per-run prefix and the extras were never on the build path; and REQ-2033/2034 in E-fg, where one timer call reached
 the transcript with the hook armed and the arm cost 1.09 times E, so `foregroundGuard` stays `experimental-off`.
@@ -1170,7 +1170,7 @@ Transcript readings owed to the per-seat scan: hand-back gate blocks per builder
 as measured. `sessionBuilds`, `explorers` and `handbackGate` stay `experimental-off`, unread rather than refuted:
 E-plan 1.14 USD per run (rule 1.0), weak 1.70 (rule 2.2, met), 45 of 50, with 3 SMALL or MEDIUM runs, 0 explorer
 dispatches and 16 builder hand-backs of surface; their measurement moves to a bed with SMALL, MEDIUM and FULL tasks
-(kit D177). `prefix-check` stays, and the skill's share of the prefix (95 percent) is the next spec's lever (kit D176).
+(kit D182). `prefix-check` stays, and the skill's share of the prefix (95 percent) is taken by `--smart` (`specs/pipeline-smart.spec.md`, §31, PR 52; kit D181).
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177 to D180.
 
 

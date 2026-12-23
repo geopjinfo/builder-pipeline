@@ -122,8 +122,8 @@ seats, `foregroundGuard` off) on the third bed (T35 to T44, seeds 1 to 5), again
 install 521,917 bytes, `seat-models` in step in 200 of 200 installs: REQ-2035, REQ-2036 and REQ-2038 met. REQ-2037:
 1.86, 1.98 and 1.31 times B on T35, T39 and T41, not met (the prefix, not the extras, is the overhead). REQ-2033 and
 REQ-2034: arm E-fg 46 of 50 at 1.14 USD (1.09 times E), one timer call reached the transcript with the hook armed
-(E-fg-T40-s1), 3 hook denials; the last-message reading is owed to the transcript scan. The decision rows are D175 to
-D178 in `specs/pipeline-cost-5.spec.md`; EXPERIMENTS §28; Library `benchmark/fourth-01/fourth-01-report.md`.
+(E-fg-T40-s1), 3 hook denials; the last-message reading is owed to the transcript scan. The decision rows are D180 to
+D183 in `specs/pipeline-cost-5.spec.md`; EXPERIMENTS §28; Library `benchmark/fourth-01/fourth-01-report.md`.
 
 ## API contract
 
