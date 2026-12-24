@@ -9,7 +9,9 @@
  * it loads one track playbook and nothing else. This library reads the brief and answers.
  *
  * THE READING, in order. (1) A `Track:` or `Size hint:` line that names a track word wins (the brief raises the
- * track, D147). (2) A phrase for a new bounded context is FULL. (3) A new dependency, a new permission key or a named
+ * track, D147), unless the run is unattended (`Human: none`) and the brief carries its own evidence (a finding list, a
+ * named file or module, a signal or an addition): then the hint is set aside and the evidence is read (REQ-2062,
+ * D197: in fifth-01 the orchestrator wrote `Size hint: full` into 14 of 50 briefs itself, and the sizer obeyed). (2) A phrase for a new bounded context is FULL. (3) A new dependency, a new permission key or a named
  * protected path is ADDITIVE: no small track admits them. (4) A verified finding list is FIX (REQ-2056, D184): two or
  * more enumerated findings, incidents, defects or parts, each with its expected behaviour or a reproduction; the list
  * is the plan, so no planner runs. (5) The modules the brief touches, from two sources: the files it names, classified
@@ -20,7 +22,7 @@
  * (REQ-2003), and nothing de-escalates.
  *
  * The answer carries `load`: the playbook the router reads for that size (`references/track-small.md`,
- * `references/track-medium.md`, `references/track-fix.md`, or the full playbook). Exit codes follow track-check: SOLO
+ * `references/track-medium.md`, `references/track-fix.md`, `references/track-additive.md` (REQ-2063), or the full playbook). Exit codes follow track-check: SOLO
  * and SMALL 0, MEDIUM 3, FIX 4, everything that loads the full playbook 1, a bad argument 2.
  *
  * A free check: it reads no PIPELINE_PROFILE.md feature and has no off state. The orchestrator, which reads §16
@@ -34,7 +36,7 @@ const trackCheck = require('./track-check.cjs');
 const TRACKS = ['SOLO', 'SMALL', 'MEDIUM', 'FIX', 'ADDITIVE', 'FULL', 'PLATFORM', 'RULINGS'];
 /** The playbook each answer loads. The full playbook sits beside the router skill on a smart install. */
 const FULL_PLAYBOOK = 'full-pipeline.md';
-const LOAD = { SOLO: 'references/track-small.md', SMALL: 'references/track-small.md', MEDIUM: 'references/track-medium.md', FIX: 'references/track-fix.md' };
+const LOAD = { SOLO: 'references/track-small.md', SMALL: 'references/track-small.md', MEDIUM: 'references/track-medium.md', FIX: 'references/track-fix.md', ADDITIVE: 'references/track-additive.md' };
 /** Exit codes: SOLO and SMALL 0, MEDIUM 3, FIX 4 (its own playbook, REQ-2056), everything that loads the full playbook 1. */
 const EXIT = { SOLO: 0, SMALL: 0, MEDIUM: 3, FIX: 4 };
 
@@ -209,11 +211,15 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const where = modules.length ? ` in ${modules.join(', ')}` : '';
   const counted = files.length ? `${plural(files.length, 'source file')} named${where}` : `no source file named${modules.length ? `; touches ${modules.join(', ')}` : ''}`;
-  const finish = (track, reason) => ({ ok: true, track, reason, trackLine: `Track: ${track} — ${reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, human, files, modules, additions, signals, findings: findings.items, named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
+  const words = body.split(/\s+/).filter(Boolean).length;
+  // An unattended run has no human to assert a size, so a hint there is the orchestrator's own guess: evidence wins.
+  const evidence = findings.list || files.length > 0 || modules.length > 0 || signals.length > 0 || additions.length > 0;
+  const word = trackWord(hint && hint.value);
+  const setAside = Boolean(word) && human === 'none' && evidence;
+  const finish = (track, reason) => ({ ok: true, track, reason: setAside ? `${reason}; the ${hint.line === 'track' ? 'Track:' : 'Size hint:'} line says ${word}, set aside: Human: none and the brief carries its own evidence` : reason, trackLine: `Track: ${track} — ${setAside ? `${reason}; hint ${word} set aside` : reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, hintSetAside: setAside, human, words, files, modules, additions, signals, findings: findings.items, named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
 
   // (1) the brief names the track
-  const word = trackWord(hint && hint.value);
-  if (word) {
+  if (word && !setAside) {
     const by = `the brief's ${hint.line === 'track' ? 'Track:' : 'Size hint:'} line`;
     if (word === 'MEDIUM' && !medium) return finish('ADDITIVE', `${by} says MEDIUM and features.mediumTrack is off: the MEDIUM row is not offered`);
     if (word === 'SOLO' && !solo && files.length) return finish('SMALL', `${by} says SOLO and features.soloTrack is off: a production-source change never goes SOLO (rule 1)`);

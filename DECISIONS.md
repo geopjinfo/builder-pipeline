@@ -111,3 +111,6 @@
 | D194 | 2026-12-24 | pipeline-smart-2 | The hand-back check in the skill refuses a `WEAK:` hand-back on every install, hook or no hook. |
 | D195 | 2026-12-24 | pipeline-cost-5 | delegation-01 read: `explorers` is dropped (80 runs, 0 dispatches); persona, key and FEATURES row go in a code PR. |
 | D196 | 2026-12-24 | pipeline-cost-5 | `sessionBuilds` and `handbackGate` stay experimental-off (E-plan over E 1.00, weak 1.90 vs 1.20, no gate block); the hand-back check reads the test command from the profile. |
+| D197 | 2026-12-24 | pipeline-smart-3 | The router pastes the task whole with `Size hint: none` unless the task carries one; `size-task` sets a hint aside on `Human: none` when the brief carries its own evidence (14 of 50 fifth-01 cells read FULL from the orchestrator's own hint). |
+| D198 | 2026-12-24 | pipeline-smart-3 | The smart install gets `references/track-additive.md` (planner only for an open decision, one auditor by domain); the default install's ADDITIVE row is unchanged; the session-builds half of D193 is not done (delegation-01: no saving). |
+| D199 | 2026-12-24 | pipeline-smart-3 | `bite-check` reads TAP cases and names each one that passes at the base; without a selective command it derives one from the project's `node --test` script. |

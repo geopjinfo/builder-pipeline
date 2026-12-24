@@ -35,10 +35,11 @@ const TESTS_LABEL = /^\s*tests?:\s*\S/im;
 /** The bite-check line: `BITE: n test file(s) fail at <base>`, a `WEAK:` line, or `bite-check: no test files changed since <base>`. */
 const BITE_LINE = /\b(BITE|WEAK):|\bbite-check: no test files changed\b/;
 /**
- * A WEAK reading as bite-check prints it: `WEAK: <file> passes at <base>` at the start of a line, or `; WEAK: <n>` with
+ * A WEAK reading as bite-check prints it: `WEAK: <file> passes at <base>` or `WEAK: <file> › <case> passes at <base>`
+ * (REQ-2064) at the start of a line, or `; WEAK: <n>` with
  * n above zero at the end of the `BITE:` line. Prose such as "WEAK: 0" or "the WEAK: lines are fixed" does not match.
  */
-const WEAK_LINE = /(?:^|\bbite-check:)\s*WEAK:\s*\S+\s+passes at\b|;\s*WEAK:\s*[1-9]\d*\s*$/im;
+const WEAK_LINE = /(?:^|\bbite-check:)\s*WEAK:\s*\S+(?:\s+›\s+.+?)?\s+passes at\b|;\s*WEAK:\s*[1-9]\d*\s*$/im;
 const FILES_LINE = /\bfiles changed:\s*\d+/i;
 
 /** The checks, in the order the reason names them: [name, test]. */

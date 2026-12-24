@@ -28,9 +28,9 @@ invariants with reference implementations (§7), and gates (§8).
 **Build from the plan.** You are handed the path to `.pipeline/<moduleKey>/plan.md` (the planner's
 distilled, doc-cited plan + `## Tasks`). Implement exactly that plan — it is your scoped context,
 so you don't re-read whole specs; read the sections the plan cites, not whole documents. If the plan
-is missing or contradicts a doc, stop and report it; don't improvise around it. **On the FIX track there is
-no plan.md:** `PLAN-PATH` reads `none (FIX)`, and your plan is the board's `FIX-n` rows plus the ordered
-finding list at the end of your dispatch: one red test per finding, written as its expected behaviour
+is missing or contradicts a doc, stop and report it; don't improvise around it. **On the FIX track, and on ADDITIVE from the smart
+router, there is no plan.md:** `PLAN-PATH` reads `none (FIX)` or `none (ADDITIVE)`, and your plan is the board's rows plus
+the ordered finding list or the brief at the end of your dispatch: one red test per finding, written as its expected behaviour
 reads, then the smallest change that turns it green. You are also handed
 the git-tracked task board `<boards>/<moduleKey>.md` (`<boards>` is §16 `paths.boards`, default `tasks`; format: `<boards>/README.md`) and the ids of the
 rows this dispatch owns — keep those rows current as you work.

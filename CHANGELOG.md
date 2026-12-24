@@ -7,6 +7,17 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **Smart mode, third round: the brief verbatim, the ADDITIVE playbook and bite-check per test case
+  (`specs/pipeline-smart-3.spec.md` REQ-2062 to REQ-2064; D197 to D199; EXPERIMENTS §31).** The router writes a
+  text task into brief.md whole, with `Size hint: none` unless the task carries one; `size-task` sets a hint line
+  aside on `Human: none` when the brief carries its own evidence (`hintSetAside` in the JSON, `hint <WORD> set aside`
+  in the line). New steps-only playbook `skills/references/track-additive.md` for the smart install: the planner only
+  when a decision about what to build is open, the builder with `PLAN-PATH none (ADDITIVE)`, one auditor by the domain
+  the change touches; `size-task` loads it for ADDITIVE and the router's SMALL and MEDIUM escalations go there; the
+  default install's full skill keeps the full playbook on ADDITIVE. `bite-check` adds the TAP reporter to a node test
+  command, lists every case that passes at the base inside a failing file as `WEAK: <file> › <case> passes at <base>`
+  (JSON `weakCases`, `cases`), and without `--command` or `commands.affected` derives the command from the project's
+  `node --test` script (`commands.tier` or the package.json `test` script). The hand-back gate reads the case shape.
 - **Smart mode, second round: the FIX reading, the FIX playbook, the test-edit check and the report gate
   (`specs/pipeline-smart-2.spec.md` REQ-2056 to REQ-2061; D184 to D191; EXPERIMENTS §31).** `size-task` reads two
   or more enumerated findings, each with its expected behaviour or a reproduction, as FIX (exit 4,
