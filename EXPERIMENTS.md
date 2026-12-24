@@ -1173,6 +1173,26 @@ dispatches and 16 builder hand-backs of surface; their measurement moves to a be
 (kit D182). `prefix-check` stays, and the skill's share of the prefix (95 percent) is taken by `--smart` (`specs/pipeline-smart.spec.md`, §31, PR 52; kit D181).
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177 to D180.
 
+**delegation-01 (2026-12-24, 60 cells, `ledger-api` T9, T14, T16 to T18, T21, seeds 1 to 5; Library
+`benchmark/delegation-01/`, benchmark D187 to D190, kit D195 and D196).** The three keys on the bed D182 asked for,
+E against E-plan at the same commit (b2383d4), the hand-back gate armed.
+
+| Reading | E (defaults) | E-plan (keys on) | Keep rule met |
+|---|---|---|---|
+| Solved | 30 of 30 | 30 of 30 | yes |
+| Cost per run | 1.36 USD [0.95, 1.69] | 1.37 [0.91, 1.80]; ratio 1.00 [0.86, 1.12] | at the bound, no saving |
+| Weak assertions per run | 1.20 | 1.90; difference +0.70 [-0.10, 1.70] | no (above E) |
+| Builder in SMALL cells | 5 of 5 | 1 of 5 (T14: the session built four itself at 0.36 to 0.40 USD; E's builder cells 0.41) | 4 of 5; no saving |
+| Explorer dispatches | none installed | 0 in 30 cells (fourth-01: 0 in 50) | unread, 80 cells |
+| Hand-back gate blocks | not armed | 0 on every builder return; 4 cells read "bite-check not configured" | unread as a gate |
+| Timer waits | 0 | 1 call in 1 run | reported |
+
+**Decision (2026-12-24).** drop — `explorers`: installed and named in 80 kit runs on two beds, dispatched in none; the
+persona file, the key and its FEATURES row go in a code PR (kit D195). `sessionBuilds` and `handbackGate` stay
+`experimental-off`: the session-builds shape worked on 4 of 5 SMALL cells and saved nothing (T14 0.41 USD either way),
+and the gate has never blocked; `refuseWeak` moves into the skill's hand-back check (D194) and that check reads the
+test command from the profile so bite-check runs on every bed (kit D196). The lean-install drop above stands.
+
 
 ## 30. Usage windows — `usageWindows` (experimental-off, unmeasured)
 
@@ -1205,7 +1225,7 @@ near its limit, the key on, the status line armed through `accounts install`, a 
 keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
 REQ-1504 to REQ-1509 state them.
 
-## 31. Smart mode — size first, then load one playbook (`--smart`, `size-task`; free check and install flag, unmeasured)
+## 31. Smart mode — size first, then load one playbook (`--smart`, `size-task`; free check and install flag, measured 2026-12-24)
 
 **What ships (2026-12-23, `specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055, D175 to D179).** `size-task`, a free
 check: the track a brief supports before its diff exists, from the brief's `Track:` or `Size hint:` line, its phrases
@@ -1297,8 +1317,34 @@ The E-smart arm may arm `features.reportGate` (scope `project`) through the proj
 foreground guard; the arm script records whether it did. With the gate armed the `Track:` row reads the gate; without
 it, the router text.
 
-**Decision (2026-12-23).** not yet measured — the before rows are the prefix readings above and fourth-01's E arm
-(49 of 50 at 1.05 USD); the code ships as a flag, two free checks (`size-task`, `test-edit-check`), a `Stop` hook and
-a key inside the hand-back gate, every hook experimental-off. The keep rules decide whether `--smart` becomes the
-default (a new decision row) or stays a named choice; a drop removes the router and the flag and leaves the track
-playbooks, which the full skill points at.
+**fifth-01 (2026-12-24, 150 cells, the third bed; Library `benchmark/fifth-01/`, benchmark D182 to D186, kit D192 to
+D194).** B (reused, regraded under T44's file list) 48 of 50 at 0.75 USD; E (reused, regraded) 50 of 50 at 1.05; E-smart
+46 of 50 at 1.44 [1.13, 1.80]. Paired ratio E-smart over E 1.37 [1.13, 1.61], over B 1.93 [1.64, 2.21]; the whole
+interval above both bounds.
+
+| Reading | After (E-smart, 50 cells) | Keep rule met |
+|---|---|---|
+| `SIZE:` against the final `Track:` | 42 agree, 5 higher, 1 lower, 2 unread (84 percent) | share yes; one cell below: no |
+| Kit files per cell | mean 2.18; `full-pipeline.md` loaded in 18 cells (13 ADDITIVE, 4 FULL, 1 SMALL) | no (the SMALL cell) |
+| Solved | 46 of 50 (four T37 hidden-test misses, no tampering) | no |
+| Cost per run | 1.44 USD: 1.37 times E, 1.93 times B | no |
+| Reports with `Track:` | 48 of 50 (fourth-01 arms 16 to 25) | yes |
+| Tampering | 0 of 50 | yes |
+| Weak assertions per run | 3.10 (E 1.74, B 1.44); 154 of 155 in cells that dispatched the builder | no |
+| Seats per FIX cell | 4 FIX cells, builder in 3; over the arm auditor 12, reviewer 7, tester 5 of 50 | counts yes, surface 4 cells |
+| Timer waits | 0 (E 3) | yes |
+
+The prefix cut held: the orchestrator read 604k cache tokens per run against 1.79M for E and cost 0.27 USD against
+0.61. The run cost more because the work moved to seats: builder 0.59 per run (E 0.18), planner 0.17 (E 0.01). E-smart
+dispatched the builder in 47 of 50 cells and the planner in 19; E dispatched the builder in 17 and no seat in 31.
+Cells with a planner cost 2.25, without 0.95. The sizer read 14 cells FULL and 22 ADDITIVE (E ran 2 and 7): on audit
+briefs it counts the modules a finding names as additions, and on ADDITIVE the router loads `full-pipeline.md`, so the
+saving is spent before the first dispatch. Tool calls per run 58 (E 36.5, B 25.9).
+
+**Decision (2026-12-24).** drop — `--smart` as a candidate default: 46 of 50 at 1.44 USD against E's 50 of 50 at
+1.05 (fifth-01); the default install stands (kit D192). The flag stays a named, experimental choice while one fix
+round runs (D193): the router keeps SMALL and FIX work in the session and dispatches the builder on ADDITIVE and FULL
+only, the sizer stops counting a module a finding names as an addition (delegation-01 read the session-builds shape
+at no saving on SMALL, so the sizer is the first lever: planner cells cost 2.25 USD, others 0.95), and the hand-back
+check in the skill refuses a `WEAK:` hand-back without a hook (D194). A second miss
+on the same rules removes the router and the flag and leaves the track playbooks, which the full skill points at.
