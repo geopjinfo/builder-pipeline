@@ -109,3 +109,5 @@
 | D192 | 2026-12-24 | pipeline-smart-2 | fifth-01 read: `--smart` is not the default (E-smart 46 of 50 at 1.44 USD; E 50 of 50 at 1.05). The flag stays a named experimental choice for one fix round. |
 | D193 | 2026-12-24 | pipeline-smart-2 | Fix round: the router keeps SMALL and FIX in the session, builder on ADDITIVE and FULL only; the sizer stops counting a named module as an addition. A second miss removes the router and the flag. |
 | D194 | 2026-12-24 | pipeline-smart-2 | The hand-back check in the skill refuses a `WEAK:` hand-back on every install, hook or no hook. |
+| D195 | 2026-12-24 | pipeline-cost-5 | delegation-01 read: `explorers` is dropped (80 runs, 0 dispatches); persona, key and FEATURES row go in a code PR. |
+| D196 | 2026-12-24 | pipeline-cost-5 | `sessionBuilds` and `handbackGate` stay experimental-off (E-plan over E 1.00, weak 1.90 vs 1.20, no gate block); the hand-back check reads the test command from the profile. |

@@ -103,6 +103,9 @@ versions independently of any project it is pasted into.
 - **fifth-01 read (EXPERIMENTS §31; D192 to D194).** `--smart` is not the default: E-smart 46 of 50 at 1.44 USD per
   run against the default install's 50 of 50 at 1.05 on the third bed; the orchestrator's tokens fell to a third but
   the builder ran in 47 of 50 cells. The flag stays a named experimental choice for one fix round. Docs only.
+- **delegation-01 read (EXPERIMENTS §29; D195, D196).** `explorers` is dropped (80 runs on two beds, 0 dispatches;
+  removal follows in a code PR); `sessionBuilds` and `handbackGate` stay experimental-off (E-plan against E on
+  `ledger-api`: cost ratio 1.00, weak assertions 1.90 against 1.20, 30 of 30 both). Docs only.
 
 - **fourth-01 read (EXPERIMENTS §28 and §29; D180 to D183).** The third bed's fourth batch (250 cells, 22 to 23 Dec,
   kit main d12f920) measured PR 50 and PR 51. §28 is `keep`: the defaults arm solved 49 of 50 at 1.05 USD per run

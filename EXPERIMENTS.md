@@ -1173,6 +1173,26 @@ dispatches and 16 builder hand-backs of surface; their measurement moves to a be
 (kit D182). `prefix-check` stays, and the skill's share of the prefix (95 percent) is taken by `--smart` (`specs/pipeline-smart.spec.md`, §31, PR 52; kit D181).
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177 to D180.
 
+**delegation-01 (2026-12-24, 60 cells, `ledger-api` T9, T14, T16 to T18, T21, seeds 1 to 5; Library
+`benchmark/delegation-01/`, benchmark D187 to D190, kit D195 and D196).** The three keys on the bed D182 asked for,
+E against E-plan at the same commit (b2383d4), the hand-back gate armed.
+
+| Reading | E (defaults) | E-plan (keys on) | Keep rule met |
+|---|---|---|---|
+| Solved | 30 of 30 | 30 of 30 | yes |
+| Cost per run | 1.36 USD [0.95, 1.69] | 1.37 [0.91, 1.80]; ratio 1.00 [0.86, 1.12] | at the bound, no saving |
+| Weak assertions per run | 1.20 | 1.90; difference +0.70 [-0.10, 1.70] | no (above E) |
+| Builder in SMALL cells | 5 of 5 | 1 of 5 (T14: the session built four itself at 0.36 to 0.40 USD; E's builder cells 0.41) | 4 of 5; no saving |
+| Explorer dispatches | none installed | 0 in 30 cells (fourth-01: 0 in 50) | unread, 80 cells |
+| Hand-back gate blocks | not armed | 0 on every builder return; 4 cells read "bite-check not configured" | unread as a gate |
+| Timer waits | 0 | 1 call in 1 run | reported |
+
+**Decision (2026-12-24).** drop — `explorers`: installed and named in 80 kit runs on two beds, dispatched in none; the
+persona file, the key and its FEATURES row go in a code PR (kit D195). `sessionBuilds` and `handbackGate` stay
+`experimental-off`: the session-builds shape worked on 4 of 5 SMALL cells and saved nothing (T14 0.41 USD either way),
+and the gate has never blocked; `refuseWeak` moves into the skill's hand-back check (D194) and that check reads the
+test command from the profile so bite-check runs on every bed (kit D196). The lean-install drop above stands.
+
 
 ## 30. Usage windows — `usageWindows` (experimental-off, unmeasured)
 
@@ -1324,6 +1344,7 @@ saving is spent before the first dispatch. Tool calls per run 58 (E 36.5, B 25.9
 **Decision (2026-12-24).** drop — `--smart` as a candidate default: 46 of 50 at 1.44 USD against E's 50 of 50 at
 1.05 (fifth-01); the default install stands (kit D192). The flag stays a named, experimental choice while one fix
 round runs (D193): the router keeps SMALL and FIX work in the session and dispatches the builder on ADDITIVE and FULL
-only (the §29 `sessionBuilds` shape, measured on delegation-01), the sizer stops counting a module a finding names as
-an addition, and the hand-back check in the skill refuses a `WEAK:` hand-back without a hook (D194). A second miss
+only, the sizer stops counting a module a finding names as an addition (delegation-01 read the session-builds shape
+at no saving on SMALL, so the sizer is the first lever: planner cells cost 2.25 USD, others 0.95), and the hand-back
+check in the skill refuses a `WEAK:` hand-back without a hook (D194). A second miss
 on the same rules removes the router and the flag and leaves the track playbooks, which the full skill points at.
