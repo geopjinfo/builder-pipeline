@@ -1388,7 +1388,9 @@ T42 miss is a builder that touched 25 files.
 **Decision (2026-12-24).** drop — `--smart` as a candidate default: fifth-01 46 of 50 at 1.44 USD and sixth-01 47 of
 50 at 0.89 against E's 50 of 50 at 1.05; the default install stands (D192). The flag: the pre-registered rule (D198,
 the D193 second miss) says a miss on solved removes the router and the flag and leaves the track playbooks; every
-cost and shape rule is met and the solved rule is missed by two cells on the bed's one unsaturated task. Removing or
-keeping the flag as an experimental choice is George's call, put to him with this reading (D200); the code change
-follows his answer. A kept flag gets no third run on this bed: the next measurement, if any, is a SMALL bed where the
-prefix saving is the whole bill.
+cost and shape rule is met and the solved rule is missed by two cells on the bed's one unsaturated task. George chose a
+replicate (24 Dec, D201): batch `seventh-01`, the same arm at f7ae5ef on the same cells, and the solved and cost rules
+read once on the pooled 100 E-smart cells (solved at least 98 of 100; cost at most 1.0 times E and 1.4 times B;
+benchmark D202 to D205). A pooled miss removes the router and the flag and leaves the track playbooks, `size-task`
+and the bite-check changes; a pooled pass keeps the flag as a named experimental choice, never the default, and the
+next measurement, if any, is a SMALL bed where the prefix saving is the whole bill. No third run on this bed.

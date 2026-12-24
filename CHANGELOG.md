@@ -9,7 +9,7 @@ versions independently of any project it is pasted into.
 
 - **Smart mode, third round measured (EXPERIMENTS §31, D200).** sixth-01: `--smart` at f7ae5ef solved 47 of 50 at 0.89
   USD per run against E's 50 of 50 at 1.05 (0.85 times E, weak assertions 0.88 against 1.74, planner 0 of 50,
-  `full-pipeline.md` loaded in 0 cells). The default install stands; the flag's removal or keeping waits on George.
+  `full-pipeline.md` loaded in 0 cells). The default install stands; the flag's removal or keeping waits on the pooled reading with the seventh-01 replicate (D201).
 - **Smart mode, third round: the brief verbatim, the ADDITIVE playbook and bite-check per test case
   (`specs/pipeline-smart-3.spec.md` REQ-2062 to REQ-2064; D197 to D199; EXPERIMENTS §31).** The router writes a
   text task into brief.md whole, with `Size hint: none` unless the task carries one; `size-task` sets a hint line
