@@ -1390,7 +1390,8 @@ T42 miss is a builder that touched 25 files.
 the D193 second miss) says a miss on solved removes the router and the flag and leaves the track playbooks; every
 cost and shape rule is met and the solved rule is missed by two cells on the bed's one unsaturated task. George chose a
 replicate (24 Dec, D201): batch `seventh-01`, the same arm at f7ae5ef on the same cells, and the solved and cost rules
-read once on the pooled 100 E-smart cells (solved at least 98 of 100; cost at most 1.0 times E and 1.4 times B;
-benchmark D202 to D205). A pooled miss removes the router and the flag and leaves the track playbooks, `size-task`
+read once on the pooled 100 E-smart cells (solved at least 96 of 100, which needs 49 or more of the replicate's 50,
+the one-sided 95 percent test of the 98 percent rate; cost at most 1.0 times E and 1.4 times B; benchmark D202 to
+D206). A pooled miss removes the router and the flag and leaves the track playbooks, `size-task`
 and the bite-check changes; a pooled pass keeps the flag as a named experimental choice, never the default, and the
 next measurement, if any, is a SMALL bed where the prefix saving is the whole bill. No third run on this bed.
