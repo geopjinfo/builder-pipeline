@@ -100,6 +100,10 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- **fifth-01 read (EXPERIMENTS §31; D192 to D194).** `--smart` is not the default: E-smart 46 of 50 at 1.44 USD per
+  run against the default install's 50 of 50 at 1.05 on the third bed; the orchestrator's tokens fell to a third but
+  the builder ran in 47 of 50 cells. The flag stays a named experimental choice for one fix round. Docs only.
+
 - **fourth-01 read (EXPERIMENTS §28 and §29; D180 to D183).** The third bed's fourth batch (250 cells, 22 to 23 Dec,
   kit main d12f920) measured PR 50 and PR 51. §28 is `keep`: the defaults arm solved 49 of 50 at 1.05 USD per run
   (third-01: 1.15) with 1.74 weak assertions (2.82) and a patch ratio of 2.72 (4.1). §29 is `drop` for the lean install
