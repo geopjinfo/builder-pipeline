@@ -179,8 +179,8 @@ brief raises the track: the planner returns a `Track hint:`; a shared catalogue 
 second module (`--shared <files>`); and with `features.foregroundGuard` on, a hook denies a timer tool while a run is
 open (EXPERIMENTS §26). A project that wants the session to pay for one track's text and not the whole pipeline installs with
 `unpack --smart` (EXPERIMENTS §31): the pipeline skill becomes a short router that runs `size-task` on the brief and reads one
-playbook, `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md` or `full-pipeline.md`; the tracks
-and their limits do not change, and a small run that breaks a limit continues in the full playbook as before. With
+playbook, `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md`, `references/track-additive.md` or
+`full-pipeline.md`; the tracks and their limits do not change, and a small run that breaks a limit continues as ADDITIVE. With
 `features.reportGate` on, a `Stop` hook holds a session whose last message lacks the `Track:` and `Phases:` header. Or use the pieces directly:
 - `scaffold-module` skill — just the golden-path scaffold.
 - `module-builder` persona standalone — it then self-runs `module-readiness-check` +

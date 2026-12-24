@@ -60,8 +60,9 @@ describe('REQ-2051 — size-task reads the brief before the diff exists', () => 
     const r = sizeTask(PACK, ['--text', '**Size hint:** `ADDITIVE` — a new field on report\nsrc/report/a.ts']);
     assert.equal(r.status, 1);
     assert.match(r.stdout, /^SIZE: ADDITIVE — the brief's Size hint: line says ADDITIVE$/m);
-    assert.match(r.stdout, /^load: full-pipeline\.md$/m);
+    assert.match(r.stdout, /^load: references\/track-additive\.md$/m); // REQ-2063: ADDITIVE has its own playbook on the smart install
     assert.equal(lib.size('Track: FULL').track, 'FULL');
+    assert.equal(lib.size('Track: FULL').load, 'full-pipeline.md');
     assert.equal(lib.size('Track: RULINGS').exit, 1);
   });
   test('red: AC-2051c one addition is MEDIUM with --medium (exit 3) and ADDITIVE without it', () => {

@@ -1348,3 +1348,22 @@ only, the sizer stops counting a module a finding names as an addition (delegati
 at no saving on SMALL, so the sizer is the first lever: planner cells cost 2.25 USD, others 0.95), and the hand-back
 check in the skill refuses a `WEAK:` hand-back without a hook (D194). A second miss
 on the same rules removes the router and the flag and leaves the track playbooks, which the full skill points at.
+
+**Third round, before the run (2026-12-24, `specs/pipeline-smart-3.spec.md` REQ-2062 to REQ-2064, D197 to D199;
+George chose "one fix round, then re-measure").** The fifth-01 cells name the causes. In 14 of 50 cells the
+orchestrator wrote a summary brief with `Size hint: full` of its own and the sizer obeyed it; the raw prompts read FIX
+on 9 of 10. 22 cells read ADDITIVE and loaded `full-pipeline.md` (planner, four auditors); cells with a planner cost
+2.25 USD, without 0.95. bite-check printed `WEAK:` in 4 cells while the grader counted 3.10 weak cases per run: the
+check read a file, the grader a case. The fixes: the router pastes the task whole with `Size hint: none` and
+`size-task` sets a hint aside on `Human: none` when the brief carries evidence (REQ-2062); the smart install loads
+`references/track-additive.md` on ADDITIVE, the planner only for an open decision and one auditor by domain (REQ-2063);
+`bite-check` reads TAP cases, names each one that passes at the base, and derives a test command from the project's
+`node --test` script when §16 has none (REQ-2064). The session-builds half of D193 is not done: delegation-01 read no
+saving on SMALL and more weak tests (D198). The default install is unchanged.
+
+Measured before the run on the ten bed prompts as the orchestrator wrote them (`Human: none`, `Size hint: full`,
+`--repo testbed/ledger-xl`): FIX 9, ADDITIVE 1, every hint set aside. The router is 76 lines and 6,143 bytes; the
+ADDITIVE playbook 7.7 KB. Keep rules for the re-measure (batch `sixth-01`, B and E reused, E-smart at this round's
+merge commit): at most 2 of 50 cells with a `Size hint` reason; `full-pipeline.md` read in no cell below FULL; planner
+at most 5 of 50; cost at most 1.0 times E and 1.4 times B; weak at most 1.7 per run; `bite-check: not configured` in
+0 cells; solved at least 49 of 50. A miss on cost or solved removes the router and the flag (the D193 second-miss rule).
