@@ -54,9 +54,9 @@ refusal is never a pass (a `Needs a human` row per reason that stays).
 - A `LITERAL-MISSING:` line names something the brief quotes that the diff does not carry: a `FIX-n` row (REQ-2069).
 - `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` is a `FIX-n` row: restore the file (or move it back) and put the
   new assertion in a new test file. When a finding's expected behaviour contradicts the old assertion, the edit stays
-  and changes the fewest lines. The report names the file and the finding under `Needs a human`. A reviewer, and a
-  grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:` and
-  `EXTENDED:` are recorded, not refused.
+  and changes the fewest lines; the report names the file under `Needs a human`. When the brief says
+  to update such tests, the check reads the edit as `ADAPTED-TEST:` (no case removed), recorded (REQ-2070).
+  `HELPER-EDITED:` and `EXTENDED:` are recorded, not refused.
 - An unplanned file in `files changed:` without a reason is a `FIX-n` row (REQ-2036); a refactor beside a fix is a
   `SPLIT` finding, not a change.
 - A `TRACK: ESCALATE:` line on FIX for files or modules is a reading, not a refusal: those limits do not apply here.

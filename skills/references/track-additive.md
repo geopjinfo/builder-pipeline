@@ -61,7 +61,7 @@ read as a pass (a `Needs a human` row per reason that stays). A new dependency, 
   without the change), re-dispatch now; two retries, then stop and record it. `ADAPTED:` is recorded, not refused.
 - A `LITERAL-MISSING:` line names something the brief quotes that the diff does not carry: a `FIX-n` row (REQ-2069).
 - `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` is a `FIX-n` row: restore the file and put the new assertion in a
-  new test file. `HELPER-EDITED:` and `EXTENDED:` are recorded, not refused.
+  new test file. `ADAPTED-TEST:` (the brief allows the update), `HELPER-EDITED:` and `EXTENDED:` are recorded.
 - An unplanned file in `files changed:` without a reason is a `FIX-n` row (REQ-2036).
 
 **The walk (REQ-2068): yours, after `HANDBACK: clean`, no seat.** `walk.md` lists one item per expected-behaviour

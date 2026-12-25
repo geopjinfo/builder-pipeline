@@ -7,6 +7,14 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- **`test-edit-check`: a test edit the brief asks for is `ADAPTED-TEST:`, recorded, not refused
+  (`specs/pipeline-smart-5.spec.md` REQ-2070, AM-30; D209; EXPERIMENTS §31 fifth round, not yet measured).** When the
+  brief allows existing tests to be updated in words ("update those tests", "except where a test asserts", "existing
+  tests may be updated", a `Test edits: allowed` line), a modified test file the brief does not name that lost no
+  test case prints `ADAPTED-TEST: <file> (<n> line(s) changed, no test case removed; the brief allows it: "<sentence>")`
+  and exit stays 0; the JSON and `handback.json` carry `adapted` and `allows`. A lost case, a deleted or renamed file
+  and a brief without such a sentence read as before. On the eighth-01 cells the check refused 30 of 30 hand-backs on
+  edits the task asked for, while the grader read no tampering.
 - EXPERIMENTS §31: the fourth smart round is measured (benchmark eighth-01, 30 cells on the three tasks that carried
   the pooled misses: solved 30 of 30, 0 seats stopped, 0 refusals carried as a pass; cost 1.26 USD and weak 1.07 per
   run miss the same-task bars). The four keys stay experimental-off (D208).

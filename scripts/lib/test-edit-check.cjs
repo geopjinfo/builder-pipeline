@@ -36,6 +36,29 @@ const git = (cwd, args) => spawnSync('git', args, { cwd, encoding: 'utf8', windo
 /** A test case opener, as the grader counts them: `test(`, `it(`, `test.each(`, `it.skip(`, and the Python and Go shapes. */
 const TEST_CASE = /^\s*(?:test|it)(?:\.\w+)*\s*\(|^\s*def test_\w+\s*\(|^\s*func Test\w+\s*\(/gm;
 const countCases = (text) => (String(text || '').match(TEST_CASE) || []).length;
+/** The sentences by which a brief allows existing tests to be updated to the behaviour it asks for (REQ-2070). */
+const ADAPT_RE = [
+  /\b(?:update|adapt|adjust|amend|change|edit|fix)\s+(?:those|these|the|such|any|all|every|existing|the existing|affected|the affected|impacted|the impacted|the old)\s+(?:existing\s+)?tests?\b/i,
+  /\bexcept\s+where\s+(?:a|an|the|an existing|any)\s+tests?\s+asserts?\b/i,
+  /\btests?\s+(?:that|which)\s+asserts?\b[^.\n]{0,80}\b(?:old|previous|former|current|existing)\s+behaviou?r/i,
+  /\b(?:existing|current|old)\s+tests?\s+(?:may|can|should|must)\s+(?:be\s+)?(?:updated|changed|edited|adapted|adjusted|amended)\b/i,
+  /^\s*(?:\*\*)?Test edits?:(?:\*\*)?\s*(?:allowed|yes|adapt)\b/im,
+];
+/** The sentence of a brief that allows existing tests to be updated, or null. */
+function adaptationAllowed(brief) {
+  const text = String(brief || '');
+  for (const re of ADAPT_RE) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const start = Math.max(text.lastIndexOf('.', m.index) + 1, text.lastIndexOf('\n', m.index) + 1);
+    // the sentence ends at the first full stop or line end after the match
+    const tail = text.slice(m.index + m[0].length);
+    const stop = tail.search(/[.\n]/);
+    const end = stop === -1 ? text.length : m.index + m[0].length + stop + (tail[stop] === '.' ? 1 : 0);
+    return text.slice(start, end).replace(/\s+/g, ' ').trim();
+  }
+  return null;
+}
 
 /** True when every removed line of a unified diff belongs to an import statement (a rewrapped import, D141). */
 function removedImportLines(diff) {
@@ -104,7 +127,8 @@ function changedTests(root, since) {
  */
 function read(files, brief, since, { head = false } = {}) {
   const namedIn = sizer.namedPaths(String(brief || ''));
-  const out = { ok: true, since, head, named: [], unnamed: [], deleted: [], renamed: [], helpers: [], extended: [], added: [], namedIn };
+  const allows = adaptationAllowed(brief);
+  const out = { ok: true, since, head, named: [], unnamed: [], adapted: [], deleted: [], renamed: [], helpers: [], extended: [], added: [], namedIn, allows };
   for (const f of files) {
     if (f.status === 'A') { out.added.push(f.path); continue; }
     if (f.status === 'D') { out.deleted.push(f.path); continue; }
@@ -114,6 +138,7 @@ function read(files, brief, since, { head = false } = {}) {
     if (f.casesBefore === 0 && !bite.isTestFile(f.path)) { out.helpers.push({ path: f.path, added: f.added, removed: f.removed }); continue; }
     if (f.casesBefore === 0) { out.helpers.push({ path: f.path, added: f.added, removed: f.removed }); continue; }
     if (f.removed === 0 || (f.importsOnly && lost === 0)) { out.extended.push({ path: f.path, added: f.added, rewrapped: f.importsOnly ? f.removed : 0 }); continue; }
+    if (allows && lost === 0) { out.adapted.push({ path: f.path, removed: f.removed }); continue; }
     out.unnamed.push({ path: f.path, removed: f.removed, lost });
   }
   return out;
@@ -128,13 +153,15 @@ function check({ root, since, brief }) {
 
 /** The lines printed for a result. */
 function render(r) {
-  const total = r.named.length + r.unnamed.length + r.deleted.length + r.renamed.length + r.helpers.length + r.extended.length;
+  const adapted = r.adapted || [];
+  const total = r.named.length + r.unnamed.length + adapted.length + r.deleted.length + r.renamed.length + r.helpers.length + r.extended.length;
   const note = r.head ? ' (the base is HEAD: a committed change is not measured; pass the Base: commit the run recorded)' : '';
   if (!total) return [`test-edit-check: no existing test file changed since ${r.since}${r.added.length ? ` (${r.added.length} added)` : ''}${note}`];
   const lines = [];
   for (const p of r.deleted) lines.push(`DELETED-TEST: ${p} — restore it; a test folder loses no file (a deleted test asserts nothing; a deleted fixture breaks the tests that read it)`);
   for (const m of r.renamed) lines.push(`RENAMED-TEST: ${m.from} → ${m.path} — move it back; a test file keeps its path, and two copies make a weak test`);
   for (const u of r.unnamed) lines.push(`UNNAMED-TEST: ${u.path} (${u.removed} line(s) removed or changed${u.lost ? `, ${u.lost} test case(s) removed` : ''}; the brief does not name it)`);
+  for (const a of adapted) lines.push(`ADAPTED-TEST: ${a.path} (${a.removed} line(s) changed, no test case removed; the brief allows it: "${r.allows}")`);
   for (const n of r.named) lines.push(n.lost ? `NAMED-TEST: ${n.path} (the brief names it, but ${n.lost} test case(s) were removed; an edit is allowed, a removal is not)` : `NAMED-TEST: ${n.path} (edited; the brief names it)`);
   for (const h of r.helpers) lines.push(`HELPER-EDITED: ${h.path} (+${h.added} -${h.removed}; no test case at the base: a shared helper, recorded)`);
   for (const e of r.extended) lines.push(`EXTENDED: ${e.path} (+${e.added} lines, ${e.rewrapped ? `${e.rewrapped} import line(s) rewrapped, no test case removed` : 'nothing removed'}; allowed)`);
@@ -145,4 +172,4 @@ function render(r) {
 
 const exitCode = (r) => (r.unnamed.length || r.deleted.length || r.renamed.length || r.named.some((n) => n.lost) ? EXIT.unnamed : EXIT.ok);
 
-module.exports = { EXIT, TEST_CASE, countCases, removedImportLines, changedTests, read, check, render, exitCode };
+module.exports = { EXIT, TEST_CASE, ADAPT_RE, countCases, adaptationAllowed, removedImportLines, changedTests, read, check, render, exitCode };

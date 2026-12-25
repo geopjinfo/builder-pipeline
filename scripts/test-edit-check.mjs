@@ -7,9 +7,10 @@
  * (folder layout: node scripts/test-edit-check.mjs …)
  *
  * Lists the test-folder files changed since the base commit: a deleted one is `DELETED-TEST:`, a renamed one
- * `RENAMED-TEST:`, a modified one the brief does not name is `UNNAMED-TEST:` when a line was removed or changed,
- * `EXTENDED:` when lines were only added (or only an import was rewrapped) and `HELPER-EDITED:` when the file holds no
- * test case at the base; a modified one the brief names is `NAMED-TEST:` (refused when a test case was removed); added
+ * `RENAMED-TEST:`, a modified one the brief does not name is `UNNAMED-TEST:` when a line was removed or changed
+ * (`ADAPTED-TEST:`, recorded, when the brief allows existing tests to be updated and no test case was removed;
+ * REQ-2070), `EXTENDED:` when lines were only added (or only an import was rewrapped) and `HELPER-EDITED:` when the
+ * file holds no test case at the base; a modified one the brief names is `NAMED-TEST:` (refused when a test case was removed); added
  * files are new tests. Exit 1 on a refused line, 0 otherwise, 2 on a bad argument. Without a brief, every modified
  * test file is unnamed. A free check: no profile feature, no off state.
  */
