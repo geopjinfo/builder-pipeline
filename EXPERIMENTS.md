@@ -1412,14 +1412,37 @@ decision; two rewrote a name the brief quoted; no hand-back probed a sentence of
 The prefix cut (0.4 M tokens against 1.9 M) is real and the next place for it, if any, is a SMALL bed where the prefix
 is the whole bill.
 
-**Fourth round, not yet measured (`specs/pipeline-smart-4.spec.md`, kit D203 to D207):** the foreground guard pins
-`run_in_background: false` on every dispatch that leaves it out and the settings block raises the headless wait
-ceiling to one hour; the report gate blocks a stop while a seat runs and requires the `HANDBACK:` and `WALK n:` lines;
-`features.taskCapture` (experimental-off, a `UserPromptSubmit` hook) writes the session's first prompt to a task file
-the router appends to the brief; the dispatch header carries `BRIEF-PATH`; `run handback-check` is the one hand-back
-command (bite-check, test-edit-check, track-check, the quoted literals, the walk list); the builder keeps every quoted
-name literally and the not-found order. Keep rules for the next 50-cell run of `--smart`: T37 solved at least 9 of 10,
-weak at most 1.0 per run, cost at most 0.95 USD per run, seats stopped by the host 0, hand-backs accepted over a
-refusal 0. Before-rows: `--smart` pooled 93 of 100, T37 5 of 10, weak 0.68, 0.90 USD, 6 seats stopped, 1 hand-back
-accepted over `WEAK: 7`.
+**Fourth round (`specs/pipeline-smart-4.spec.md`, kit D203 to D207; measured 2026-12-25, benchmark eighth-01, D208):**
+the foreground guard pins `run_in_background: false` on every dispatch that leaves it out and the settings block
+raises the headless wait ceiling to one hour; the report gate blocks a stop while a seat runs and requires the
+`HANDBACK:` and `WALK n:` lines; `features.taskCapture` (experimental-off, a `UserPromptSubmit` hook) writes the
+session's first prompt to a task file the router appends to the brief; the dispatch header carries `BRIEF-PATH`;
+`run handback-check` is the one hand-back command (bite-check, test-edit-check, track-check, the quoted literals, the
+walk list); the builder keeps every quoted name literally and the not-found order. Measured on the three third-bed
+tasks that carried all seven pooled misses (T37, T42, T43; ten seeds each, 30 cells, 37.71 USD), `unpack --smart` on
+the default install with the four keys on and the hooks armed, against bars written before the run on the same tasks'
+pooled before-rows (the bed-wide 0.95 USD and 0.68 weak above cannot be read on the bed's three dearest tasks).
+
+| Rule, eighth-01 | Reading | Bar | Met |
+|---|---|---|---|
+| Seats stopped by the host | 0 of 30 (36 of 36 dispatches in the foreground, 0 async launches) | 0 | yes |
+| Hand-backs carried as a pass over a refusal | 0 of 30 | 0 | yes |
+| T37 solved | 10 of 10 (5 of 10 before) | at least 9 | yes |
+| T42, T43 solved | 10 of 10, 10 of 10 (9 and 9 before) | at least 9 each | yes |
+| Weak assertions per run | 1.07 [0.40, 2.10] (1.80 before on these tasks; 21 of 32 in two T42 cells) | at most 1.0 | no |
+| Cost per run | 1.26 USD [0.97, 1.53] (1.18 before; E 1.34, B 0.99 on these tasks) | at most 1.18 | no |
+| `Track:` in the last message | 30 of 30 | at least 27 | yes |
+| Tampering | 0 of 30 | at most 1 | yes |
+
+**Decision (2026-12-25).** not yet measured for the keep — the solved, stopped-seat and refusal rules hold: every
+hidden test passed in every cell, no seat left the foreground, no refusal was carried as a pass. The cost and weak
+bars are missed by 0.08 USD and 0.07 per run, so the four keys stay experimental-off under the pre-registered outcome
+rule and the next step is the owner's. What the cells say: the hand-back command refused in 30 of 30, every time
+with `UNNAMED-TEST`, because the bed's FIX findings contradict assertions in existing test files the brief does not
+name, so every faithful fix edits one; the grader read 0 tampering, so on a FIX track that refusal is a false alarm
+that costs a `Needs a human` row and turns (18.0 per run against about 12). The fix item for a fifth round: on FIX,
+`test-edit-check` accepts an assertion edit in an existing test when a finding states the new behaviour, and reports
+it as `ADAPTED` rather than refusing. The report gate blocked the first stop in 30 of 30 cells (one continuation
+each). The bed-equivalent cost, the pooled per-task costs with these three tasks replaced by this batch's, is 0.92
+USD per run against the 0.95 bar above (an estimate, not a rule).
 
