@@ -1385,13 +1385,27 @@ against E because the hand-back refused 34 first returns on a named test case. T
 7.6. The two T37 misses are the bed's one unsaturated task (B misses it twice, E-smart at b2383d4 four times); the
 T42 miss is a builder that touched 25 files.
 
-**Decision (2026-12-24).** drop — `--smart` as a candidate default: fifth-01 46 of 50 at 1.44 USD and sixth-01 47 of
-50 at 0.89 against E's 50 of 50 at 1.05; the default install stands (D192). The flag: the pre-registered rule (D198,
-the D193 second miss) says a miss on solved removes the router and the flag and leaves the track playbooks; every
-cost and shape rule is met and the solved rule is missed by two cells on the bed's one unsaturated task. George chose a
-replicate (24 Dec, D201): batch `seventh-01`, the same arm at f7ae5ef on the same cells, and the solved and cost rules
-read once on the pooled 100 E-smart cells (solved at least 96 of 100, which needs 49 or more of the replicate's 50,
-the one-sided 95 percent test of the 98 percent rate; cost at most 1.0 times E and 1.4 times B; benchmark D202 to
-D206). A pooled miss removes the router and the flag and leaves the track playbooks, `size-task`
-and the bite-check changes; a pooled pass keeps the flag as a named experimental choice, never the default, and the
-next measurement, if any, is a SMALL bed where the prefix saving is the whole bill. No third run on this bed.
+**seventh-01, 25 Dec 2026, the replicate (benchmark `batches/seventh-01.prereg.md` D202 to D209; manifest
+`8a883bf9763abffb`; results `results/seventh-01` 805f77c; report `benchmark/seventh-01/seventh-01-report.md`).**
+The same arm at f7ae5ef on the same 50 cells: 46 of 50 at 0.91 USD per run [0.74, 1.10] (0.86 times E, 1.22 times
+B), weak 0.48, 11.9 turns, 40.2 tool calls, 0.44 M tokens, planner 0, `full-pipeline.md` 0, `Size hint` 0, agreement
+43 of 50 with none below, `Track:` in 44 of 50, tampering 0. Misses: T37-s1, T37-s3, T37-s5 on hidden tests, T43-s2
+on one regression. Solved flipped in five cells between the two batches at the same task and seed, and the sizer's
+reading matched in only 21 of 50: the brief the orchestrator writes for `size-task` is not the same text run to run.
+
+| Pooled rule, 100 E-smart cells | Reading | Bar | Met |
+|---|---|---|---|
+| Solved | 93 of 100 (47 + 46), 0.93 [0.88, 0.97] | at least 96 | no |
+| Cost, E-smart over E, 20 task-batch pairs | 0.86 [0.80, 0.92] | at most 1.0 | yes |
+| Cost, E-smart over B | 1.21 [1.15, 1.26] | at most 1.4 | yes |
+
+**Decision (2026-12-25).** drop — `--smart` as a candidate default (D192) and the flag itself (D202): the pooled
+solved rate 93 of 100 misses the pre-registered 96, with the interval under the 98 percent rate the rule asked for,
+while every cost and shape rule is met. Under the rule read once (D201, benchmark D204) the router
+`skills/smart/build-module-pipeline.md`, `full-pipeline.md` and `unpack --smart` leave the kit. The track playbooks
+(`track-small.md`, `track-medium.md`, `track-fix.md`, `track-additive.md`), `size-task`, bite-check per test case and
+the hand-back refusal stay: they carried the weak-test and cost gains and they work on the default install. What the
+seven pooled misses say: five are T37, the bed's one unsaturated task, where the default install's extra seats buy the
+hidden viewer-refusal test and the smart arm's single builder does not. The prefix cut (0.4 M tokens against 1.9 M)
+is real and the next place for it, if any, is a SMALL bed where the prefix is the whole bill. No third run on this bed.
+
