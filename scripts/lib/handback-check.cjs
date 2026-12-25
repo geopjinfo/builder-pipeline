@@ -12,7 +12,8 @@
  *
  * THE READING. bite-check, test-edit-check and track-check through their `check()` functions, in this process, each
  * printing its own block. A `WEAK:` file that existed at the base is `ADAPTED: <file> (existed at <base>; …)` and does
- * not refuse: test-edit-check already reads an edit to an existing test. A weak case refuses as before (REQ-2064). The
+ * not refuse: test-edit-check already reads an edit to an existing test (`ADAPTED-TEST:` when the brief allows the
+ * update and no case was lost, REQ-2070; `UNNAMED-TEST:` otherwise). A weak case refuses as before (REQ-2064). The
  * brief's literals: each backtick span inside a finding block that is one token (no `/`, no space, three characters or
  * more, not a track word) and absent from the diff since the base is `LITERAL-MISSING: <x>`; it refuses only when the
  * brief carries a finding list (REQ-2056). The walk: `size-task`'s `expectedSentences` as a numbered list in
@@ -211,7 +212,7 @@ function writeRun({ root, runs, key, result, brief }) {
   const walk = renderWalk(brief, result.track, result.since);
   fs.writeFileSync(path.join(folder, 'walk.md'), walk.text);
   const { trackReading, testEdits: edits, ...rest } = result;
-  fs.writeFileSync(path.join(folder, 'handback.json'), `${JSON.stringify({ ...rest, track: result.track, trackReading: { track: trackReading.track, reasons: trackReading.reasons, files: trackReading.files, modules: trackReading.modules }, testEdits: { refused: testEdits.exitCode(edits) !== testEdits.EXIT.ok, unnamed: edits.unnamed, deleted: edits.deleted, renamed: edits.renamed }, walkItems: walk.count, writtenAt: new Date().toISOString() }, null, 2)}\n`);
+  fs.writeFileSync(path.join(folder, 'handback.json'), `${JSON.stringify({ ...rest, track: result.track, trackReading: { track: trackReading.track, reasons: trackReading.reasons, files: trackReading.files, modules: trackReading.modules }, testEdits: { refused: testEdits.exitCode(edits) !== testEdits.EXIT.ok, unnamed: edits.unnamed, adapted: edits.adapted || [], allows: edits.allows || null, deleted: edits.deleted, renamed: edits.renamed }, walkItems: walk.count, writtenAt: new Date().toISOString() }, null, 2)}\n`);
   return { path: path.join(runs, key, 'walk.md').split(path.sep).join('/'), count: walk.count };
 }
 

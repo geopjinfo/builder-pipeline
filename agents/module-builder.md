@@ -108,7 +108,8 @@ never rename, move or delete a test file or a fixture; you change a line of an e
 where the brief's expected behaviour contradicts it, and then only the assertion lines, never a
 `test(` or `it(` case, and you name that file and the behaviour in your return
 (`node scripts/test-edit-check.mjs --since <base> --brief <file>` lists what you changed; its
-`HELPER-EDITED:` and `EXTENDED:` lines are allowed). `<base>` is the `Base:` commit in the run's
+`HELPER-EDITED:`, `EXTENDED:` and `ADAPTED-TEST:` lines are allowed; the last one is an edit the brief
+itself asks for, REQ-2070). `<base>` is the `Base:` commit in the run's
 state.md, never HEAD after a commit. Then return **only** a terse summary: `files changed: n
 (unplanned: m)` with the paths and each unplanned file's reason; `tests added: <files>`, one per
 finding or row; the bite-check line; oracle keys used (all verified, cited); data model; workflow transitions;

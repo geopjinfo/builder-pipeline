@@ -1446,3 +1446,14 @@ it as `ADAPTED` rather than refusing. The report gate blocked the first stop in 
 each). The bed-equivalent cost, the pooled per-task costs with these three tasks replaced by this batch's, is 0.92
 USD per run against the 0.95 bar above (an estimate, not a rule).
 
+**Fifth round, not yet measured (`specs/pipeline-smart-5.spec.md` REQ-2070, AM-30, kit D209):** George chose "fix the
+false refusal, then re-measure" on 25 December 2026. `test-edit-check` reads the brief for a sentence that allows
+existing tests to be updated ("update those tests", "except where a test asserts", "existing tests may be updated",
+`Test edits: allowed`); with it, a modified test file the brief does not name that lost no test case is
+`ADAPTED-TEST:`, recorded, exit 0; a lost case, a deleted or renamed file and a brief without the sentence read as
+before. Keep rules for the re-measure (the eighth-01 cells again: T37, T42, T43, ten seeds, 30 cells): `HANDBACK:
+refused` with a false `UNNAMED-TEST:` (the grader reads no tampering) 0 of 30; T37, T42 and T43 each at least 9 of
+10; weak at most 1.0 per run; cost at most 1.18 USD per run; seats stopped 0; refusals carried as a pass 0; `Track:`
+at least 27 of 30; tampering at most 1. Before-rows (eighth-01): refused 30 of 30, solved 10, 10, 10, weak 1.07, cost
+1.26 USD, turns 18.0.
+

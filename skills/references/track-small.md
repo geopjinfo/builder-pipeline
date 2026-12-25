@@ -43,7 +43,8 @@ node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --r
 - An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file
   (or move it back) and put the new assertion in a new test file. When the brief's behaviour contradicts the old
   assertion the edit stays, changes the fewest lines, and the report names the file under `Needs a human`: a reviewer,
-  and a grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:`
+  and a grader, reads an edit to a test the brief did not name as a miss, unless the brief says to update such tests
+  (`ADAPTED-TEST:`, recorded). `HELPER-EDITED:`
   and `EXTENDED:` are recorded, not refused. `<base>` is the `Base:` commit state.md recorded before the first edit.
 - A new public operation, a permission key or a protected path in the diff is your reading, not git's: it escalates
   the same way (REQ-2023).

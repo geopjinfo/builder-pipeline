@@ -75,8 +75,8 @@ A playbook repeats some of these; all apply as written.
   (<reasons>)`. A `WEAK:` line is a refusal (a file or one test case passing at the base); so is an `UNNAMED-TEST:`,
   `DELETED-TEST:` or `RENAMED-TEST:` line (restore the file, assert in a new test; an edit a finding contradicts
   stays, under `Needs a human`) and a `LITERAL-MISSING:` name the brief quotes. Each is a `FIX-n` row to the same
-  builder, two retries; `ADAPTED:` and `EXTENDED:` are recorded. Quote the `HANDBACK:` line in the report: a refusal
-  is never a pass. An unplanned file in `files changed:` without a reason is a `FIX-n` row.
+  builder, two retries; `ADAPTED:`, `ADAPTED-TEST:` and `EXTENDED:` are recorded. Quote the `HANDBACK:` line in the
+  report: a refusal is never a pass. An unplanned file in `files changed:` without a reason is a `FIX-n` row.
 - **The last message of the run opens with `Track:` and `Phases:`**, the line from step 1 and the phase list. Fill
   `specs/module-report.template.md`; every phase appears once as `run` or `skipped (<reason>)`. A blocked run, an
   early stop, a `Needs a human` ending and a run done in this session without a seat open the same way (REQ-2007).
