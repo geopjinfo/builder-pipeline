@@ -5,6 +5,12 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- EXPERIMENTS §31: the fourth smart round is measured (benchmark eighth-01, 30 cells on the three tasks that carried
+  the pooled misses: solved 30 of 30, 0 seats stopped, 0 refusals carried as a pass; cost 1.26 USD and weak 1.07 per
+  run miss the same-task bars). The four keys stay experimental-off (D208).
+
 ### Added
 
 - **Smart mode, fourth round: the seat stays in the foreground, the brief is the task, one hand-back command and the
