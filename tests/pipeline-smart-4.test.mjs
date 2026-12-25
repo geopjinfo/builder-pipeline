@@ -38,7 +38,7 @@ function shippedTexts() {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(?:md|mjs|cjs|js|json)$/.test(name)) out.push(relative(PACK, p));
+      else if (/\.(?:md|mjs|cjs|js|json)$/.test(name)) out.push(relative(PACK, p).split('\\').join('/'));
     }
   };
   for (const d of ['scripts', 'hooks', 'skills', 'agents', 'adapters']) walk(join(PACK, d));
@@ -95,7 +95,7 @@ describe('REQ-2065 — the smart install leaves the kit', () => {
   test('red: AC-2065e no shipped text keeps the router, the companion file or the flag, except a line that says it was removed', () => {
     const allowFull = new Set(['skills/references/sizing.md']);
     for (const rel of shippedTexts()) {
-      const text = readFileSync(join(PACK, rel), 'utf8');
+      const text = readFileSync(join(PACK, ...rel.split('/')), 'utf8');
       assert.doesNotMatch(text, /skills\/smart\//, rel);
       assert.doesNotMatch(text, /smart router|smart install|smart mode/i, rel);
       if (!allowFull.has(rel)) assert.doesNotMatch(text, /full-pipeline\.md/, rel);
