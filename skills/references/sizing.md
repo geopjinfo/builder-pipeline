@@ -233,24 +233,28 @@ Phase 0.7   (ADDITIVE, FULL) write the questions: one per explorer, at most maxE
 Phase 1     the planner's brief: the digest, the explorer findings, the Size hint — the planner returns `Track hint:` as before
 ```
 
-## Size first — the smart install (REQ-2051 to REQ-2055, D175 to D178; `unpack --smart`, unmeasured)
+## Size first — `size-task` before the diff (REQ-2051, REQ-2056 to REQ-2058; the router install REQ-2052 to REQ-2055 measured and removed, D202)
 
 The pipeline skill is 95 percent of what a session reads before its first word, and a SMALL run uses a tenth of it.
-With `unpack --smart` the installed skill is a short router: it loads the profile, runs
-`node scripts/size-task.mjs --brief <file> [--medium] [--solo] [--protected <profile §4 paths>]` on the brief, writes
-`Track:` to `state.md` and reads one playbook for the answer: `track-small.md` (SOLO, SMALL), `track-medium.md`
-(MEDIUM) or `full-pipeline.md`, the whole pipeline beside the router. `size-task` reads the brief's `Track:` or
-`Size hint:` line first, then its phrases (a new bounded context is FULL; a new dependency, permission key or
+Phase 0.5 runs `node scripts/size-task.mjs --brief <file> [--medium] [--solo] [--protected <profile §4 paths>]` on the
+brief, writes `Track:` to `state.md` and reads the one playbook the answer names: `track-small.md` (SOLO, SMALL),
+`track-medium.md` (MEDIUM), `track-fix.md` (FIX), `track-additive.md` (ADDITIVE) or the skill itself (FULL, PLATFORM,
+RULINGS). `size-task` reads the brief's `Track:` or `Size hint:` line first (set aside when `Human: none` and the brief
+carries its own evidence), then its phrases (a new bounded context is FULL; a new dependency, permission key or
 protected path is ADDITIVE; a migration, table or public operation is an addition), then the files it names against
 the limits above; nothing named is SMALL, because the size is a floor and `track-check` measures the diff after the
-builder returns. The track playbooks hold the steps of this file and nothing else; the reasons stay here. The
-default install keeps the full skill; EXPERIMENTS §31 holds the measurement.
+builder returns. The track playbooks hold the steps of this file and nothing else; the reasons stay here.
+
+The router install (`unpack --smart`) was measured three times on the third bed and removed: it put a short router in
+place of the pipeline skill, with the whole pipeline beside it as `full-pipeline.md`; pooled over sixth-01 and
+seventh-01 it solved 93 of 100 against the pre-registered 96 at 0.86 of the default install's cost (EXPERIMENTS §31,
+D201, D202).
 
 ### The FIX track from the brief (REQ-2056 to REQ-2058, D184, D185, D189, D190)
 
 `size-task` reads two or more enumerated findings, incidents or defects, each with its expected behaviour or a
 reproduction (a numbered bold item counts only when its own text carries one), as FIX: the list is the plan, no planner
-runs, and the router loads `track-fix.md`. It also counts the repository's module directories the brief uses by name
+runs, and the skill reads `track-fix.md`. It also counts the repository's module directories the brief uses by name
 (`--repo <dir>`, default the project root): a path segment or a whole backtick span counts once, a plain word as it is
 on disk twice; a layer name (`core`, `api`, `report`, …) counts from a path segment only. Two modules is ADDITIVE. On
 FIX the file and module limits do not apply; a dependency, a permission key or a protected path still escalates. The

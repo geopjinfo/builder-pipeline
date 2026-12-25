@@ -7,7 +7,7 @@
  * (folder layout: node scripts/size-task.mjs …)
  *
  * Reads the brief and prints `SIZE: <track> — <reason>` and `load: <playbook>`: the track the brief supports before
- * any code exists, and the one playbook the smart router reads for it. A `Track:` or `Size hint:` line that names a
+ * any code exists, and the one playbook the pipeline skill reads for it. A `Track:` or `Size hint:` line that names a
  * track wins; then a new bounded context (FULL); then a new dependency, permission key or protected path (ADDITIVE);
  * then a verified finding list, two or more enumerated findings with their expected behaviour (FIX, REQ-2056); then
  * the named files, the modules the brief names (its paths, and the module directories of the repository it uses by

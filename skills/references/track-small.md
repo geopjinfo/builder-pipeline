@@ -1,7 +1,7 @@
 # The small path — SOLO and SMALL, the steps
 
-Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) loads this file when `size-task` says
-`SOLO` or `SMALL`; the full skill points here from Phase 0.5. The limits and their reasons: `sizing.md` (REQ-2001 to
+Part of the `build-module-pipeline` skill. The pipeline skill points here from Phase 0.5 when `size-task` says
+`SOLO` or `SMALL`. The limits and their reasons: `sizing.md` (REQ-2001 to
 REQ-2003, REQ-2014 to REQ-2016, REQ-2043). This file holds the steps only.
 
 ## What fits
@@ -37,8 +37,8 @@ node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
 - `SMALL:` or `SOLO:` (exit 0): stay. A `SMALL:` line on a SOLO run continues as SMALL: one `module-builder`
   dispatch completes the diff with the orchestrator's edit as context, then this step runs again.
 - `MEDIUM:` (exit 3, `--medium` on): continue in `track-medium.md` at its Phase 3; the auditor it names runs.
-- `ESCALATE:` (exit 1): the run continues from Phase 1 as ADDITIVE in the full playbook (`full-pipeline.md` beside
-  the smart router; otherwise the skill itself), the diff as the planner's context. Nothing is thrown away.
+- `ESCALATE:` (exit 1): the run continues from Phase 1 as ADDITIVE in the pipeline skill, the diff as the planner's
+  context. Nothing is thrown away.
 - A `WEAK:` line from bite-check is a refusal: the hand-back is not accepted. A `FIX-n` row back to the builder (or
   to your own edit): the test must fail at the base. Two retries, then stop and record it.
 - An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file

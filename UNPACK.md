@@ -136,7 +136,6 @@ gates alone; a team that writes specs can install the spec stage alone. `--tools
 node builder/cli.js unpack --tool claude-code --tools audit
 node builder/cli.js unpack --tool claude-code --tools spec,orchestrator --dry-run
 node builder/cli.js unpack --tool claude-code --lean          # the pipeline group + a pointer block of at most 12 lines
-node builder/cli.js unpack --tool claude-code --lean --smart  # size first: a router skill, size-task, one track playbook per run (small, medium, fix or the full pipeline; EXPERIMENTS §31)
 node builder/cli.js upgrade            # repeats the groups builder.lock.json recorded; --tools overrides
 ```
 

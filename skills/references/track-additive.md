@@ -1,13 +1,13 @@
-# The ADDITIVE path on the smart install — a new field or operation on an existing module, the steps
+# The ADDITIVE path — a new field or operation on an existing module, the steps
 
-Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) loads this file when `size-task` says
-`ADDITIVE`; the default install keeps the full playbook for ADDITIVE (specs/pipeline-smart-3.spec.md REQ-2063, D198).
+Part of the `build-module-pipeline` skill. Installed with the other playbooks; `size-task` names it for
+`ADDITIVE`, and the pipeline skill keeps its own ADDITIVE row (specs/pipeline-smart-3.spec.md REQ-2063, D198; REQ-2065).
 The track rules and their reasons: `sizing.md`, `tracks-and-scope.md` (REQ-2003, REQ-2023). This file holds the steps.
 
 ## What fits
 
 A new field, a new operation, a new table or a new migration on a module that exists, or a change that touches two or
-more modules without a new bounded context. A new bounded context is FULL: read `full-pipeline.md` instead. A new
+more modules without a new bounded context. A new bounded context is FULL: read the pipeline skill instead. A new
 dependency, a new permission key or a protected path stays ADDITIVE and is a `Needs a human` row when the brief does
 not grant it.
 

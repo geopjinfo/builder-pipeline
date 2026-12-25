@@ -1,7 +1,7 @@
 # The FIX path — remediation from a verified finding list, the steps
 
-Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) loads this file when `size-task` says
-`FIX`; the full skill points here from Phase 0.5. The track rules and their reasons: `sizing.md` (§ *The FIX track*),
+Part of the `build-module-pipeline` skill. The pipeline skill points here from Phase 0.5 when `size-task` says
+`FIX`. The track rules and their reasons: `sizing.md` (§ *The FIX track*),
 `tracks-and-scope.md` (REQ-2003, REQ-2023, REQ-2056 to REQ-2058, D189, D190). This file holds the steps.
 
 ## What fits
@@ -9,8 +9,7 @@ Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) l
 A list of two or more findings, incidents or defects, each reproduced or measured, each with its expected behaviour
 stated. **The list is the plan**, so no planner runs. The diff may cross modules. A finding that needs a decision about
 *what to build*, a new dependency, a new permission key or a protected path escalates (track rule 2): the run continues
-from Phase 1 as ADDITIVE in the full playbook (`full-pipeline.md` beside the router; else the skill), the diff as the
-planner's context.
+from Phase 1 as ADDITIVE in the pipeline skill, the diff as the planner's context.
 
 ## Phase 0.5 — record the track and the base
 

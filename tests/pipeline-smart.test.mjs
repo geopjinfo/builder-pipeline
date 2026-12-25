@@ -1,6 +1,6 @@
 /**
- * REQ-2051 to REQ-2055 — the smart install: size-task (the sizer), the router skill, the track playbooks,
- * `unpack --smart` and prefix-check on a smart install (specs/pipeline-smart.spec.md). Measurement: EXPERIMENTS §31.
+ * REQ-2051 and REQ-2053 — size-task (the sizer) and the track playbooks (specs/pipeline-smart.spec.md). REQ-2052,
+ * REQ-2054 and REQ-2055 (the router install) were closed by REQ-2065 (specs/pipeline-smart-4.spec.md); EXPERIMENTS §31.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,6 @@ const PACK = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(PACK, rel), 'utf8');
 const lib = require('../scripts/lib/size-task.cjs');
 const toolGroups = require('../scripts/lib/tool-groups.cjs');
-const prefix = require('../scripts/lib/prefix-check.cjs');
 const made = [];
 after(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
@@ -31,22 +30,12 @@ const sh = (cwd, cmd, args) => {
   return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, stdout: r.stdout ?? '' };
 };
 const copyKit = (to) => cpSync(PACK, to, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules|logs)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-function project() {
-  const proj = tmp('kit-smart-');
-  copyKit(join(proj, 'builder'));
-  return proj;
-}
-const cli = (proj, args) => sh(proj, process.execPath, ['builder/cli.js', ...args]);
 const ok = (r) => { assert.equal(r.status, 0, r.out); return r.out; };
 const has = (proj, rel) => existsSync(join(proj, ...rel.split('/')));
 const at = (proj, rel) => readFileSync(join(proj, ...rel.split('/')), 'utf8');
-const lock = (proj) => JSON.parse(readFileSync(join(proj, 'builder.lock.json'), 'utf8'));
 const sizeTask = (cwd, args) => sh(cwd, process.execPath, [join(PACK, 'scripts', 'size-task.mjs'), ...args]);
-const frontmatter = (text) => Object.fromEntries([...text.replace(/^---\r?\n([\s\S]*?)\r?\n---/, '$1').split('\n')].map((l) => l.split(/:\s(.*)/)).filter((p) => p.length > 1).map(([k, v]) => [k, v]));
-const links = (text) => [...new Set([...text.matchAll(/(?<![\w/.-])references\/([\w.-]+\.md)/g)].map((m) => m[1]))];
 
 const FULL = read('skills/build-module-pipeline.md');
-const ROUTER = read('skills/smart/build-module-pipeline.md');
 const SMALL = read('skills/references/track-small.md');
 const MEDIUM = read('skills/references/track-medium.md');
 
@@ -60,9 +49,9 @@ describe('REQ-2051 — size-task reads the brief before the diff exists', () => 
     const r = sizeTask(PACK, ['--text', '**Size hint:** `ADDITIVE` — a new field on report\nsrc/report/a.ts']);
     assert.equal(r.status, 1);
     assert.match(r.stdout, /^SIZE: ADDITIVE — the brief's Size hint: line says ADDITIVE$/m);
-    assert.match(r.stdout, /^load: references\/track-additive\.md$/m); // REQ-2063: ADDITIVE has its own playbook on the smart install
+    assert.match(r.stdout, /^load: references\/track-additive\.md$/m); // REQ-2063: ADDITIVE has its own playbook
     assert.equal(lib.size('Track: FULL').track, 'FULL');
-    assert.equal(lib.size('Track: FULL').load, 'full-pipeline.md');
+    assert.equal(lib.size('Track: FULL').load, 'the pipeline skill'); // REQ-2065: FULL stays in the skill
     assert.equal(lib.size('Track: RULINGS').exit, 1);
   });
   test('red: AC-2051c one addition is MEDIUM with --medium (exit 3) and ADDITIVE without it', () => {
@@ -125,37 +114,10 @@ describe('REQ-2051 — size-task reads the brief before the diff exists', () => 
   });
 });
 
-describe('REQ-2052 — the smart router skill', () => {
-  test('red: AC-2052a the router carries the pipeline skill\'s name and description and stays short', () => {
-    const a = frontmatter(ROUTER);
-    const b = frontmatter(FULL);
-    assert.equal(a.name, 'build-module-pipeline');
-    assert.equal(a.description, b.description, 'the router triggers on the same phrases as the full skill');
-    assert.ok(ROUTER.split('\n').length < 80, `${ROUTER.split('\n').length} lines`);
-    assert.ok(Buffer.byteLength(ROUTER) < 6 * 1024, `${Buffer.byteLength(ROUTER)} bytes`);
-  });
-  test('red: AC-2052b the router sizes first, loads one playbook, and every references/ link resolves', () => {
-    assert.match(ROUTER, /scripts\/size-task\.mjs --brief/);
-    assert.match(ROUTER, /SIZE: <track> — <reason>/);
-    for (const must of ['references/track-small.md', 'references/track-medium.md', 'full-pipeline.md', 'Read one of them, not two', 'The size is a floor', 'REQ-2023', 'REQ-2003']) {
-      assert.ok(ROUTER.includes(must), `the router lacks ${must}`);
-    }
-    const refs = links(ROUTER);
-    assert.ok(refs.length >= 4, `only ${refs.length} reference links`);
-    // state-template.md installs under references/ from skills/state-template.md (the run cursor)
-    assert.deepEqual(refs.filter((f) => !existsSync(join(PACK, 'skills', 'references', f)) && f !== 'state-template.md'), []);
-  });
-  test('red: AC-2052c the rules that hold at every size are in the router', () => {
-    for (const must of ['Every seat runs in the foreground', 'Human: none', 'Track:', 'Phases:', 'Stage files by name', 'One run per session', 'protected path', 'oracle entry', 'at least one seat', 'features.sessionBuilds', 'features.soloTrack']) {
-      assert.ok(ROUTER.includes(must), `the router lacks "${must}"`);
-    }
-  });
-});
-
 describe('REQ-2053 — the track playbooks', () => {
   test('red: AC-2053a each playbook carries the steps: the measure, the bite check, the tiers, the report header, the escalation', () => {
     for (const [name, text] of [['track-small.md', SMALL], ['track-medium.md', MEDIUM]]) {
-      for (const must of ['track-check.mjs --since <base>', 'bite-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'Track:', 'Phases:', 'full-pipeline.md', 'ESCALATE:', 'WEAK:', 'module-report.template.md']) {
+      for (const must of ['track-check.mjs --since <base>', 'bite-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'Track:', 'Phases:', 'the pipeline skill', 'ESCALATE:', 'WEAK:', 'module-report.template.md']) {
         assert.ok(text.includes(must), `${name} lacks "${must}"`);
       }
       assert.match(text, /one\s+run per\s+session/, `${name} lacks the one-run rule`);
@@ -174,78 +136,5 @@ describe('REQ-2053 — the track playbooks', () => {
     assert.match(FULL, /size-task\.mjs --brief/);
     assert.match(SMALL, /`sizing\.md`/);
     assert.match(MEDIUM, /`sizing\.md`/);
-  });
-});
-
-describe('REQ-2054 — unpack --smart', () => {
-  test('red: AC-2054a the router is the skill, the full playbook sits beside it, the lock says smart', () => {
-    const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code', '--smart']));
-    assert.match(out, /smart: size first/);
-    const skill = at(proj, '.claude/skills/build-module-pipeline/SKILL.md');
-    assert.match(skill, /size first \(the smart router\)/);
-    assert.equal(frontmatter(skill).name, 'build-module-pipeline');
-    const full = at(proj, '.claude/skills/build-module-pipeline/full-pipeline.md');
-    assert.doesNotMatch(full, /^---\r?\n/, 'the companion file is not a second skill');
-    assert.match(full, /^## Run it$/m);
-    assert.match(full, /^## Finish \(close-out/m);
-    assert.ok(has(proj, '.claude/skills/build-module-pipeline/references/track-small.md'));
-    assert.ok(has(proj, '.claude/skills/build-module-pipeline/references/track-medium.md'));
-    assert.equal(lock(proj).install.smart, true);
-    assert.ok(lock(proj).files['.claude/skills/build-module-pipeline/full-pipeline.md'], 'the companion file is kit-owned');
-    for (const f of links(skill)) assert.ok(has(proj, `.claude/skills/build-module-pipeline/references/${f}`), `references/${f} is not installed`);
-  });
-  test('red: AC-2054b upgrade repeats the smart install; upgrade --no-smart --force returns the full skill', () => {
-    const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--smart']));
-    const up = ok(cli(proj, ['upgrade', '--tool', 'claude-code']));
-    assert.match(up, /smart: size first/);
-    assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /size first \(the smart router\)/);
-    assert.equal(lock(proj).install.smart, true);
-    const back = ok(cli(proj, ['upgrade', '--tool', 'claude-code', '--no-smart', '--force']));
-    assert.doesNotMatch(back, /smart: size first/);
-    assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
-    assert.equal(lock(proj).install.smart, false);
-    assert.match(back, /full-pipeline\.md/, 'the companion file is reported as stale');
-  });
-  test('red: AC-2054c the dotBuilder layout: the router playbook and full-pipeline.md beside it', () => {
-    const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'generic', '--smart']));
-    assert.match(at(proj, '.builder/playbooks/build-module-pipeline.md'), /size first \(the smart router\)/);
-    assert.match(at(proj, '.builder/playbooks/full-pipeline.md'), /^## Run it$/m);
-    assert.ok(has(proj, '.builder/playbooks/references/track-small.md'));
-  });
-  test('red: AC-2054d --smart with --tools pipeline and with --lean installs; the default install has no companion file', () => {
-    const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code,generic', '--smart', '--lean', '--tools', 'pipeline']));
-    assert.ok(has(proj, '.claude/skills/build-module-pipeline/full-pipeline.md'));
-    assert.ok(has(proj, '.builder/playbooks/full-pipeline.md'));
-    assert.equal(toolGroups.groupOf('.claude/skills/build-module-pipeline/full-pipeline.md'), 'pipeline');
-    assert.equal(toolGroups.groupOf('.builder/playbooks/full-pipeline.md'), 'pipeline');
-    const plain = project();
-    ok(cli(plain, ['unpack', '--tool', 'claude-code']));
-    assert.equal(has(plain, '.claude/skills/build-module-pipeline/full-pipeline.md'), false);
-    assert.equal(lock(plain).install.smart, false);
-    assert.match(at(plain, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
-  });
-});
-
-describe('REQ-2055 — prefix-check on a smart install', () => {
-  test('red: AC-2055a the prefix is the pointer block and the router; the full playbook is loaded on demand', () => {
-    const smart = project();
-    ok(cli(smart, ['unpack', '--tool', 'claude-code', '--smart', '--lean']));
-    const j = prefix.measure({ root: smart, tool: 'claude-code' });
-    assert.equal(j.ok, true);
-    assert.equal(j.smart, true);
-    assert.ok(j.prefixBytes < 8 * 1024, `smart prefix ${j.prefixBytes} bytes`);
-    assert.ok(j.groups.references.files.some((f) => f.path.endsWith('/full-pipeline.md')), 'the companion file counts as loaded on demand');
-    assert.ok(j.groups.references.files.some((f) => f.path.endsWith('/track-small.md')));
-    assert.match(prefix.render(j).join('\n'), /^smart: the skill is the router/m);
-    const full = project();
-    ok(cli(full, ['unpack', '--tool', 'claude-code', '--lean']));
-    const k = prefix.measure({ root: full, tool: 'claude-code' });
-    assert.equal(k.smart, false);
-    assert.ok(k.prefixBytes > 4 * j.prefixBytes, `full ${k.prefixBytes} against smart ${j.prefixBytes}`);
-    assert.doesNotMatch(prefix.render(k).join('\n'), /^smart:/m);
   });
 });

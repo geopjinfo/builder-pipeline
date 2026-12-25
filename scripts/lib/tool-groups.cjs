@@ -66,8 +66,6 @@ const SKILLS = {
   // skills/state-template.md: the pipeline skill's run cursor, installed under its references/ (see DL-3 in the spec).
   'state-template': 'pipeline',
   references: 'pipeline',
-  // the smart install (REQ-2054): the full pipeline playbook beside the router, .builder/playbooks/full-pipeline.md
-  'full-pipeline': 'pipeline',
   // skills-extra/
   adr: 'pipeline',
   caveman: 'pipeline',

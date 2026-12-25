@@ -5,6 +5,16 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Removed
+
+- **The smart install (`unpack --smart`, the router skill and `full-pipeline.md`; `specs/pipeline-smart-4.spec.md` REQ-2065,
+  D202, D203).** Measured three times on the third bed and dropped by the rule written before the last two runs: pooled over
+  sixth-01 and seventh-01 the router solved 93 of 100 against the pre-registered 96, at 0.86 of the default install's cost
+  (EXPERIMENTS §31). `unpack --smart` now stops with an error that names §31; `--no-smart` is accepted once more and does
+  nothing. The lock record has no `smart` field; `prefix-check` reports no smart state; `size-task` names the pipeline skill
+  as the load for FULL, PLATFORM and RULINGS. `size-task`, the four track playbooks, bite-check per test case, the derived
+  test command and the hand-back refusal stay on the default install.
+
 ### Added
 
 - **Smart mode, third round measured (EXPERIMENTS §31, D200).** sixth-01: `--smart` at f7ae5ef solved 47 of 50 at 0.89

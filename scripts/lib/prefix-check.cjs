@@ -24,8 +24,6 @@ const path = require('node:path');
 const MARKER = '<!-- builder-kit:pipeline -->';
 const MARKER_END = '<!-- /builder-kit:pipeline -->';
 const BYTES_PER_TOKEN = 4;
-/** The smart install's companion file: the whole pipeline, beside the router skill (specs/pipeline-smart.spec.md REQ-2054). */
-const FULL_PLAYBOOK = 'full-pipeline.md';
 
 /** Where each native tool keeps the files a session loads. The dotBuilder tools share the folder layout. */
 const TOOLS = {
@@ -79,14 +77,10 @@ function measure({ root = process.cwd(), tool = 'claude-code' } = {}) {
   if (block === null && skillText === null) return { ok: false, error: `no kit install for ${tool}` };
   const session = group(block === null ? [] : [entry(`${t.pointer} (pointer block)`, block)]);
   const skill = group(skillText === null ? [] : [entry(t.skill, skillText)]);
-  // A smart install (REQ-2054) keeps the full pipeline beside the router skill; it loads on demand, with the references.
-  const fullPath = path.posix.join(path.posix.dirname(t.skill), FULL_PLAYBOOK);
-  const fullText = readText(path.join(root, fullPath));
-  const smart = fullText !== null;
-  const references = group([...filesIn(root, t.references), ...(smart ? [entry(fullPath, fullText)] : [])]);
+  const references = group(filesIn(root, t.references));
   const seats = group(filesIn(root, t.agents));
   const prefixBytes = session.bytes + skill.bytes;
-  return { ok: true, tool, smart, groups: { session, skill, references, seats }, prefixBytes, prefixTokens: tokens(prefixBytes) };
+  return { ok: true, tool, groups: { session, skill, references, seats }, prefixBytes, prefixTokens: tokens(prefixBytes) };
 }
 
 /** The report lines: one per file under its group heading, one total per group, the PREFIX line last. */
@@ -97,7 +91,6 @@ function render(result) {
     out.push(`${name}: ${g.bytes} bytes (~${g.tokens} tokens, ${g.files.length} file${g.files.length === 1 ? '' : 's'})`);
     for (const f of g.files) out.push(`  ${f.path}  ${f.bytes} bytes (~${f.tokens} tokens)`);
   }
-  if (result.smart) out.push(`smart: the skill is the router; ${FULL_PLAYBOOK} and one track playbook load on demand`);
   out.push(`PREFIX: ${result.prefixBytes} bytes (~${result.prefixTokens} tokens)`);
   return out;
 }
@@ -105,4 +98,4 @@ function render(result) {
 /** 0, or 1 when `maxKb` is set and the prefix is over it. */
 const exitCode = (result, maxKb = null) => (maxKb !== null && result.prefixBytes > maxKb * 1024 ? EXIT.over : EXIT.ok);
 
-module.exports = { measure, render, exitCode, pointerBlock, TOOLS, GROUPS, EXIT, MARKER, MARKER_END, BYTES_PER_TOKEN, FULL_PLAYBOOK };
+module.exports = { measure, render, exitCode, pointerBlock, TOOLS, GROUPS, EXIT, MARKER, MARKER_END, BYTES_PER_TOKEN };

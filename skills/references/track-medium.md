@@ -1,7 +1,7 @@
 # The MEDIUM step — the steps (`features.mediumTrack`, experimental-off)
 
-Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) loads this file when `size-task` says
-`MEDIUM`; the full skill points here from Phase 0.5. The limits, the auditor rule and their reasons: `sizing.md`
+Part of the `build-module-pipeline` skill. The pipeline skill points here from Phase 0.5 when `size-task` says
+`MEDIUM`. The limits, the auditor rule and their reasons: `sizing.md`
 (REQ-2011 to REQ-2013, REQ-2027, REQ-2043). This file holds the steps only. With `features.mediumTrack` off the
 MEDIUM row is not offered: the run is ADDITIVE in the full playbook.
 
@@ -35,8 +35,7 @@ node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
   landed (the run never de-escalates below what it recorded; say which in the report).
 - `MEDIUM:` (exit 3): stay. The JSON carries `auditor`.
 - `ESCALATE:` (exit 1): a seventh file, a second module, a second addition, a dependency: the run continues from
-  Phase 1 as ADDITIVE in the full playbook (`full-pipeline.md` beside the smart router; otherwise the skill itself),
-  the diff as the planner's context.
+  Phase 1 as ADDITIVE in the pipeline skill, the diff as the planner's context.
 - A `WEAK:` line from bite-check is a refusal: the hand-back is not accepted. A `FIX-n` row back to the builder: the
   test must fail at the base. Two retries, then stop and record it.
 - An `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line from test-edit-check is a `FIX-n` row: restore the file

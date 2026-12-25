@@ -40,7 +40,6 @@ const sizeTask = (cwd, args) => sh(cwd, process.execPath, [join(PACK, 'scripts',
 const editCheck = (cwd, args) => sh(cwd, process.execPath, [join(PACK, 'scripts', 'test-edit-check.mjs'), ...args]);
 const withFeatures = (features) => ({ paths: { runs: '.pipeline' }, features });
 
-const ROUTER = read('skills/smart/build-module-pipeline.md');
 const FULL = read('skills/build-module-pipeline.md');
 const FIX = read('skills/references/track-fix.md');
 const SMALL = read('skills/references/track-small.md');
@@ -178,7 +177,7 @@ describe('REQ-2057 — test-edit-check names the existing test files a diff chan
 
 describe('REQ-2058 — the FIX playbook', () => {
   test('red: AC-2058a the playbook holds the FIX steps: the finding list as the plan, the hand-back check, the tiers, the auditors the findings name, the review, the header', () => {
-    for (const must of ['The list is the plan', 'no planner', 'bite-check.mjs --since <base>', 'test-edit-check.mjs --since <base> --brief', 'track-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'tests added:', 'WEAK:', 'UNNAMED-TEST:', 'DELETED-TEST:', 'files changed:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'skipped (FIX: domain not named)', 'module-reviewer', 'MERGE-READY', 'Track: FIX', 'Phases:', 'module-report.template.md', 'full-pipeline.md', 'none (FIX: no human-only change)', '`sizing.md`', 'PLAN-PATH', 'none (FIX)', 'Base:', 'RENAMED-TEST:', 'HELPER-EDITED:', 'orchestrator verdict', 'no auditor domain named', 'not configured']) {
+    for (const must of ['The list is the plan', 'no planner', 'bite-check.mjs --since <base>', 'test-edit-check.mjs --since <base> --brief', 'track-check.mjs --since <base>', 'commands.typecheck', 'commands.tiers', 'tests added:', 'WEAK:', 'UNNAMED-TEST:', 'DELETED-TEST:', 'files changed:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'skipped (FIX: domain not named)', 'module-reviewer', 'MERGE-READY', 'Track: FIX', 'Phases:', 'module-report.template.md', 'the pipeline skill', 'none (FIX: no human-only change)', '`sizing.md`', 'PLAN-PATH', 'none (FIX)', 'Base:', 'RENAMED-TEST:', 'HELPER-EDITED:', 'orchestrator verdict', 'no auditor domain named', 'not configured']) {
       assert.ok(FIX.includes(must), `track-fix.md lacks "${must}"`);
     }
     assert.match(FIX, /one\s+run per\s+session/);
@@ -187,9 +186,7 @@ describe('REQ-2058 — the FIX playbook', () => {
     assert.match(FIX, /module-tester.{0,40}only/s);
     assert.ok(Buffer.byteLength(FIX) < 8 * 1024, `${Buffer.byteLength(FIX)} bytes: the FIX playbook is a fifth of the full skill or it is not a saving`);
   });
-  test('red: AC-2058b the router routes FIX to the playbook, the full skill points at it, size-task loads it, and it installs with the references', () => {
-    assert.match(ROUTER, /\| `FIX` \| \[`references\/track-fix\.md`\]\(references\/track-fix\.md\)/);
-    assert.match(ROUTER, /`4` FIX/);
+  test('red: AC-2058b the full skill points at the FIX playbook, size-task loads it, and it installs with the references (AM-27)', () => {
     assert.match(FULL, /references\/track-fix\.md/);
     assert.equal(sizer.LOAD.FIX, 'references/track-fix.md');
     assert.equal(sizer.EXIT.FIX, 4);
@@ -197,15 +194,14 @@ describe('REQ-2058 — the FIX playbook', () => {
     assert.equal(sizer.size('Track: ADDITIVE').exit, 1);
     const proj = tmp('kit-smart2-');
     copyKit(join(proj, 'builder'));
-    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', '--smart']);
+    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-fix.md')));
     assert.ok(existsSync(join(proj, '.claude/hooks/report-gate.cjs')), 'the report gate is copied with the other hooks');
     const j = prefix.measure({ root: proj, tool: 'claude-code' });
-    assert.equal(j.smart, true);
     const fix = j.groups.references.files.find((f) => f.path.endsWith('/track-fix.md'));
-    const full = j.groups.references.files.find((f) => f.path.endsWith('/full-pipeline.md'));
-    assert.ok(fix && full && fix.bytes * 4 < full.bytes, `FIX playbook ${fix?.bytes} against the full playbook ${full?.bytes}`);
+    const skill = j.groups.skill.files[0];
+    assert.ok(fix && skill && fix.bytes * 4 < skill.bytes, `FIX playbook ${fix?.bytes} against the skill ${skill?.bytes}`);
   });
 });
 
@@ -229,11 +225,10 @@ describe('REQ-2059 — a hand-back with a WEAK test is refused', () => {
   });
   test('red: AC-2059b the playbooks, the skill and the builder persona call a WEAK line a refusal', () => {
     for (const [name, text] of [['track-small.md', SMALL], ['track-medium.md', MEDIUM], ['track-fix.md', FIX]]) assert.match(text, /`WEAK:` line[^\n]*refusal/, name);
-    assert.match(ROUTER, /`WEAK:` line is a\s+refusal/);
     assert.match(FULL, /`WEAK:` line is a refusal/);
     assert.match(read('agents/module-builder.md'), /refuseWeak/);
     assert.match(read('agents/module-builder.md'), /tests added:/);
-    for (const text of [SMALL, MEDIUM, FIX, ROUTER, FULL]) assert.match(text, /test-edit-check/);
+    for (const text of [SMALL, MEDIUM, FIX, FULL]) assert.match(text, /test-edit-check/);
     for (const rel of ['adapters/claude-code.md', 'hooks/README.md', 'FEATURES.md']) assert.match(read(rel), /refuseWeak/, rel);
   });
 });
@@ -326,21 +321,13 @@ describe('REQ-2060 — the report gate (Stop, experimental-off)', () => {
 });
 
 describe('REQ-2061 — the header rule stands first in the texts', () => {
-  test('red: AC-2061a the full skill names size-task and the Track line before its first section; the router writes the line at step 1 and ends with it', () => {
+  test('red: AC-2061a the full skill names size-task and the Track line before its first section (AM-27: the router assertions left with the router)', () => {
     const intro = FULL.slice(0, FULL.indexOf('\n## '));
     assert.match(intro, /size-task\.mjs --brief/);
     assert.match(intro, /opens with that `Track:` line and a `Phases:` line \(REQ-2007\)/);
-    assert.match(ROUTER, /Write `Track: <track> — <reason>` into state\.md now/);
-    assert.match(ROUTER, /Base: <git rev-parse HEAD>/);
-    assert.match(ROUTER, /goes in \*\*verbatim\*\*/);
-    assert.match(ROUTER, /FIX, ADDITIVE and FULL always dispatch the builder/);
-    assert.match(ROUTER, /SEAT RULE BROKEN/);
-    assert.match(ROUTER, /Never end without them/);
-    assert.match(ROUTER, /done in this session without a seat open the same way/);
-    assert.ok(ROUTER.split('\n').length < 80 && Buffer.byteLength(ROUTER) < 6 * 1024, 'the router stays short');
     assert.ok(FULL.replace(/\n$/, '').split('\n').length < 400, 'the skill stays under 400 lines');
   });
-  test('red: AC-2061b the sizer\'s JSON carries the Track line the router writes', () => {
+  test('red: AC-2061b the sizer\'s JSON carries the Track line the skill writes', () => {
     const r = sizer.size('Fix src/report/sum.ts');
     assert.equal(r.trackLine, 'Track: SMALL — 1 source file named in report, no addition, no dependency');
   });

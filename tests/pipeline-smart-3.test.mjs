@@ -40,7 +40,6 @@ const sizeTask = (cwd, args) => sh(cwd, process.execPath, [join(PACK, 'scripts',
 const biteCheck = (cwd, args) => sh(cwd, process.execPath, [join(PACK, 'scripts', 'bite-check.mjs'), ...args]);
 const CMD = `${process.execPath} --test {files}`;
 
-const ROUTER = read('skills/smart/build-module-pipeline.md');
 const FULL = read('skills/build-module-pipeline.md');
 const ADDITIVE = read('skills/references/track-additive.md');
 const FIX = read('skills/references/track-fix.md');
@@ -100,44 +99,32 @@ describe('REQ-2062 — the brief verbatim; an unattended hint is set aside when 
     assert.equal(j.hint, 'FULL');
     assert.match(j.trackLine, /hint FULL set aside$/);
   });
-  test('red: AC-2062d the router writes the task whole, with the task\'s own hint or none', () => {
-    for (const must of ['heredoc', '**verbatim** and whole', 'never a summary', 'Size hint: <the task\'s own hint, else none>', 'REQ-2062']) {
-      assert.ok(ROUTER.includes(must), `the router lacks "${must}"`);
-    }
-    assert.match(ROUTER, /a hint is set\s+aside when the brief carries evidence/);
-  });
 });
 
-describe('REQ-2063 — the ADDITIVE playbook on the smart install', () => {
+describe('REQ-2063 — the ADDITIVE playbook', () => {
   test('red: AC-2063a track-additive.md holds the steps and stays under 8 KB', () => {
     assert.ok(Buffer.byteLength(ADDITIVE) < 8 * 1024, `${Buffer.byteLength(ADDITIVE)} bytes`);
-    for (const must of ['the brief is the plan', 'none (ADDITIVE)', '**only** when the brief leaves a decision about\nwhat to build open', 'bite-check.mjs --since <base>', 'test-edit-check', 'track-check', '`WEAK:` line is a refusal', 'tests added:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'domain not touched', 'orchestrator verdict', 'MERGE-READY', 'none (ADDITIVE: no human-only change)', 'Track: ADDITIVE — 2 modules named', 'A new bounded context is FULL: read `full-pipeline.md` instead', 'REQ-2063']) {
+    for (const must of ['the brief is the plan', 'none (ADDITIVE)', '**only** when the brief leaves a decision about\nwhat to build open', 'bite-check.mjs --since <base>', 'test-edit-check', 'track-check', '`WEAK:` line is a refusal', 'tests added:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'domain not touched', 'orchestrator verdict', 'MERGE-READY', 'none (ADDITIVE: no human-only change)', 'Track: ADDITIVE — 2 modules named', 'A new bounded context is FULL: read the pipeline skill instead', 'REQ-2063']) {
       assert.ok(ADDITIVE.includes(must), `track-additive.md lacks "${must}"`);
     }
     assert.match(ADDITIVE, /one test case/, 'the WEAK rule names the test case');
   });
-  test('red: AC-2063b the router, the skill, the sizer, the personas and both installs point at it; the default skill does not', () => {
-    assert.match(ROUTER, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]\(references\/track-additive\.md\)/);
-    assert.match(ROUTER, /\| `SOLO`, `SMALL` \| [^\n]*\| `references\/track-additive\.md` as ADDITIVE/);
-    assert.match(ROUTER, /\| `FULL`, `PLATFORM`, `RULINGS` \| `full-pipeline\.md`/);
+  test('red: AC-2063b the skill, the sizer, the personas and the install point at it; the skill keeps its own ADDITIVE row (AM-28)', () => {
     assert.match(FULL, /references\/track-additive\.md/);
     assert.match(FULL, /\| \*\*ADDITIVE\*\* \| a new field or operation on an existing module \| all of them/);
     assert.equal(sizer.LOAD.ADDITIVE, 'references/track-additive.md');
     const r = sizeTask(PACK, ['--text', 'Track: ADDITIVE', '--no-repo']);
     assert.equal(r.status, 1);
     assert.match(r.stdout, /^load: references\/track-additive\.md$/m);
-    assert.equal(sizer.size('Track: FULL').load, 'full-pipeline.md');
+    assert.equal(sizer.size('Track: FULL').load, 'the pipeline skill');
     for (const persona of ['agents/module-builder.md', 'agents/module-tester.md', 'agents/module-reviewer.md']) assert.match(read(persona), /none \(ADDITIVE\)/, persona);
-    for (const flag of [['--smart'], []]) {
-      const proj = tmp('kit-smart3-install-');
-      copyKit(join(proj, 'builder'));
-      const u = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', ...flag]);
-      assert.equal(u.status, 0, u.out);
-      assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-additive.md')), `${flag.join(' ') || 'default'}: the playbook installs`);
-      const skill = readFileSync(join(proj, '.claude/skills/build-module-pipeline/SKILL.md'), 'utf8');
-      if (flag.length) assert.match(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/);
-      else assert.doesNotMatch(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/, 'the default skill keeps the full playbook on ADDITIVE');
-    }
+    const proj = tmp('kit-smart3-install-');
+    copyKit(join(proj, 'builder'));
+    const u = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
+    assert.equal(u.status, 0, u.out);
+    assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-additive.md')), 'the playbook installs');
+    const skill = readFileSync(join(proj, '.claude/skills/build-module-pipeline/SKILL.md'), 'utf8');
+    assert.doesNotMatch(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/, 'the skill keeps its own ADDITIVE row');
   });
 });
 
@@ -226,6 +213,5 @@ describe('REQ-2064 — bite-check per test case and the derived test command', (
     assert.match('WEAK: test/a.test.ts passes at abc123', gate.WEAK_LINE);
     assert.doesNotMatch('the WEAK: lines are fixed', gate.WEAK_LINE);
     for (const [name, text] of [['track-small.md', SMALL], ['track-medium.md', MEDIUM], ['track-fix.md', FIX], ['track-additive.md', ADDITIVE]]) assert.match(text, /`WEAK:` line[^\n]*refusal/, name);
-    assert.match(ROUTER, /one test case passing at the base/);
   });
 });
