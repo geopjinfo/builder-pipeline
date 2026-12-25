@@ -7,10 +7,30 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **Smart mode, fourth round: the seat stays in the foreground, the brief is the task, one hand-back command and the
+  walk (`specs/pipeline-smart-4.spec.md` REQ-2065 to REQ-2069, AM-26 to AM-29; D203 to D207; EXPERIMENTS §31, not yet
+  measured).** The foreground guard answers a `Task` or `Agent` call that leaves `run_in_background` out with
+  `updatedInput` setting it false (the host's default is the background; six third-bed seats were stopped 600 seconds
+  after the session's last turn); the adapter settings block raises `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to one hour.
+  The report gate blocks a stop while `background_tasks` holds a running subagent, and when the run folder holds
+  `handback.json` or `walk.md` the last message must carry `HANDBACK: clean|refused` (a refusal with `Needs a human`)
+  and one `WALK n:` line per item. New `experimental-off` key `features.taskCapture`
+  (`hooks/claude-code/task-capture.cjs`, `UserPromptSubmit`): the session's first prompt is written byte for byte to
+  `<paths.logs>/tasks/<session>.md` and, when no run is open, to `<paths.runs>/task.md`; the router appends that file to
+  brief.md, so the brief is the task and never a summary. The dispatch header gains `BRIEF-PATH`, which the seat opens
+  first; a dispatch never carries a shell placeholder. New free check `run handback-check --since <base> --brief <file>
+  [--run <key>] [--track <T>] [--command …] [--medium] [--solo] [--shared …] [--json]`: bite-check, test-edit-check and
+  track-check in one process, `ADAPTED:` for a weak test that existed at the base, `LITERAL-MISSING:` for a quoted name
+  the diff does not carry, the walk list (`walk.md`: one item per expected sentence, a sweep mark, a control item on
+  FIX tracks), `handback.json`, last line `HANDBACK: clean` (exit 0), `refused` (1), error (2) or not configured (3).
+  `size-task` prints `--task` as an alias of `--brief` and its JSON carries `sentences`. The playbooks run the one
+  command and carry the walk; the builder persona opens the brief first and keeps every quoted name literally. Caps:
+  router 90 lines and 7 KB, FIX and ADDITIVE playbooks 10 KB, skill 420 lines, install 600,000 bytes.
 - **Smart mode, third round measured (EXPERIMENTS §31, D200).** sixth-01: `--smart` at f7ae5ef solved 47 of 50 at 0.89
   USD per run against E's 50 of 50 at 1.05 (0.85 times E, weak assertions 0.88 against 1.74, planner 0 of 50,
   `full-pipeline.md` loaded in 0 cells). seventh-01 replicated it: 46 of 50 at 0.91 USD. Pooled, 93 of 100 solved against the pre-registered 96 while every
-  cost rule held (0.86 times E). The default install stands and the `--smart` flag is removed by the pre-registered rule (D201, D202).
+  cost rule held (0.86 times E). The default install stands; the removal the pre-registered rule asked for (D201, D202) was set
+  aside by George (D203): `--smart` stays experimental-off while the faults behind the misses are fixed (pipeline-smart-4).
 - **Smart mode, third round: the brief verbatim, the ADDITIVE playbook and bite-check per test case
   (`specs/pipeline-smart-3.spec.md` REQ-2062 to REQ-2064; D197 to D199; EXPERIMENTS §31).** The router writes a
   text task into brief.md whole, with `Size hint: none` unless the task carries one; `size-task` sets a hint line

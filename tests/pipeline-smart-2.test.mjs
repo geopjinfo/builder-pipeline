@@ -185,7 +185,7 @@ describe('REQ-2058 — the FIX playbook', () => {
     assert.match(FIX, /One auditor runs when a finding names its domain/);
     assert.doesNotMatch(FIX, /At least one runs/);
     assert.match(FIX, /module-tester.{0,40}only/s);
-    assert.ok(Buffer.byteLength(FIX) < 8 * 1024, `${Buffer.byteLength(FIX)} bytes: the FIX playbook is a fifth of the full skill or it is not a saving`);
+    assert.ok(Buffer.byteLength(FIX) < 10 * 1024, `${Buffer.byteLength(FIX)} bytes: the FIX playbook is a quarter of the full skill or it is not a saving (10 KB since pipeline-smart-4 AM-29)`);
   });
   test('red: AC-2058b the router routes FIX to the playbook, the full skill points at it, size-task loads it, and it installs with the references', () => {
     assert.match(ROUTER, /\| `FIX` \| \[`references\/track-fix\.md`\]\(references\/track-fix\.md\)/);
@@ -205,7 +205,8 @@ describe('REQ-2058 — the FIX playbook', () => {
     assert.equal(j.smart, true);
     const fix = j.groups.references.files.find((f) => f.path.endsWith('/track-fix.md'));
     const full = j.groups.references.files.find((f) => f.path.endsWith('/full-pipeline.md'));
-    assert.ok(fix && full && fix.bytes * 4 < full.bytes, `FIX playbook ${fix?.bytes} against the full playbook ${full?.bytes}`);
+    // under a quarter of the full playbook until pipeline-smart-4; AM-29 sets the cap at 10 KB (the walk and the one-command hand-back)
+    assert.ok(fix && full && fix.bytes < 10 * 1024 && fix.bytes * 3 < full.bytes, `FIX playbook ${fix?.bytes} against the full playbook ${full?.bytes}`);
   });
 });
 
@@ -337,8 +338,8 @@ describe('REQ-2061 — the header rule stands first in the texts', () => {
     assert.match(ROUTER, /SEAT RULE BROKEN/);
     assert.match(ROUTER, /Never end without them/);
     assert.match(ROUTER, /done in this session without a seat open the same way/);
-    assert.ok(ROUTER.split('\n').length < 80 && Buffer.byteLength(ROUTER) < 6 * 1024, 'the router stays short');
-    assert.ok(FULL.replace(/\n$/, '').split('\n').length < 400, 'the skill stays under 400 lines');
+    assert.ok(ROUTER.split('\n').length < 90 && Buffer.byteLength(ROUTER) < 7 * 1024, 'the router stays short (AM-29)');
+    assert.ok(FULL.replace(/\n$/, '').split('\n').length < 420, 'the skill stays under 420 lines (AM-29)');
   });
   test('red: AC-2061b the sizer\'s JSON carries the Track line the router writes', () => {
     const r = sizer.size('Fix src/report/sum.ts');

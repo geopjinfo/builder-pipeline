@@ -3,7 +3,7 @@
  * size-task — the size of a task before its diff exists (specs/pipeline-smart.spec.md REQ-2051, D175). Rule and
  * reading: scripts/lib/size-task.cjs.
  *
- *   npx builder-pipeline run size-task --brief <file> | --text "<brief>" [--medium [6]] [--solo [2]] [--max-files 4] [--src a,b] [--protected a,b] [--repo <dir> | --no-repo] [--json]
+ *   npx builder-pipeline run size-task --brief <file> | --task <file> | --text "<brief>" [--medium [6]] [--solo [2]] [--max-files 4] [--src a,b] [--protected a,b] [--repo <dir> | --no-repo] [--json]
  * (folder layout: node scripts/size-task.mjs …)
  *
  * Reads the brief and prints `SIZE: <track> — <reason>` and `load: <playbook>`: the track the brief supports before
@@ -26,7 +26,7 @@ const { runHint, projectRoot } = require('./lib/run-hint.cjs');
 const track = require('./lib/track-check.cjs');
 const lib = require('./lib/size-task.cjs');
 
-const USAGE = `usage: ${runHint('size-task')} --brief <file> | --text "<brief>" [--medium [${track.DEFAULT_MEDIUM_FILES}]] [--solo [${track.DEFAULT_SOLO_FILES}]] [--max-files ${track.DEFAULT_MAX_FILES}] [--src <dir,dir>] [--protected <path,path>] [--repo <dir> | --no-repo] [--json]`;
+const USAGE = `usage: ${runHint('size-task')} --brief <file> | --task <file> | --text "<brief>" [--medium [${track.DEFAULT_MEDIUM_FILES}]] [--solo [${track.DEFAULT_SOLO_FILES}]] [--max-files ${track.DEFAULT_MAX_FILES}] [--src <dir,dir>] [--protected <path,path>] [--repo <dir> | --no-repo] [--json]`;
 const fail = (msg) => {
   console.error(`size-task: ${msg} — ${USAGE}`);
   process.exit(2);
@@ -54,7 +54,7 @@ for (let i = 0; i < argv.length; i++) {
   if (a === '--help' || a === '-h') {
     console.log(USAGE);
     process.exit(0);
-  } else if (a === '--brief') opts.brief = value();
+  } else if (a === '--brief' || a === '--task') opts.brief = value(); // --task: the task file the capture hook wrote (REQ-2066)
   else if (a === '--text') opts.text = value();
   else if (a === '--medium') opts.medium = optional(track.DEFAULT_MEDIUM_FILES);
   else if (a === '--solo') opts.solo = optional(track.DEFAULT_SOLO_FILES);
@@ -69,7 +69,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--json') opts.json = true;
   else fail(`unknown flag "${a}"`);
 }
-if (opts.brief === null && opts.text === null) fail('--brief <file> or --text "<brief>" is required');
+if (opts.brief === null && opts.text === null) fail('--brief <file>, --task <file> or --text "<brief>" is required');
 
 let text = opts.text;
 if (opts.brief !== null) {

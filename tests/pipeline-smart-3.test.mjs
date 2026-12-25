@@ -110,7 +110,7 @@ describe('REQ-2062 — the brief verbatim; an unattended hint is set aside when 
 
 describe('REQ-2063 — the ADDITIVE playbook on the smart install', () => {
   test('red: AC-2063a track-additive.md holds the steps and stays under 8 KB', () => {
-    assert.ok(Buffer.byteLength(ADDITIVE) < 8 * 1024, `${Buffer.byteLength(ADDITIVE)} bytes`);
+    assert.ok(Buffer.byteLength(ADDITIVE) < 10 * 1024, `${Buffer.byteLength(ADDITIVE)} bytes (10 KB since pipeline-smart-4 AM-29)`);
     for (const must of ['the brief is the plan', 'none (ADDITIVE)', '**only** when the brief leaves a decision about\nwhat to build open', 'bite-check.mjs --since <base>', 'test-edit-check', 'track-check', '`WEAK:` line is a refusal', 'tests added:', 'security-auditor', 'invariant-auditor', 'standards-auditor', 'vuln-auditor', 'domain not touched', 'orchestrator verdict', 'MERGE-READY', 'none (ADDITIVE: no human-only change)', 'Track: ADDITIVE — 2 modules named', 'A new bounded context is FULL: read `full-pipeline.md` instead', 'REQ-2063']) {
       assert.ok(ADDITIVE.includes(must), `track-additive.md lacks "${must}"`);
     }

@@ -18,20 +18,19 @@ handoff pack, no planner.
 
 ## Phase 2 — the change
 
-**SMALL, `features.sessionBuilds` off:** dispatch `module-builder` once, in the foreground, with the fixed header
-(`MODULE / TRACK / PLAN-PATH / BOARD-PATH / YOUR-TASK / RETURN-SHAPE`), the brief's files and the rule: TDD per
-change, red then green, nothing outside the brief's files, return the diff summary with a test result line, the
-bite-check line and `files changed: n (unplanned: m)`.
+**SMALL, `features.sessionBuilds` off:** dispatch `module-builder` once, in the foreground (`run_in_background: false`
+written in the call), with the fixed header (`MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / YOUR-TASK /
+RETURN-SHAPE`), the brief's files and the rule: TDD per change, red then green, nothing outside the brief's files,
+return the diff summary with a test result line, the bite-check line and `files changed: n (unplanned: m)`.
 
 **SOLO, or SMALL with `features.sessionBuilds` on:** the orchestrator edits: a red test first, one change at a time,
 nothing outside the brief's files. No seat.
 
-Then measure what happened:
+Then measure what happened, one command (REQ-2067; it runs `node scripts/track-check.mjs --since <base>`, `node scripts/bite-check.mjs --since <base>` and test-edit-check and ends with
+`HANDBACK: clean` or `HANDBACK: refused (<reasons>)`, quoted in the report):
 
 ```
-node scripts/track-check.mjs --since <base> [--medium] [--solo] [--shared <profile §5 files>]
-node scripts/bite-check.mjs --since <base>
-node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
+node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --run <key> --track <SMALL|SOLO> [--medium] [--solo] [--shared <profile §5 files>]
 ```
 
 - `SMALL:` or `SOLO:` (exit 0): stay. A `SMALL:` line on a SOLO run continues as SMALL: one `module-builder`
@@ -49,7 +48,7 @@ node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
 - A new public operation, a permission key or a protected path in the diff is your reading, not git's: it escalates
   the same way (REQ-2023).
 
-The hand-back check still applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when
+`claims-check` also applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when
 the return wrote counts; a failure goes back to the same builder as `FIX-n` rows, two retries at most.
 
 ## Phase 3 — the orchestrator runs the tiers

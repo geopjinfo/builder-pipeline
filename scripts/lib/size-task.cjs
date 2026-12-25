@@ -180,6 +180,45 @@ function findingsOf(text) {
   return { items, verified: items > 0, list: items >= 2 };
 }
 
+/** The words that make a sentence a sweep: it names a set, and the test must enumerate the set (REQ-2068). */
+const SWEEP_WORD = /\b(?:every|all|any|no|none|never|nothing)\b/i;
+/** A sentence end: a period, question or exclamation mark followed by a space or the end, or a line break. */
+const SENTENCE_END = /(?<=(?<!\be\.g|\bi\.e|\betc)[.!?])\s+|\n{2,}/;
+
+/**
+ * The expected-behaviour sentences of a brief's finding blocks (REQ-2068, D206): for each enumerated finding, the
+ * sentences that carry a verified phrase (`Expected:`, `should return`, `reproduced` …) or a sweep word. The walk the
+ * orchestrator does at hand-back probes one item each. A finding block without such a sentence yields nothing.
+ * @returns {{ finding: number, text: string, sweep: boolean }[]}
+ */
+function expectedSentences(text) {
+  const body = String(text || '');
+  const starts = [...body.matchAll(FINDING_ITEM)].map((m) => m.index);
+  const anywhere = VERIFIED_PHRASES.some((re) => re.test(body));
+  const out = [];
+  let n = 0;
+  starts.forEach((at, i) => {
+    const block = body.slice(at, i + 1 < starts.length ? starts[i + 1] : body.length);
+    const labelled = LABELLED_ITEM.test(block.split('\n')[0]);
+    const own = VERIFIED_PHRASES.some((re) => re.test(block));
+    if (!(own || (labelled && anywhere))) return;
+    n += 1;
+    // the brief's own number when the first line carries one, else the count of verified findings
+    const numbered = /\d+/.exec(block.split('\n')[0]);
+    const finding = numbered ? Number(numbered[0]) : n;
+    // the first line is the finding's title: drop its label, strip bold marks, join the wrapped lines of a paragraph
+    const flat = block.replace(/^[\s>*_#-]*(?:\*\*)?[^*\n]*?\d+\s*[:.)—-]?\s*(?:\*\*)?/, '').replace(/\*\*/g, '').replace(/(?<!\n)\n(?!\n)/g, ' ');
+    const sentences = flat.split(SENTENCE_END).map((x) => x.replace(/^[\s*_>-]+|[\s*_]+$/g, '')).filter(Boolean);
+    for (const sentence of sentences) {
+      const verified = VERIFIED_PHRASES.some((re) => re.test(sentence));
+      const sweep = SWEEP_WORD.test(sentence);
+      if (!verified && !sweep) continue;
+      out.push({ finding, text: sentence.replace(/^expected(?: behaviou?r| result| output)?\s*:\s*/i, 'expected: '), sweep });
+    }
+  });
+  return out;
+}
+
 /**
  * The reading of one brief.
  * @param {string} text  the brief
@@ -216,7 +255,7 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
   const evidence = findings.list || files.length > 0 || modules.length > 0 || signals.length > 0 || additions.length > 0;
   const word = trackWord(hint && hint.value);
   const setAside = Boolean(word) && human === 'none' && evidence;
-  const finish = (track, reason) => ({ ok: true, track, reason: setAside ? `${reason}; the ${hint.line === 'track' ? 'Track:' : 'Size hint:'} line says ${word}, set aside: Human: none and the brief carries its own evidence` : reason, trackLine: `Track: ${track} — ${setAside ? `${reason}; hint ${word} set aside` : reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, hintSetAside: setAside, human, words, files, modules, additions, signals, findings: findings.items, named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
+  const finish = (track, reason) => ({ ok: true, track, reason: setAside ? `${reason}; the ${hint.line === 'track' ? 'Track:' : 'Size hint:'} line says ${word}, set aside: Human: none and the brief carries its own evidence` : reason, trackLine: `Track: ${track} — ${setAside ? `${reason}; hint ${word} set aside` : reason}`, load: LOAD[track] || FULL_PLAYBOOK, exit: EXIT[track] ?? 1, hint: hint ? hint.value : null, hintSetAside: setAside, human, words, files, modules, additions, signals, findings: findings.items, sentences: expectedSentences(body), named: { source: files, other, modules: repoNamed.map((m) => m.name) } });
 
   // (1) the brief names the track
   if (word && !setAside) {
@@ -254,4 +293,4 @@ function size(text, { maxFiles = trackCheck.DEFAULT_MAX_FILES, medium = null, so
 /** The two lines to print: the answer and the playbook to load. */
 const render = (r) => [`SIZE: ${r.track} — ${r.reason}`, `load: ${r.load}`];
 
-module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths, repoModules, mentionedModules, nameForms, findingsOf, GENERIC_MODULE, MODULE_FOLDERS };
+module.exports = { TRACKS, LOAD, FULL_PLAYBOOK, EXIT, size, render, hintOf, trackWord, namedPaths, repoModules, mentionedModules, nameForms, findingsOf, expectedSentences, SWEEP_WORD, GENERIC_MODULE, MODULE_FOLDERS };

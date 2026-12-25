@@ -21,36 +21,57 @@ table: Task = the finding's title, Cites = `brief: finding n`, Test-seed = its e
 
 ## Phase 2 — the change
 
-Dispatch `module-builder` in the foreground with the fixed header (`MODULE / TRACK / PLAN-PATH / BOARD-PATH /
-YOUR-TASK / RETURN-SHAPE`). `PLAN-PATH` is `none (FIX)`: there is no plan.md; the board's `FIX-n` rows and the
-ordered finding list, pasted **last** in the dispatch, are the plan. One dispatch for the list (with
-`features.builderBatch` on, batches of its `rows`). Give the builder five rules. Write one red test per finding first,
-as the expected behaviour reads. Make the smallest change that turns it green. Touch only the files the findings name
-and the documents the brief names or that describe the changed behaviour (each listed in `files changed:` with the
-reason `brief: documentation`). Never rename, move or delete a test file; in an existing test change only the assertion
-lines a finding contradicts, never a `test(` or `it(` case, and name that file and finding in the return. Return a test
-result line, the bite-check line, `files changed: n (unplanned: m)` and `tests added: <files>`.
+Dispatch `module-builder` in the foreground, `run_in_background: false` written in the call, with the fixed header
+(`MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / YOUR-TASK / RETURN-SHAPE`). `PLAN-PATH` is `none (FIX)`: there
+is no plan.md; the board's `FIX-n` rows and `BRIEF-PATH` (the builder opens it first) are the plan. Paste the finding
+list whole, last in the dispatch, only when the seat cannot read `<runs>`; never a summary, never a shell placeholder.
+One dispatch for the list (with `features.builderBatch` on, batches of its `rows`). Give the builder seven rules: (1)
+one red test per finding first, as the expected behaviour reads; (2) the smallest change that turns it green; (3) touch
+only the files the findings name and the documents the brief names or that describe the changed behaviour (each listed
+in `files changed:` with the reason `brief: documentation`); (4) never rename, move or delete a test file, and in an
+existing test change only the assertion lines a finding contradicts, never a `test(` or `it(` case, naming that file
+and finding in the return; (5) use every identifier, path, status and message the brief quotes literally, never
+improved: a hand-back that says it chose another wording is a `FIX-n` row, not a note (REQ-2069); (6) a guard added to
+a route layer keeps the existing not-found and public-route decisions ahead of it, and a convention or budget document
+the brief names is read before the change; (7) return a test result line, the bite-check line, `files changed: n
+(unplanned: m)` and `tests added: <files>`.
 
-The hand-back check, before any other seat:
+The hand-back check, before any other seat: `claims-check` only when the return wrote counts, then the one hand-back
+command (REQ-2067):
 
 ```
 node scripts/claims-check.mjs --run <key> --extended        # when the return wrote counts into the board
-node scripts/bite-check.mjs --since <base> [--command "<commands.tier, {tier} = unit> {files}"]   # the command when §16 has no commands.affected
-node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
-node scripts/track-check.mjs --since <base>                  # a reading on FIX, not a gate: FIX admits several modules
+node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --run <key> --track FIX [--command "<commands.tier, {tier} = unit> {files}"]
 ```
 
-- A `WEAK:` line is a refusal: the hand-back is not accepted. Paste the `WEAK:` lines back to the same builder as
-  `FIX-n` rows (the test must fail at the base), re-dispatch now; two retries, then stop and record it.
+It runs `node scripts/bite-check.mjs --since <base>`, `node scripts/test-edit-check.mjs --since <base> --brief <file>`
+and `node scripts/track-check.mjs --since <base>` in one process, writes `<runs>/<key>/handback.json` and `walk.md`,
+and ends with `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`. Quote that line in the report; a
+refusal is never a pass (a `Needs a human` row per reason that stays).
+
+- A `WEAK:` line is a refusal. Paste the `WEAK:` lines back to the same builder as `FIX-n` rows, re-dispatch now;
+  two retries, then stop and record it. `ADAPTED:` is recorded, not refused.
+- A `LITERAL-MISSING:` line names something the brief quotes that the diff does not carry: a `FIX-n` row (REQ-2069).
 - `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` is a `FIX-n` row: restore the file (or move it back) and put the
-  new assertion in a new test file. When a finding's expected behaviour contradicts the old assertion, the edit stays,
-  changes the fewest lines, and the report names the file and the finding under `Needs a human`: a reviewer, and a
+  new assertion in a new test file. When a finding's expected behaviour contradicts the old assertion, the edit stays
+  and changes the fewest lines. The report names the file and the finding under `Needs a human`. A reviewer, and a
   grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:` and
   `EXTENDED:` are recorded, not refused.
 - An unplanned file in `files changed:` without a reason is a `FIX-n` row (REQ-2036); a refactor beside a fix is a
   `SPLIT` finding, not a change.
-- `track-check` on FIX: the file and module limits do not apply. A new dependency, a permission key or a protected
-  path in its reading is rule 2: the full playbook from Phase 1.
+- A `TRACK: ESCALATE:` line on FIX for files or modules is a reading, not a refusal: those limits do not apply here.
+  Only a new dependency, a permission key or a protected path in it is rule 2: the full playbook from Phase 1.
+
+**The walk (REQ-2068): yours, after `HANDBACK: clean`, no seat.** `walk.md` lists one item per expected-behaviour
+sentence of the brief, a sweep marked, and a control item. Do one request or one focused test run per item against the
+application, and read the diff for the sentence; a finding with several items gets one run that
+asserts them all (one per finding at most). A sweep (`every`, `all`, `no …`, `nothing`) is enumerated from the machine-readable source (the API
+document's operations, a schema, a route table), no hand-written exclusion; a batch rule gets one atomicity test (one
+bad row, nothing written). The control item sends one request to a URL the application does not route with the
+lowest-privilege credential: its status equals the base's (the base's not-found handler, or a `git worktree` of
+`<base>`, says which); 401 or 403 there is a `fail`; no HTTP surface: `WALK n: none (no HTTP surface) → — → pass`. A
+`fail` is a `FIX-n` row. The report carries a `Walk:` block, one line per item: `WALK n: <command> → <observed> →
+pass|fail`; after a refusal that stays, `WALK n: not run (hand-back refused) → — → fail`.
 
 ## Phase 3 — the tiers
 

@@ -287,6 +287,11 @@ const FEATURES = {
    * a Stop hook that holds the session's last message until it carries `Track:` and `Phases:` while a run is open
    * (scope `run`, the foreground guard's reading) or always (scope `project`). Copied, never armed. */
   reportGate: { defaults: { state: 'experimental-off', openHours: 12, scope: 'run' }, requires: [], experiment: '§31' },
+  /* The task capture (specs/pipeline-smart-4.spec.md REQ-2065, D203): hooks/claude-code/task-capture.cjs, a UserPromptSubmit
+   * hook that writes the first prompt of a session byte for byte to `<paths.logs>/tasks/<session>.md` and, when no run
+   * is open, to `<paths.runs>/task.md`, so that the brief the router writes is the task and not a summary of it (32 of
+   * 100 smart cells wrote a summary). Copied, never armed. */
+  taskCapture: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§31' },
   /* Usage windows (specs/accounts-usage-2.spec.md, EXPERIMENTS.md §30): a subscription account's five-hour and
    * seven-day windows from the status line, read as one more usage reader; the capacity record carries the time a
    * held account comes back and the loop runner parks until it, up to resumeHoldMaxMinutes (D171 to D174). */

@@ -95,7 +95,7 @@ The numbers behind each row:
 | AC-2037a | REQ-2037 | assert | a fresh project | `unpack --tool claude-code` | no `.claude/skills/caveman`, no `.claude/agents/repo-auditor.md`; the lock has `noExtras: true` |
 | AC-2037b | REQ-2037 | assert | the same | `unpack --tool claude-code --extras` | both present; the lock has `noExtras: false` |
 | AC-2037c | REQ-2037 | assert | a lock with `noExtras: false` from an older install | `upgrade` | the extras are installed again |
-| AC-2037d | REQ-2037 | assert | the default install for Claude Code | measure | at most 575,000 bytes by the harness measure, every file under `.claude/` plus every `.md`, `.json`, `.txt` and `.yml` file installed (658,161 in third-01; 512,698 measured on this branch; the cap was 540,000 until pipeline-smart-2 AM-21 raised it for files loaded on demand; 563,812 measured there) |
+| AC-2037d | REQ-2037 | assert | the default install for Claude Code | measure | at most 600,000 bytes (575,000 before pipeline-smart-4 AM-29) by the harness measure, every file under `.claude/` plus every `.md`, `.json`, `.txt` and `.yml` file installed (658,161 in third-01; 512,698 measured on this branch; the cap was 540,000 until pipeline-smart-2 AM-21 raised it for files loaded on demand; 563,812 measured there) |
 | AC-2037e | REQ-2037 | assert | README, FEATURES.md, UNPACK.md, skills-extra/README.md, the setup skill | read | each says the extras need `--extras` |
 | AC-2038a | REQ-2038 | assert | a profile with the template placeholder | `unpack --tool claude-code` | strong agents carry `model: sonnet`, the output names the defaults |
 | AC-2038b | REQ-2038 | assert | `adapters/lib/claude-code.cjs` and `cli.js` | read | both tier tables say `strong: 'sonnet'` |
