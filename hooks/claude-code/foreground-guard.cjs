@@ -23,8 +23,17 @@
  * A `Task` or `Agent` call (the dispatch tool, under its older and newer name) with `run_in_background` true is denied
  * under the same reading as a timer: while a run is open, or always with `scope: project`. A foreground dispatch passes.
  *
- * Protocol: stdin JSON; exit 2 with the reason on stderr blocks the call; exit 0 allows it. A failure in the hook
- * allows the call. The feature key `features.foregroundGuard` gates it: off, or no trusted profile, means the hook
+ * THE THIRD RULE (specs/pipeline-smart-4.spec.md AM-26, D205). A dispatch that leaves `run_in_background` out takes the
+ * host's default, and with nothing configured a subagent spawned from the main conversation starts in the background.
+ * On the third bed 96 of 113 smart dispatches wrote the flag as false and none ran in the background; the 17 that left
+ * it out all did, and the headless session stopped six of them 600 seconds after the orchestrator's last turn. With the
+ * key on, every `Task` or `Agent` input without the flag is answered with `updatedInput` carrying
+ * `run_in_background: false` (PreToolUse `hookSpecificOutput`), run open or not: the answer only pins the foreground
+ * default the rule already asks for. A true flag is still denied.
+ *
+ * Protocol: stdin JSON; exit 2 with the reason on stderr blocks the call; exit 0 allows it, with the updated input as
+ * `{ "hookSpecificOutput": { "hookEventName": "PreToolUse", "updatedInput": … } }` on stdout when the flag is set. A
+ * failure in the hook allows the call. The feature key `features.foregroundGuard` gates it: off, or no trusted profile, means the hook
  * passes. Arming is a person's deliberate act: copy this file and `hook-trust.cjs` to `.claude/hooks/` and add the
  * `PreToolUse` entry running `node .claude/hooks/foreground-guard.cjs` (adapters/claude-code.md § Settings).
  */
@@ -68,16 +77,21 @@ function openRuns(root, runs, openHours, now = Date.now()) {
  * @param {object} input     the hook input (`tool_name`, `tool_input`, `cwd`, …)
  * @param {object} settings  merged pipeline settings (`features.foregroundGuard`, `paths.runs`)
  * @param {{ root?: string, now?: number }} [options]
- * @returns {{ block: false } | { block: true, reason: string }}
+ * @returns {{ block: false, update?: object } | { block: true, reason: string }}  `update` is the dispatch input with
+ *   `run_in_background: false` set (AM-26), returned for every allowed dispatch that left the flag out while the key is on
  */
 function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}) {
   if (!input) return { block: false };
   const timer = TIMER_TOOLS.includes(input.tool_name);
-  const background = DISPATCH_TOOLS.includes(input.tool_name) && input.tool_input?.run_in_background === true;
-  if (!timer && !background) return { block: false };
+  const dispatch = DISPATCH_TOOLS.includes(input.tool_name);
+  const background = dispatch && input.tool_input?.run_in_background === true;
+  if (!timer && !dispatch) return { block: false };
   const feature = settings?.features?.foregroundGuard;
   const state = feature?.state ?? 'experimental-off';
   if (!/^(on|experimental-on)$/.test(state)) return { block: false };
+  // a foreground dispatch: pin the flag so that the host's background default never applies (AM-26, D205)
+  if (dispatch && !background && input.tool_input?.run_in_background !== false) return { block: false, update: { ...(input.tool_input && typeof input.tool_input === 'object' ? input.tool_input : {}), run_in_background: false } };
+  if (dispatch && !background) return { block: false }; // the flag is written false: nothing to pin, nothing to block
   const runs = String(settings?.paths?.runs ?? '.pipeline');
   const rule = timer
     ? '  Every seat runs in the foreground (REQ-2004, REQ-2022): dispatch it and wait for its return in the same step. No timer, wake-up or sleep waits for a seat.'
@@ -122,6 +136,7 @@ if (require.main === module) {
     process.stderr.write(`${result.reason}\n`);
     process.exit(2);
   }
+  if (result.update) process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: result.update } })}\n`);
   process.exit(0);
 }
 

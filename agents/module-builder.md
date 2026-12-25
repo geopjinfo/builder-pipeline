@@ -25,6 +25,13 @@ invariants with reference implementations (§7), and gates (§8).
 5. **Stay in lane.** You never edit protected paths (profile §4); you never redesign; you never
    spawn another agent.
 
+**Open the brief first.** Your dispatch header carries `BRIEF-PATH`, the run's brief with the task text whole (REQ-2066):
+read it before the board and before any source file; a summary in the dispatch is never the task. Use every identifier,
+path, status and message the brief quotes literally, never improved: when the code's own convention points another
+way, follow the brief and name the tension in your return (REQ-2069). A guard you add to a route layer keeps the
+existing not-found and public-route decisions ahead of it. A convention or budget document the brief names is read
+before the change.
+
 **Build from the plan.** You are handed the path to `.pipeline/<moduleKey>/plan.md` (the planner's
 distilled, doc-cited plan + `## Tasks`). Implement exactly that plan — it is your scoped context,
 so you don't re-read whole specs; read the sections the plan cites, not whole documents. If the plan
@@ -112,8 +119,8 @@ forced a stop).
 **You do not own the gate.** The orchestrator runs the claims check, the tester, the four auditors,
 the docs maintainer, and the final reviewer, and will re-dispatch you with a precise loop-back list
 if anything fails. When you receive a loop-back list, fix exactly those items and report what
-changed — do not redesign. On the **narrow FIX lane** you receive only a `file:line` list with its
+changed — do not redesign. On a **loop-back** you receive only a `file:line` list with its
 cites, minimal fixes and the tests to run — no plan: localize, repair, validate with those tests, and
-do not widen the fix beyond the list. If run **standalone** (outside the pipeline), run the
+do not widen the fix beyond the list. The FIX track is not this lane: its rules stand above. If run **standalone** (outside the pipeline), run the
 `module-readiness-check` skill and the `standards-auditor` yourself and resolve every blocker
 before declaring done.

@@ -63,8 +63,11 @@ but without the frontmatter transform.
 
 ```json
 {
-  "env": { "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1" },
+  "env": { "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "3600000" },
   "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/task-capture.cjs\"" }] }
+    ],
     "PreToolUse": [
       { "matcher": "Read",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/registry-read-guard.cjs\"" }] },
@@ -92,6 +95,17 @@ but without the frontmatter transform.
 
 Take only the entries whose feature you switched on in §16. **Hooks and settings are read at
 session start**: an entry added mid-session does nothing until the next session.
+
+### The headless wait ceiling: raise it to one hour
+
+A headless session (`claude -p`) that ends its turn while a seat runs in the background waits
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (600,000 ms by default) for the seat and then stops it; six
+third-bed runs lost their builder that way (AM-27, D205). The guard keeps every dispatch in the
+foreground (AM-26); this line is the safety net for a seat that still runs in the background: the
+session waits up to 3,600,000 ms for its result. Measured on Claude Code 2.1.356: the default
+stopped a seat 600 s after the last turn; 900,000 let a 712 s seat finish; **`0` is not "wait
+forever", it stops a background task five seconds after the result.** The run's own wall cap bounds
+a seat that never returns.
 
 ### Subagent spawn depth: set it to 1
 
@@ -135,9 +149,10 @@ defaults, and the advisory hooks say they did not run.
 | `reanchor-after-compact.cjs` | `SessionStart` · `compact` | After a compaction, hands the session each run in flight: its `state.md` with the `Now:` line, the board and its first open phase, and the open `FIX-n` rows copied verbatim. It reads files only and makes no model call; no run in flight means no output. The orchestrator still re-reads the files: this only stops a summary from losing where they are | `reanchor` on · `maxRuns` · `paths.runs` · `paths.boards` |
 | `reviewer-write-guard.cjs` | `PreToolUse` · `Write\|Edit\|MultiEdit` | The reviewer may write exactly one kind of file: its review, `<runs>/<key>/review-pass<n>.md`. Every other write by that seat is blocked. A grant of Write to one file is only a grant if something enforces the one file | `reviewTemplate` on · `paths.runs` |
 | `secret-write-guard.cjs` | `PreToolUse` · `Write\|Edit\|MultiEdit` | The content of a Write and the new text of an Edit or MultiEdit is scanned with the outbound guard's secret shapes (`scripts/lib/outbound-guard.cjs` SHAPES, D88); a hit denies the write naming the kind, never the text. A path in `features.secretScan.allow` passes. The shapes and the loader come through hook trust; untrusted, the hook passes and says so — the pre-commit scan (`hooks/secret-scan-precommit.sh`, any tool) still holds | `secretScan` on · `allow` |
-| `foreground-guard.cjs` | `PreToolUse` · `ScheduleWakeup\|CronCreate\|Monitor\|Task\|Agent` | While a pipeline run is open (any file in a `<paths.runs>/<key>/` folder written in the last `openHours`; or always, with `scope: "project"`), a timer tool call by the orchestrator is denied with the foreground rule as the reason (REQ-2004, REQ-2022), and so is a seat dispatch (`Task` or `Agent`) with `run_in_background: true` (REQ-2033): the seat is dispatched in the foreground and waited for in the same step. Off, or without a trusted profile, the hook passes. A failure in the hook allows the call | `foregroundGuard` on · `openHours` · `scope` · `paths.runs` |
+| `task-capture.cjs` | `UserPromptSubmit` | Writes the first prompt of a session byte for byte to `<paths.logs>/tasks/<session>.md` and, when no run is open, to `<paths.runs>/task.md`; the router's step 1 copies that file into brief.md so that the brief is the task, not a summary (REQ-2065). A later prompt of the session changes nothing; an empty prompt writes nothing. Off, or without a trusted profile, the hook writes nothing | `taskCapture` on · `paths.logs` · `paths.runs` |
+| `foreground-guard.cjs` | `PreToolUse` · `ScheduleWakeup\|CronCreate\|Monitor\|Task\|Agent` | While a pipeline run is open (any file in a `<paths.runs>/<key>/` folder written in the last `openHours`; or always, with `scope: "project"`), a timer tool call by the orchestrator is denied with the foreground rule as the reason (REQ-2004, REQ-2022), and so is a seat dispatch (`Task` or `Agent`) with `run_in_background: true` (REQ-2033): the seat is dispatched in the foreground and waited for in the same step. Every other dispatch is answered with `updatedInput` that sets `run_in_background: false`, so the host's background default never applies (AM-26: on the third bed the 17 dispatches that left the flag out all ran in the background). Off, or without a trusted profile, the hook passes. A failure in the hook allows the call | `foregroundGuard` on · `openHours` · `scope` · `paths.runs` |
 | `handback-gate.cjs` | `SubagentStop` · `module-builder` | When the builder seat (`features.handbackGate.seats`) hands back, its last message must carry a test result line (the tier or test command output, or `tests:`), the bite-check line (`BITE:`, `WEAK:` or `no test files changed`) and the `files changed: n (unplanned: m)` line of its finish contract (REQ-2036). A missing line returns `decision: block` with a reason that names the missing lines; the seat completes its report in the same dispatch (REQ-2045). With `refuseWeak` (the default) a `WEAK:` line that names a test file is blocked too: the seat makes the test fail at the base before it hands back (REQ-2059). Another seat, `stop_hook_active` true, the key off or an untrusted profile passes | `handbackGate` on · `seats` · `refuseWeak` |
-| `report-gate.cjs` | `Stop` | When the session ends while a pipeline run is open (a file in `<paths.runs>/<key>/` written in the last `openHours`; or always, with `scope: "project"`), its last message must carry a `Track: <TRACK>` line and a `Phases:` line, the report header (REQ-2007, REQ-2017). A missing line returns `decision: block` with a reason that names it; the session adds the header and stops (REQ-2060). `stop_hook_active` true, the key off, no open run or an untrusted profile passes | `reportGate` on · `openHours` · `scope` · `paths.runs` |
+| `report-gate.cjs` | `Stop` | While a run is open, a stop with a running subagent in `background_tasks` is blocked even when `stop_hook_active` is true (AM-28); a run folder with `handback.json` or `walk.md` also requires the `HANDBACK:` line and the `WALK n:` lines (REQ-2067, REQ-2068). When the session ends while a pipeline run is open (a file in `<paths.runs>/<key>/` written in the last `openHours`; or always, with `scope: "project"`), its last message must carry a `Track: <TRACK>` line and a `Phases:` line, the report header (REQ-2007, REQ-2017). A missing line returns `decision: block` with a reason that names it; the session adds the header and stops (REQ-2060). `stop_hook_active` true, the key off, no open run or an untrusted profile passes | `reportGate` on · `openHours` · `scope` · `paths.runs` |
 | `lane-gate.cjs` | `TaskCompleted` · `Stop` | Runs the lane's gate (its test command) before a headless worker may call its work done. Exit 0 lets the completion through; a failed gate returns exit 2 with the gate output as the reason, so the verdict stays open. The kit writes this entry into a lane's `--settings` pin only, with the marker `builder-pipeline-lane-gate`, so the entry can be found and removed; it never enters a project's live settings | `accounts` on · the lane's gate command |
 | `lane-shell-allow.cjs` | `PreToolUse` · `Bash` | The loop worker's gate command in its two normalised forms (D69): with a `cd <own worktree> &&` prefix (no `..`, no other directory, no second command) or one `\| head -n N` / `\| tail -n N`. An accepted command answers `permissionDecision: allow`; any other command gets no answer and the exact allow list denies it as before. Written into the loop's `--settings` pin only, with the marker `builder-pipeline-lane-gate` | `boardLoop` on · the lane's gate command and worktree |
 

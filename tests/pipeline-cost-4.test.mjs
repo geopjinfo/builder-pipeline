@@ -74,7 +74,8 @@ describe('REQ-2033 — the foreground guard denies a background seat dispatch', 
   test('red: AC-2033c a foreground dispatch passes, with the flag absent or false', () => {
     const root = tmp('fg4-');
     write(root, '.pipeline/k1/state.md', 'Now: phase 2\n');
-    assert.deepEqual(guard.decide({ tool_name: 'Task', tool_input: { subagent_type: 'module-builder' } }, on, { root }), { block: false });
+    // since pipeline-smart-4 (AM-26) a dispatch without the flag passes with the flag pinned to false in updatedInput
+    assert.deepEqual(guard.decide({ tool_name: 'Task', tool_input: { subagent_type: 'module-builder' } }, on, { root }), { block: false, update: { subagent_type: 'module-builder', run_in_background: false } });
     assert.deepEqual(guard.decide({ tool_name: 'Task', tool_input: { run_in_background: false } }, on, { root }), { block: false });
   });
   test('red: AC-2033d the key off, or scope run with no open run → passes', () => {
@@ -261,10 +262,11 @@ describe('REQ-2037 — the extras install only with --extras', () => {
       }
     };
     walk(proj);
-    // 575,000 since pipeline-smart-2 (AM-21): measured 563,812 plus 2 percent headroom. The FIX playbook, the report
+    // 600,000 since pipeline-smart-4 (AM-29): measured 586,746 plus 2 percent headroom (575,000 since pipeline-smart-2 AM-21: 563,812).
+    // Before that: 575,000 since pipeline-smart-2 (AM-21): measured 563,812 plus 2 percent headroom. The FIX playbook, the report
     // gate, the FIX section of sizing.md and the hand-back rules load on demand or never; the prefix, the measure §29
     // found drives cost, is 40,962 (prefix-check).
-    assert.ok(bytes <= 575000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 575,000 (540,000 before pipeline-smart-2 AM-21)`);
+    assert.ok(bytes <= 600000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 600,000 (575,000 before pipeline-smart-4 AM-29)`);
   });
   test('red: AC-2037e the docs and the setup skill say the extras need --extras', () => {
     assert.match(read('README.md'), /--extras/);

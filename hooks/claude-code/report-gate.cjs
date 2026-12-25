@@ -15,6 +15,14 @@
  * a failure in the hook passes. The last message comes from `last_assistant_message`; without it, from the last
  * assistant entry of `transcript_path`. Copied, never armed: a person adds the `Stop` entry
  * (adapters/claude-code.md § Settings).
+ *
+ * THREE MORE READINGS (specs/pipeline-smart-4.spec.md AM-28, D206). A seat still running: `background_tasks` lists a
+ * `subagent` whose status is running, and the stop is blocked on every stop, `stop_hook_active` or not, because the
+ * run is not done until the seat's result arrived and the hand-back ran (REQ-2034; six third-bed cells ended that way
+ * and three missed). The hand-back file: when the open run's folder holds `handback.json`, the last message must carry
+ * `HANDBACK: clean`, or `HANDBACK: refused` with a `Needs a human` row (a third-bed cell wrote MERGE-READY over
+ * `WEAK: 7`). The walk: when the folder holds `walk.md`, the message must carry one `WALK n:` line per numbered item.
+ * These two pass on the second stop as the header does.
  */
 'use strict';
 const fs = require('node:fs');
@@ -84,9 +92,8 @@ function lastAssistantMessage(transcriptPath) {
 
 /** The open-run reading of the foreground guard, shared so both hooks agree on "a run is open". */
 function openRuns(root, runs, openHours, now) {
-  for (const p of [path.join(__dirname, 'foreground-guard.cjs')]) {
-    if (fs.existsSync(p)) return require(p).openRuns(root, runs, openHours, now);
-  }
+  const p = path.join(__dirname, 'foreground-guard.cjs');
+  if (fs.existsSync(p)) return require(p).openRuns(root, runs, openHours, now);
   process.stderr.write('report-gate: foreground-guard.cjs is missing beside this hook; scope "run" never blocks\n');
   return [];
 }
@@ -99,29 +106,87 @@ function openRuns(root, runs, openHours, now) {
  */
 function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}) {
   if (!input || typeof input !== 'object') return { block: false };
-  if (input.stop_hook_active === true) return { block: false };
   const feature = settings?.features?.reportGate;
   const state = feature?.state ?? 'experimental-off';
   if (!/^(on|experimental-on)$/.test(state)) return { block: false };
   const scope = SCOPES.includes(feature?.scope) ? feature.scope : 'run';
-  let where = 'features.reportGate.scope is "project": every session of this checkout ends with the report header';
-  if (scope === 'run') {
-    const runs = String(settings?.paths?.runs ?? '.pipeline');
-    const open = openRuns(root, runs, Number(feature?.openHours) > 0 ? Number(feature.openHours) : DEFAULT_OPEN_HOURS, now);
-    if (!open.length) return { block: false };
-    where = `a pipeline run is open (${path.relative(root, open[0].path).split(path.sep).join('/')}, written in the last openHours)`;
+  const runs = String(settings?.paths?.runs ?? '.pipeline');
+  const open = openRuns(root, runs, Number(feature?.openHours) > 0 ? Number(feature.openHours) : DEFAULT_OPEN_HOURS, now);
+  if (scope === 'run' && !open.length) return { block: false };
+  // a seat still running blocks every stop of a run: the session waits for its result (AM-28, REQ-2034)
+  const running = runningSeats(input.background_tasks);
+  if (running.length) {
+    return {
+      block: true,
+      reason: `A seat is still running (${running.join(', ')}): a run never ends its turn while a seat runs (REQ-2034). Wait for the seat's result in this turn, run the hand-back command on its return, then write the report. Do not end the turn, schedule a timer or write "waiting for the builder".`,
+    };
   }
+  if (input.stop_hook_active === true) return { block: false };
+  // the hand-back files are read from the open run in both scopes; scope "project" only widens when the header is required
+  const folder = open.length ? path.dirname(open[0].path) : null;
+  const where = scope === 'run'
+    ? `a pipeline run is open (${path.relative(root, open[0].path).split(path.sep).join('/')}, written in the last openHours)`
+    : 'features.reportGate.scope is "project": every session of this checkout ends with the report header';
   const message = typeof input.last_assistant_message === 'string' && input.last_assistant_message
     ? input.last_assistant_message
     : lastAssistantMessage(String(input.transcript_path || ''));
   // nothing to read (no message and no transcript) is a reason the session cannot act on: the failure rule passes
   if (!message) return { block: false };
   const missing = REQUIRED.filter(([, test]) => !test(message)).map(([name]) => name);
-  if (!missing.length) return { block: false };
+  if (missing.length) {
+    return {
+      block: true,
+      reason: `Your previous message ended without the report header (REQ-2007, REQ-2017): ${where}. Missing: ${missing.join('; ')}. Send one more message that begins with the two lines \`Track: <TRACK> — <reason>\` and \`Phases: …\` (the first two lines of the module-report template), then stop. A blocked run, an early stop and a Needs-a-human ending open the same way. If this turn ran no pipeline work, repeat the header of the run's report as it stands.`,
+    };
+  }
+  const extra = folder ? handbackReadings(folder, message) : [];
+  if (!extra.length) return { block: false };
   return {
     block: true,
-    reason: `Your previous message ended without the report header (REQ-2007, REQ-2017): ${where}. Missing: ${missing.join('; ')}. Send one more message that begins with the two lines \`Track: <TRACK> — <reason>\` and \`Phases: …\` (the first two lines of the module-report template), then stop. A blocked run, an early stop and a Needs-a-human ending open the same way. If this turn ran no pipeline work, repeat the header of the run's report as it stands.`,
+    reason: `The report is missing what the run's hand-back files ask for (REQ-2067, REQ-2068): ${extra.join('; ')}. Send one more message with the report header and the missing lines, then stop.`,
   };
+}
+
+/** The ids of the background subagents still running, as the Stop input lists them; [] when none or no list. */
+function runningSeats(tasks) {
+  if (!Array.isArray(tasks)) return [];
+  // an entry without a status is not read as running: a malformed list must not block every stop until the wall cap
+  return tasks.filter((t) => t && t.type === 'subagent' && typeof t.status === 'string' && /^(running|pending|started)$/i.test(t.status)).map((t) => String(t.agent_type || t.id || 'subagent'));
+}
+
+/** `HANDBACK: clean` or `HANDBACK: refused (…)` in a message. */
+const HANDBACK_LINE = /^[\s>*_#-]*(?:\*\*)?\s*HANDBACK:\s*(clean|refused)\b/im;
+const NEEDS_HUMAN = /\bNeeds a human\b/i;
+/** `WALK n:` lines, as the FIX and ADDITIVE playbooks ask the report to carry them (REQ-2068). */
+const WALK_LINE = /^[\s>*_#-]*(?:\*\*)?\s*WALK\s+(\d+)\s*:/gim;
+/** The numbered items of walk.md. */
+const WALK_ITEM = /^(\d+)\.\s+\S/gm;
+
+/**
+ * What the run folder's hand-back files ask of the message: a `HANDBACK:` line when `handback.json` exists (a refused
+ * verdict also needs a `Needs a human` row), and a `WALK n:` line per item when `walk.md` exists. Each missing piece is
+ * one string; [] when nothing is missing or the folder has neither file.
+ */
+function handbackReadings(folder, message) {
+  const missing = [];
+  let handback = null;
+  try { handback = JSON.parse(fs.readFileSync(path.join(folder, 'handback.json'), 'utf8')); } catch { handback = null; }
+  if (handback && typeof handback === 'object') {
+    const m = HANDBACK_LINE.exec(message);
+    const refused = String(handback.verdict || '').toLowerCase() === 'refused';
+    if (!m) missing.push('the `HANDBACK: clean` or `HANDBACK: refused (<reasons>)` line of the hand-back command, quoted');
+    else if (refused && m[1].toLowerCase() !== 'refused') missing.push('the hand-back file reads `refused`: quote `HANDBACK: refused (<reasons>)` with a `Needs a human` row per reason, or run the hand-back command again until it is clean (a refusal is never read as a pass)');
+    else if (m[1].toLowerCase() === 'refused' && !NEEDS_HUMAN.test(message)) missing.push('a `Needs a human` row for each refused reason, or the hand-back made clean (a refusal is never read as a pass)');
+  }
+  let walk = '';
+  try { walk = fs.readFileSync(path.join(folder, 'walk.md'), 'utf8'); } catch { walk = ''; }
+  if (walk) {
+    const items = [...walk.matchAll(WALK_ITEM)].map((x) => Number(x[1]));
+    const seen = new Set([...message.matchAll(WALK_LINE)].map((x) => Number(x[1])));
+    const absent = items.filter((n) => !seen.has(n));
+    if (absent.length) missing.push(`a \`WALK n: <command> → <observed> → pass|fail\` line for item${absent.length === 1 ? '' : 's'} ${absent.map((n) => `WALK ${n}`).join(', ')} of walk.md`);
+  }
+  return missing;
 }
 
 function trustLib() {
@@ -153,4 +218,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, lastAssistantMessage, TRACK_LINE, PHASES_LINE, REQUIRED, DEFAULT_OPEN_HOURS, SCOPES };
+module.exports = { decide, lastAssistantMessage, runningSeats, handbackReadings, TRACK_LINE, PHASES_LINE, HANDBACK_LINE, REQUIRED, DEFAULT_OPEN_HOURS, SCOPES };

@@ -169,7 +169,7 @@ describe('REQ-2043 — session builds (experimental-off)', () => {
     assert.match(sizing, /no `module-builder` dispatch below ADDITIVE|no builder dispatch below ADDITIVE|dispatches no builder below ADDITIVE/i);
     assert.match(sizing, /FIX, ADDITIVE and FULL/);
     assert.match(sizing, /rule 1 stands/i);
-    assert.ok(skill.split('\n').length <= 400, 'the skill stays under 400 lines');
+    assert.ok(skill.split('\n').length <= 420, 'the skill stays under 420 lines (AM-29)');
   });
   test('red: AC-2043c the "every run dispatches at least one seat" rule names its two exceptions', () => {
     const skill = read('skills/build-module-pipeline.md');

@@ -131,8 +131,9 @@ describe('REQ-2052 — the smart router skill', () => {
     const b = frontmatter(FULL);
     assert.equal(a.name, 'build-module-pipeline');
     assert.equal(a.description, b.description, 'the router triggers on the same phrases as the full skill');
-    assert.ok(ROUTER.split('\n').length < 80, `${ROUTER.split('\n').length} lines`);
-    assert.ok(Buffer.byteLength(ROUTER) < 6 * 1024, `${Buffer.byteLength(ROUTER)} bytes`);
+    // 90 lines and 7 KB since pipeline-smart-4 (AM-29): BRIEF-PATH, the seat sentences and the one-command hand-back
+    assert.ok(ROUTER.split('\n').length < 90, `${ROUTER.split('\n').length} lines`);
+    assert.ok(Buffer.byteLength(ROUTER) < 7 * 1024, `${Buffer.byteLength(ROUTER)} bytes`);
   });
   test('red: AC-2052b the router sizes first, loads one playbook, and every references/ link resolves', () => {
     assert.match(ROUTER, /scripts\/size-task\.mjs --brief/);

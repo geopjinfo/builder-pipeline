@@ -18,17 +18,17 @@ pack, no planner.
 
 ## Phase 2 — the change
 
-**`features.sessionBuilds` off:** dispatch `module-builder` once, in the foreground, with the fixed header
-(`MODULE / TRACK / PLAN-PATH / BOARD-PATH / YOUR-TASK / RETURN-SHAPE`), the brief's files and the rule: TDD per
-change, nothing outside the brief's files, return the diff summary with a test result line, the bite-check line and
-`files changed: n (unplanned: m)`. **On:** the orchestrator edits, a red test first, no seat.
+**`features.sessionBuilds` off:** dispatch `module-builder` once, in the foreground (`run_in_background: false`
+written in the call), with the fixed header (`MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / YOUR-TASK /
+RETURN-SHAPE`), the brief's files and the rule: TDD per change, nothing outside the brief's files, return the diff
+summary with a test result line, the bite-check line and `files changed: n (unplanned: m)`. **On:** the orchestrator
+edits, a red test first, no seat.
 
-Then measure what happened:
+Then measure what happened, one command (REQ-2067; it runs `node scripts/track-check.mjs --since <base>`, `node scripts/bite-check.mjs --since <base>` and test-edit-check and ends with
+`HANDBACK: clean` or `HANDBACK: refused (<reasons>)`, quoted in the report; `--json` carries the `auditor` reading):
 
 ```
-node scripts/track-check.mjs --since <base> --medium [--shared <profile §5 files>] --json
-node scripts/bite-check.mjs --since <base>
-node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
+node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --run <key> --track MEDIUM --medium [--shared <profile §5 files>] [--json]
 ```
 
 - `SMALL:` (exit 0): the diff stayed inside the SMALL limits; finish as MEDIUM as sized, or as SMALL when no addition
@@ -45,7 +45,7 @@ node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
   and a grader, reads an edit to a test the brief did not name as a miss, whatever the report says. `HELPER-EDITED:`
   and `EXTENDED:` are recorded, not refused. `<base>` is the `Base:` commit state.md recorded before the first edit.
 
-The hand-back check applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when the
+`claims-check` also applies to a builder return: `node scripts/claims-check.mjs --run <key> --extended` when the
 return wrote counts; a failure goes back to the same builder as `FIX-n` rows, two retries at most.
 
 ## Phase 3 — the orchestrator runs the tiers

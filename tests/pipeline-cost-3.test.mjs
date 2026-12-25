@@ -166,6 +166,6 @@ describe('the ledgers and the texts', () => {
     assert.match(read('USAGE.md'), /`npx --no-install builder-pipeline run seat-models`/);
     assert.match(read('skills/references/run-discipline.md'), /seat-models/);
     assert.match(read('skills/build-module-pipeline.md'), /seat-models/);
-    assert.ok(read('skills/build-module-pipeline.md').split('\n').length <= 400);
+    assert.ok(read('skills/build-module-pipeline.md').split('\n').length <= 420); // AM-29
   });
 });

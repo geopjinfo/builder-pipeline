@@ -29,30 +29,51 @@ is a `Needs a human` row with the assumption taken, and the run continues.
 
 ## Phase 2 — the change
 
-Dispatch `module-builder` in the foreground with the fixed header (`MODULE / TRACK / PLAN-PATH / BOARD-PATH /
-YOUR-TASK / RETURN-SHAPE`). `PLAN-PATH` is the plan.md path when Phase 1 ran, else `none (ADDITIVE)`: the board rows
-and the brief, pasted **last** in the dispatch and whole, are the plan. One dispatch (with `features.builderBatch` on,
-batches of its `rows`). Give the builder the five rules of the FIX path: one red test per row first, written as the
+Dispatch `module-builder` in the foreground, `run_in_background: false` written in the call, with the fixed header
+(`MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / YOUR-TASK / RETURN-SHAPE`). `PLAN-PATH` is the plan.md path when
+Phase 1 ran, else `none (ADDITIVE)`: the board rows and `BRIEF-PATH` (the builder opens it first) are the plan. Paste
+the brief whole, last in the dispatch, only when the seat cannot read `<runs>`; never a summary, never a shell
+placeholder. One dispatch (with `features.builderBatch` on, batches of its `rows`). Give the builder the seven rules of
+the FIX path: one red test per row first, written as the
 behaviour reads, then the smallest change that turns it green; touch only the files the rows need and the documents
 that describe the changed behaviour (`files changed:` with the reason `brief: documentation`); never rename, move or
-delete a test file, and in an existing test change only the assertion lines the brief contradicts; return a test result
-line, the bite-check line, `files changed: n (unplanned: m)` and `tests added: <files>`.
+delete a test file, and in an existing test change only the assertion lines the brief contradicts; use every identifier,
+path, status and message the brief quotes literally, never improved (a hand-back that chose another wording is a `FIX-n`
+row, REQ-2069); keep the existing not-found and public-route decisions ahead of a new guard; read a convention or budget
+document the brief names before the change; return a test result line, the bite-check line,
+`files changed: n (unplanned: m)` and `tests added: <files>`.
 
-The hand-back check, before any other seat:
+The hand-back check, before any other seat: `claims-check` only when the return wrote counts, then the one hand-back
+command (REQ-2067):
 
 ```
 node scripts/claims-check.mjs --run <key> --extended
-node scripts/bite-check.mjs --since <base> [--command "<test command> {files}"]   # without --command it reads §16 commands.affected, else the project's node --test script
-node scripts/test-edit-check.mjs --since <base> --brief <runs>/<key>/brief.md
-node scripts/track-check.mjs --since <base>                  # a new dependency, permission key or protected path: a Needs a human row
+node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --run <key> --track ADDITIVE [--command "<test command> {files}"]   # without --command it reads §16 commands.affected, else the project's node --test script
 ```
+
+It runs `node scripts/bite-check.mjs --since <base>`, test-edit-check and track-check in one process, writes `<runs>/<key>/handback.json` and `walk.md`,
+and ends with `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`. Quote that line in the report; a refusal is never
+read as a pass (a `Needs a human` row per reason that stays). A new dependency, permission key or protected path in the
+`TRACK:` reading is a `Needs a human` row.
 
 - A `WEAK:` line is a refusal: the hand-back is not accepted. Every `WEAK:` line names a file or one test case that
   passes at the base. Paste them back to the same builder as `FIX-n` rows (each case must fail at the base
-  without the change), re-dispatch now; two retries, then stop and record it.
+  without the change), re-dispatch now; two retries, then stop and record it. `ADAPTED:` is recorded, not refused.
+- A `LITERAL-MISSING:` line names something the brief quotes that the diff does not carry: a `FIX-n` row (REQ-2069).
 - `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` is a `FIX-n` row: restore the file and put the new assertion in a
   new test file. `HELPER-EDITED:` and `EXTENDED:` are recorded, not refused.
 - An unplanned file in `files changed:` without a reason is a `FIX-n` row (REQ-2036).
+
+**The walk (REQ-2068): yours, after `HANDBACK: clean`, no seat.** `walk.md` lists one item per expected-behaviour
+sentence of the brief, a sweep marked, and a control item. Do one request or one focused test run per item against the
+application as the tests build it, and read the diff for the sentence; a finding with several items gets one run that
+asserts them all (one per finding at most). A sweep (`every`, `all`, `no …`, `nothing`) is enumerated from the machine-readable source (the API
+document's operations, a schema, a route table), no hand-written exclusion; a batch rule gets one atomicity test (one
+bad row, nothing written). The control item sends one request to a URL the application does not route with the
+lowest-privilege credential: its status equals the base's (the base's not-found handler, or a `git worktree` of
+`<base>`, says which); 401 or 403 there is a `fail`; no HTTP surface: `WALK n: none (no HTTP surface) → — → pass`. A
+`fail` is a `FIX-n` row. The report carries a `Walk:` block, one line per item: `WALK n: <command> → <observed> →
+pass|fail`; after a refusal that stays, `WALK n: not run (hand-back refused) → — → fail`.
 
 ## Phase 3 — the tiers
 

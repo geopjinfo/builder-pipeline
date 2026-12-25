@@ -117,7 +117,7 @@ describe('REQ-2023 — only track-check or the brief raises the track', () => {
   test('red: AC-2023a the skill: the planner returns a hint and never raises the track; FULL from the Size hint or a new bounded context', () => {
     assert.match(SKILL, /the planner returns a `Track\s+hint:`[\s\S]{0,40}and never raises the track\*\* \(REQ-2023\)/);
     assert.match(SKILL, /FULL is entered from the `Size hint:` or a new bounded context named in the brief/);
-    assert.ok(SKILL.split('\n').length <= 400, `skill is ${SKILL.split('\n').length} lines`);
+    assert.ok(SKILL.split('\n').length <= 420, `skill is ${SKILL.split('\n').length} lines`); // 420 since pipeline-smart-4 (AM-29)
   });
   test('red: AC-2023b the planner file: ## Track returns a hint and the orchestrator keeps the track', () => {
     const planner = read('agents/module-planner.md');

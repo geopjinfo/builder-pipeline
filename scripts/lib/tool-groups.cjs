@@ -132,6 +132,7 @@ const SCRIPTS = {
   'prefix-check': 'pipeline', // the prefix measure (REQ-2040): what a session loads before its first word, by group
   'size-task': 'pipeline', // the sizer (REQ-2051): the track a brief supports before its diff exists, and the playbook to load
   'test-edit-check': 'pipeline', // test edits (REQ-2057): the existing test files a diff changed that the brief does not name
+  'handback-check': 'pipeline', // the hand-back in one command (REQ-2067): bite-check, test-edit-check and track-check, the literals and the walk
   // 2.0.0 accounts line: the loop runner and the account key helper go with the orchestrator; the evidence programme
   // scripts with evals; readme-badges is the kit's own README reader (core, like features)
   'board-loop': 'orchestrator',
@@ -202,6 +203,7 @@ const LIBS = {
   'prefix-check': 'pipeline',
   'size-task': 'pipeline',
   'test-edit-check': 'pipeline',
+  'handback-check': 'pipeline',
   'board-parse': CORE, // read by the pipeline boards tooling and by the progress reporter (orchestrator), 2.1.0
   'page-docs': 'pipeline',
   'run-log': CORE,

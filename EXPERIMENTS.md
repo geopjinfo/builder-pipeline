@@ -1399,13 +1399,27 @@ reading matched in only 21 of 50: the brief the orchestrator writes for `size-ta
 | Cost, E-smart over E, 20 task-batch pairs | 0.86 [0.80, 0.92] | at most 1.0 | yes |
 | Cost, E-smart over B | 1.21 [1.15, 1.26] | at most 1.4 | yes |
 
-**Decision (2026-12-25).** drop — `--smart` as a candidate default (D192) and the flag itself (D202): the pooled
-solved rate 93 of 100 misses the pre-registered 96, with the interval under the 98 percent rate the rule asked for,
-while every cost and shape rule is met. Under the rule read once (D201, benchmark D204) the router
-`skills/smart/build-module-pipeline.md`, `full-pipeline.md` and `unpack --smart` leave the kit. The track playbooks
-(`track-small.md`, `track-medium.md`, `track-fix.md`, `track-additive.md`), `size-task`, bite-check per test case and
-the hand-back refusal stay: they carried the weak-test and cost gains and they work on the default install. What the
-seven pooled misses say: five are T37, the bed's one unsaturated task, where the default install's extra seats buy the
-hidden viewer-refusal test and the smart arm's single builder does not. The prefix cut (0.4 M tokens against 1.9 M)
-is real and the next place for it, if any, is a SMALL bed where the prefix is the whole bill. No third run on this bed.
+**Decision (2026-12-25).** drop — `--smart` as a candidate default (D192): the pooled solved rate 93 of 100 misses
+the pre-registered 96, with the interval under the 98 percent rate the rule asked for, while every cost and shape rule
+is met (0.86 of E, 1.21 of B). D201's removal clause was set aside by George on 25 December (D203): the router
+`skills/smart/build-module-pipeline.md`, `full-pipeline.md` and `unpack --smart` stay shipped experimental-off, the
+removal PR is closed, and the three faults behind the seven pooled misses are fixed in `specs/pipeline-smart-4.spec.md`
+before any next measurement. No third run on this bed. The track playbooks, `size-task`, bite-check per test case and
+the hand-back refusal work on the default install and stay in any case. What the seven misses say, read cell by cell:
+three seats were left to the host's background default and stopped 600 seconds after the session's last turn (sixth
+T37-s3, T42-s1; seventh T43-s2); four T37 builders excluded a route by hand and ordered a guard ahead of the not-found
+decision; two rewrote a name the brief quoted; no hand-back probed a sentence of the brief against the application.
+The prefix cut (0.4 M tokens against 1.9 M) is real and the next place for it, if any, is a SMALL bed where the prefix
+is the whole bill.
+
+**Fourth round, not yet measured (`specs/pipeline-smart-4.spec.md`, kit D203 to D207):** the foreground guard pins
+`run_in_background: false` on every dispatch that leaves it out and the settings block raises the headless wait
+ceiling to one hour; the report gate blocks a stop while a seat runs and requires the `HANDBACK:` and `WALK n:` lines;
+`features.taskCapture` (experimental-off, a `UserPromptSubmit` hook) writes the session's first prompt to a task file
+the router appends to the brief; the dispatch header carries `BRIEF-PATH`; `run handback-check` is the one hand-back
+command (bite-check, test-edit-check, track-check, the quoted literals, the walk list); the builder keeps every quoted
+name literally and the not-found order. Keep rules for the next 50-cell run of `--smart`: T37 solved at least 9 of 10,
+weak at most 1.0 per run, cost at most 0.95 USD per run, seats stopped by the host 0, hand-backs accepted over a
+refusal 0. Before-rows: `--smart` pooled 93 of 100, T37 5 of 10, weak 0.68, 0.90 USD, 6 seats stopped, 1 hand-back
+accepted over `WEAK: 7`.
 

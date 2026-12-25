@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const PACK = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL = join(PACK, 'skills', 'build-module-pipeline.md');
 const REFS = readdirSync(join(PACK, 'skills', 'references')).filter((f) => f.endsWith('.md'));
-const MAX_LINES = 400;
+const MAX_LINES = 420; // 420 since pipeline-smart-4 (AM-29): the brief path, the seat sentences and the one-command hand-back
 
 /** Relative `references/<file>` links — not the kit-path form `builder/skills/references/<file>`. */
 const links = (text) => [...new Set([...text.matchAll(/(?<![\w/.-])references\/([\w.-]+\.md)/g)].map((m) => m[1]))];

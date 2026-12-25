@@ -80,13 +80,13 @@ phases must re-run, the last digest lines, the index verdict, each optional chec
 any context compaction, re-read in this order — (1) `state.md`, (2) the board's `phase:status` block, (3) the open `FIX-n` rows — BEFORE the next
 dispatch; never reconstruct a run from scrollback.
 
-**Fixed dispatch header, every seat, every time:** `MODULE / TRACK / PLAN-PATH / BOARD-PATH / YOUR-TASK /
-RETURN-SHAPE`. Invariants + acceptance criteria + citations FIRST in any brief; the ordered action list LAST. **Put the
+**Fixed dispatch header, every seat, every time:** `MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / YOUR-TASK /
+RETURN-SHAPE`. `BRIEF-PATH` is `<runs>/<key>/brief.md`, which the seat opens first; a dispatch carries the task text or that path, never a summary of your own and never a shell placeholder such as `$(cat …)` (REQ-2066). Invariants + acceptance criteria + citations FIRST in any brief; the ordered action list LAST. **Put the
 loop-back list last:** when you re-dispatch the coder, the ordered `FIX-n` list is the final thing in the brief, after the context — recency is the one placement effect you control.
 
 **Every seat runs in the foreground.** Dispatch and wait for the return in the same step; concurrent seats are one message
 with several dispatches, and all of them return before the next step. Never schedule a timer, a wake-up or a sleep to wait for a seat
-(D136). A seat is never dispatched in the background; a task id in place of its return is read to its end in the same step; a run never ends its turn while a seat runs (REQ-2034 → `references/sizing.md`). **`Human: none` in the brief, or a session nobody watches, makes the run unattended:** every human-only
+(D136). A seat is never dispatched in the background: every dispatch passes `run_in_background: false`, and one that leaves it out takes the host's background default (AM-26); a task id in place of its return is read to its end in the same step. A return that reads `Async agent launched` is not a return: the seat is running, wait for its result in this turn; a seat notice that reads `stopped` leaves the tree unfinished (`git diff --stat <base>`, finish its rows, then the hand-back); a run never ends its turn while a seat runs (REQ-2034 → `references/sizing.md`). **`Human: none` in the brief, or a session nobody watches, makes the run unattended:** every human-only
 decision is recorded under `Needs a human` with the assumption taken, and the run ends with its verdict, never with a question (→ `references/sizing.md`).
 
 ## Inputs
@@ -126,6 +126,7 @@ the session started on, and nothing stops a run on the wrong one. → Choosing a
 
 Not every piece of work is a module build. Pick the track while writing the brief; **the planner returns a `Track hint:`
 and never raises the track** (REQ-2023): only `track-check` or the brief's `Size hint:` does. Put the track in the board header.
+The brief is the task, never a summary: when `<runs>/task.md` exists (the task-capture hook kept the prompt verbatim, REQ-2065) append it to brief.md unchanged under the `Human:` and `Size hint:` lines; otherwise paste the text whole.
 
 | Track | Nature | Phases |
 |---|---|---|
@@ -145,7 +146,7 @@ Two rules keep this from making things worse (their history: `references/tracks-
    nothing may de-escalate, and no seat raises the track: a broken limit (`track-check`, a dependency, a protected path) or the
    brief does. FULL is entered from the `Size hint:` or a new bounded context named in the brief. Record the escalation as a board row.
 3. **Size the run before the first dispatch.** Read the brief's `Size hint:` and `Human:` lines. A diff inside the SMALL
-   limits is SMALL; after the builder returns, `node scripts/track-check.mjs --since <base>` measures them (add `--medium` only with `features.mediumTrack` on, `--solo` only with `features.soloTrack` on, `--shared <files>` from profile §5's shared catalogue), and `ESCALATE`
+   limits is SMALL; after the builder returns, `node scripts/handback-check.mjs --since <base> --brief <file> --run <key> --track <TRACK>` measures them (add `--medium` only with `features.mediumTrack` on, `--solo` only with `features.soloTrack` on, `--shared <files>` from profile §5's shared catalogue), and `ESCALATE`
    means the run continues from Phase 1 as `ADDITIVE` with the builder's diff as context (REQ-2003); with `features.mediumTrack` off the MEDIUM row is not offered. On MEDIUM the auditor is `invariant-auditor`, or `security-auditor` for a new public operation; no other (REQ-2027). Before the first dispatch, `node scripts/size-task.mjs --brief <file>` reads the brief the same way, its finding list and the modules it names included (`SIZE:` and the playbook to load; a smart install, `unpack --smart`, loads one of `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md`, `references/track-additive.md` or the full playbook from it). → The steps, the shared allowance, the foreground guard, the unattended mode and the report header: `references/sizing.md`; the small, MEDIUM and FIX steps alone: `references/track-small.md`, `references/track-medium.md`, `references/track-fix.md` (FIX: the finding list is the plan; the auditors the findings name, no other).
 
 **`SPLIT` — work that belongs somewhere else.** When any seat finds work belonging to another module or another track, the
@@ -222,7 +223,7 @@ run for the human to queue. **The pipeline never starts another pipeline.** Scop
 
    **Hand-back check — after EVERY `module-builder` return (each P2 batch and every FIX-lane return), before the next
    seat is dispatched, and only with the builder's full return in hand:** `node scripts/claims-check.mjs --run <key> --extended` and
-   `node scripts/board-check-all.mjs --only <key>`; then, on every track (SMALL included), `node scripts/bite-check.mjs --since <base>` and `node scripts/test-edit-check.mjs --since <base> --brief <file>`: a `WEAK:` line is a refusal and a `FIX-n` row (the test must bite; REQ-2059), an `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line is one too (restore the file, assert in a new test; an edit the brief's behaviour contradicts stays, named under `Needs a human`; `HELPER-EDITED:` and `EXTENDED:` are recorded; REQ-2057), and an unplanned file in the builder's `files changed:` line without a reason is one too (REQ-2036). A failure → paste ONLY the failing lines back to the SAME builder
+   `node scripts/board-check-all.mjs --only <key>`; then, on every track (SMALL included), one command: `node scripts/handback-check.mjs --since <base> --brief <file> --run <key> --track <TRACK>` (it runs `node scripts/bite-check.mjs --since <base>`, test-edit-check and track-check in one reading; REQ-2067). Its last line is `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`, quoted in the report: a `WEAK:` line is a refusal and a `FIX-n` row (the test must bite; REQ-2059), an `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` line is one too (restore the file, assert in a new test; an edit the brief's behaviour contradicts stays, named under `Needs a human`; `ADAPTED:`, `HELPER-EDITED:` and `EXTENDED:` are recorded; REQ-2057), a `LITERAL-MISSING:` name the brief quotes is one too (REQ-2069), and an unplanned file in the builder's `files changed:` line without a reason is one too (REQ-2036). On FIX and ADDITIVE the command writes `walk.md`: one request or one focused test run per item, `WALK n:` lines in the report (REQ-2068). A failure → paste ONLY the failing lines back to the SAME builder
    lane as `FIX-n` rows (`PLANNED`, Cites = the check) and re-dispatch that lane now — not the tester, not an auditor.
    **Cap: 2 retries per hand-back**; a third failure stops the run (park it, raise it with the human, `state.md`),
    like *Loop-back* step 4. → Ledger specs, foreign reds and the `gate` event: `references/fix-loop.md`.

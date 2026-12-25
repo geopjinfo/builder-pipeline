@@ -83,8 +83,12 @@ const renderSkill = (name, content) => ({ path: skillPath(name), content });
 function hooksSettings() {
   const cmd = (file) => ({ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${file}"` });
   return {
-    env: { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1' },
+    // the headless wait ceiling raised to one hour: the default stops a background seat 600 s after the session's last
+    // turn, and 0 is no drain wait, not unlimited (measured on 2.1.356; AM-27, D205). The guard keeps every dispatch in
+    // the foreground, so this is the second line of defence
+    env: { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1', CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: '3600000' },
     hooks: {
+      UserPromptSubmit: [{ hooks: [cmd('task-capture.cjs')] }], // REQ-2065
       PreToolUse: [
         { matcher: 'Read', hooks: [cmd('registry-read-guard.cjs')] },
         { matcher: 'Write|Edit|MultiEdit', hooks: [cmd('reviewer-write-guard.cjs')] },
