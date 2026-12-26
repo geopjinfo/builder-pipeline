@@ -7,6 +7,9 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- EXPERIMENTS §31: the fifth smart round is measured (benchmark ninth-01, the same 30 cells): the false test-edit
+  refusal is gone from every cell, solved 30 of 30, weak 0.60 per run; cost 1.27 USD and turns 19.1 miss their bars.
+  The four keys stay experimental-off (D210).
 - **`test-edit-check`: a test edit the brief asks for is `ADAPTED-TEST:`, recorded, not refused
   (`specs/pipeline-smart-5.spec.md` REQ-2070, AM-30; D209; EXPERIMENTS §31 fifth round, not yet measured).** When the
   brief allows existing tests to be updated in words ("update those tests", "except where a test asserts", "existing
