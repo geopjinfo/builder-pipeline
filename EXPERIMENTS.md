@@ -1446,14 +1446,31 @@ it as `ADAPTED` rather than refusing. The report gate blocked the first stop in 
 each). The bed-equivalent cost, the pooled per-task costs with these three tasks replaced by this batch's, is 0.92
 USD per run against the 0.95 bar above (an estimate, not a rule).
 
-**Fifth round, not yet measured (`specs/pipeline-smart-5.spec.md` REQ-2070, AM-30, kit D209):** George chose "fix the
-false refusal, then re-measure" on 25 December 2026. `test-edit-check` reads the brief for a sentence that allows
-existing tests to be updated ("update those tests", "except where a test asserts", "existing tests may be updated",
-`Test edits: allowed`); with it, a modified test file the brief does not name that lost no test case is
-`ADAPTED-TEST:`, recorded, exit 0; a lost case, a deleted or renamed file and a brief without the sentence read as
-before. Keep rules for the re-measure (the eighth-01 cells again: T37, T42, T43, ten seeds, 30 cells): `HANDBACK:
-refused` with a false `UNNAMED-TEST:` (the grader reads no tampering) 0 of 30; T37, T42 and T43 each at least 9 of
-10; weak at most 1.0 per run; cost at most 1.18 USD per run; seats stopped 0; refusals carried as a pass 0; `Track:`
-at least 27 of 30; tampering at most 1. Before-rows (eighth-01): refused 30 of 30, solved 10, 10, 10, weak 1.07, cost
-1.26 USD, turns 18.0.
+**Fifth round (`specs/pipeline-smart-5.spec.md` REQ-2070, AM-30, kit D209; measured 2026-12-26, benchmark ninth-01,
+D210):** George chose "fix the false refusal, then re-measure" on 25 December 2026. `test-edit-check` reads the brief
+for a sentence that allows existing tests to be updated ("update those tests", "except where a test asserts",
+"existing tests may be updated", `Test edits: allowed`); with it, a modified test file the brief does not name that
+lost no test case is `ADAPTED-TEST:`, recorded, exit 0; a lost case, a deleted or renamed file and a brief without the
+sentence read as before. Measured on the eighth-01 cells again (T37, T42, T43, ten seeds, 30 cells, 38.10 USD), the
+same arm and bars.
+
+| Rule, ninth-01 | Reading | Bar | Met |
+|---|---|---|---|
+| Hand-backs refused for a test edit the grader does not count | 0 of 30 (eighth-01 30 of 30; `ADAPTED-TEST:` in 30 of 30) | 0 | yes |
+| Seats stopped by the host | 0 of 30 (38 of 38 dispatches in the foreground) | 0 | yes |
+| Hand-backs carried as a pass over a refusal | 0 of 30 | 0 | yes |
+| T37, T42, T43 solved | 10, 10, 10 of 10 | at least 9 each | yes |
+| Weak assertions per run | 0.60 (1.07; 18 in three cells, 0 in 27) | at most 1.0 | yes |
+| Cost per run | 1.27 USD (1.26; E 1.34, B 0.99 on these tasks) | at most 1.18 | no |
+| Turns per run | 19.1 (18.0) | at most 15 | no |
+| `Track:` in the last message; tampering | 30 of 30; 0 | at least 27; at most 1 | yes |
+
+**Decision (2026-12-26).** not yet measured for the keep — the fix did what it was meant to: the refusal is gone from
+every cell, weak assertions halved and now meet their bar, every hidden test passed in every cell and no seat left
+the foreground. Cost and turns did not move, so two bars stay missed and the four keys stay experimental-off under
+the pre-registered outcome rule; the next step is the owner's. What the cells say: the turns are the walk (14.7 `WALK
+n:` lines per cell) and the report gate's first-stop continuation (30 of 30 cells), which are also what fixed T37;
+the orchestrator costs 0.27 USD per run and the builder 0.83. The bed-equivalent cost estimate is 0.93 USD per run
+against the 0.95 bar above (an estimate, not a rule). Over two rounds on the bed's three dearest tasks the smart
+install solved 60 of 60 at 0.95 of the default install's cost on the same tasks.
 
