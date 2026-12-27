@@ -854,6 +854,8 @@ function installTool(tool) {
       installPlain('skill', path.basename(f, '.md'), skillSource(path.basename(f, '.md')), path.join('.builder', 'playbooks', f));
     }
     if (SMART) place(path.join('.builder', 'playbooks', FULL_PLAYBOOK), () => kitPaths(fullPlaybook()), 'kit');
+    // the router links references/state-template.md (REQ-2071: the smart layout is the default on this layout too)
+    copyIfAbsent(path.join(KIT, 'skills', 'state-template.md'), path.join('.builder', 'playbooks', 'references', 'state-template.md'));
     for (const r of references) copyIfAbsent(path.join(KIT, 'skills', 'references', r), path.join('.builder', 'playbooks', 'references', r));
   }
   if (!NO_EXTRAS) {

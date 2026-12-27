@@ -93,12 +93,15 @@ describe('REQ-2022 — the foreground guard', () => {
     assert.equal(guard.decide({ tool_name: 'ScheduleWakeup' }, wide, { root }).block, true);
     assert.deepEqual(guard.openRuns(root, '.pipeline', 12), []);
   });
-  test('red: AC-2022e as a process: malformed stdin exits 0; a project without a profile exits 0', () => {
+  test('red: AC-2022e as a process: malformed stdin exits 0; a project without a profile reads the defaults (on since D212): a timer with a run open is denied, with no run open it passes', () => {
     const root = tmp('fg-');
-    write(root, '.pipeline/k1/state.md', 'Now: phase 2\n');
     const run = (input) => spawnSync(process.execPath, [join(PACK, 'hooks', 'claude-code', 'foreground-guard.cjs')], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
     assert.equal(run('not json').status, 0);
-    assert.equal(run(JSON.stringify({ tool_name: 'ScheduleWakeup', cwd: root })).status, 0);
+    assert.equal(run(JSON.stringify({ tool_name: 'ScheduleWakeup', cwd: root })).status, 0, 'no run open');
+    write(root, '.pipeline/k1/state.md', 'Now: phase 2\n');
+    const denied = run(JSON.stringify({ tool_name: 'ScheduleWakeup', cwd: root }));
+    assert.equal(denied.status, 2, denied.stderr);
+    assert.match(denied.stderr, /REQ-2004/);
   });
   test('red: AC-2022f the registry, the template, FEATURES.md, the adapter and hooks/README.md name foregroundGuard (on since D212) with openHours 12', () => {
     assert.match(read('PIPELINE_PROFILE.template.md'), /"foregroundGuard":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/);
