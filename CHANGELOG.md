@@ -5,6 +5,14 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- **README for the npm page.** The top of the README says what the kit is, who it is for, how it works (one flow
+  diagram) and why to use it, with the §31 measurement (50 of 50 runs at 0.93 USD against 48 of 50 at 0.75 for a plain
+  `CLAUDE.md`). The install gives the registry form first (`npm i -D builder-pipeline`, the name is registered by the
+  2.2 publish; DL-11 done) and the git-tag form beside it; the setup prompt takes `npx builder-pipeline@<version>
+  bootstrap`. Test: `tests/toolkit-distribution.test.mjs` AC-505.
+
 ## [2.2.0] — 2026-12-27
 
 ### Changed

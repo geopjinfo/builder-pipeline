@@ -1,4 +1,4 @@
-# 🏗️ Builder — a portable multi-agent module-factory kit
+# 🏗️ Builder — a build pipeline for AI coding agents
 
 <p align="center">
   <img alt="agent-agnostic" src="https://img.shields.io/badge/agents-agnostic_by_design-critical?style=flat-square">
@@ -11,21 +11,57 @@
   <img alt="inert" src="https://img.shields.io/badge/at_rest-100%25_inert-lightgrey?style=flat-square">
 </p>
 
-A self-contained, project-agnostic packaging of the **build-module-pipeline** mechanism: an orchestrated,
-persona-per-phase agent pipeline that builds one feature module at a time — planned, coded TDD-first, tested
-adversarially, audited in parallel, documented, and gate-reviewed — with durable ledgers so no work is silently lost
-and no "done" is unearned.
+Builder is a kit for software projects that use an AI coding agent. It gives the agent a team of specialist roles,
+one fixed build method and a set of record files. You write a short brief. The kit plans the change, writes the tests
+first, builds, tests, audits and documents it, and records each step. Nothing is marked done without evidence.
+
+It is one Node package with zero dependencies. It works with **Claude Code** and **Antigravity** natively. Any other
+agent that reads an `AGENTS.md` file gets the same method through prompt files.
+
+## 👤 Who it is for
+
+- You use an AI agent to write code, and you want each change planned, tested, reviewed and recorded.
+- You work alone or in a small team, and you want one method that every agent follows.
+- You want to know what the agent did, why it did it, and what it left for later.
+
+## ⚙️ How it works
+
+```
+  your brief
+      │
+      ▼
+ ┌───────────┐    ┌───────────┐    ┌───────────┐    ┌───────────┐    ┌───────────┐
+ │  size the │───►│   plan    │───►│   build   │───►│  test and │───►│ document  │
+ │   task    │    │           │    │(tests 1st)│    │   audit   │    │ and gate  │
+ └───────────┘    └───────────┘    └───────────┘    └───────────┘    └───────────┘
+        one specialist agent per step · every step writes to the project ledgers
+                                                                           │
+                                                                           ▼
+                                                        a reviewed change, and its record
+```
+
+1. You write a brief: what to build, and what "done" looks like.
+2. The kit sizes the task and picks a track. A one-line fix takes the short track. A new module takes the full one.
+3. A planner writes the plan. A builder writes the tests first, then the code.
+4. A tester and an auditor check the change. A writer documents it.
+5. A gate reviews the whole change. It stops for you where a human must decide.
+6. Every step writes to the ledgers: the build board, the decision log and the deferred-work list.
+
+## ✅ Why use it
+
+- **Measured.** On the kit's benchmark bed (10 tasks, 5 runs each, hidden tests, a blind grader, one Sonnet-class
+  model) the default install solved 50 of 50 runs at 0.93 USD per run. An agent with only a plain `CLAUDE.md` solved
+  48 of 50 at 0.75 USD on the same bed. For the difference, the kit adds the plan, the tests, the audit and the record.
+  The numbers are in [`EXPERIMENTS.md`](EXPERIMENTS.md) §31.
+- **No lost work.** Each step writes to a ledger. A task is done only when the ledger shows the evidence.
+- **Your project, your rules.** Setup reads your docs and writes your project facts into `PIPELINE_PROFILE.md`. The
+  kit carries no rules from another project.
+- **Inert until you say so.** The install adds nothing active. No agent, skill or hook registers until setup runs,
+  and you confirm each choice.
+- **Zero dependencies.** One Node package, Node 18 or newer. After the install the kit runs offline.
 
 Built and used by its author on one production backend. That project's data cannot ship (the kit keeps no project
-ids). Published measurements start with 2.0.0 ([`EXPERIMENTS.md`](EXPERIMENTS.md)).
-
-It ships as an npm package (`builder-pipeline`, from the npm registry or from a git tag) with a zero-dependency Node
-CLI, `builder`. It works with **Claude Code, Codex and Antigravity** natively, and with any other agent that reads
-`AGENTS.md` (or its own rules file) through prompt files.
-
-> **Inert by design.** Installing the package activates nothing — no agents, skills, hooks or config register until
-> setup runs in the project. And the kit never imports its source project's rules: `PIPELINE_PROFILE.md` is filled
-> by reading **your** project's own docs (the [`DISCOVERY.md`](DISCOVERY.md) step).
+ids). Published measurements start with 2.0.0.
 
 ---
 
@@ -33,29 +69,30 @@ CLI, `builder`. It works with **Claude Code, Codex and Antigravity** natively, a
 
 ### 1. Install
 
-Node 18 or newer. From the project root, pin a release tag:
+You need Node 18 or newer. Run this at the root of your project:
 
 ```
-npm i -D github:geopjinfo/builder-pipeline#<tag>
+npm i -D builder-pipeline
 npx --no-install builder-pipeline --version
 ```
 
-The tag is the version: every project names exactly one, and nothing changes until you bump it. After the one
-fetch the kit runs offline. Always type `npx --no-install builder-pipeline`: it runs the installed copy and stops when
-there is none. The same command without `--no-install`, typed outside an installed project, fetches a package of that
-name from the npm registry, and the kit is not published there.
+To pin a git tag in place of a registry version: `npm i -D github:geopjinfo/builder-pipeline#<tag>`. Both forms
+install the same files. After the one fetch the kit runs offline.
 
-### 2. Paste the one setup prompt
+Always type `npx --no-install builder-pipeline`. It runs the copy installed in your project, and it stops when there
+is none. Without `--no-install`, the same command fetches the newest release from the registry, not your version.
 
-Open your AI tool at the project root and paste this line (from [`SETUP_PROMPT.md`](SETUP_PROMPT.md)), with `<tag>`
-replaced by the release you installed:
+### 2. Paste the setup prompt
+
+Open your AI tool at the project root. Paste this line (from [`SETUP_PROMPT.md`](SETUP_PROMPT.md)), with `<version>`
+replaced by the version you installed:
 
 ```
-Set up builder in this project: run `npx github:geopjinfo/builder-pipeline#<tag> bootstrap`, then follow the builder-init skill.
+Set up builder in this project: run `npx builder-pipeline@<version> bootstrap`, then follow the builder-init skill.
 ```
 
-`bootstrap` adds one thing — the `builder-init` skill, for each AI tool it detects — and the skill does the rest,
-with you confirming each decision.
+`bootstrap` adds one thing: the `builder-init` skill, for each AI tool it finds. The skill does the rest, and you
+confirm each decision.
 
 | Tool | Where `bootstrap` puts the skill | Run setup again later |
 |---|---|---|
@@ -63,50 +100,55 @@ with you confirming each decision.
 | Codex | `.agents/skills/builder-init/SKILL.md` | `$builder-init` |
 | Antigravity | `.agents/skills/builder-init/SKILL.md` | ask for the `builder-init` skill by name |
 
-Several tools in one project: `bootstrap` adds the skill for each; run `builder-init` from any one of them — the
-choices file is shared. Any other agent: `npx --no-install builder-pipeline unpack --tool <target>` (see `npx --no-install builder-pipeline targets`), then open
-[`DISCOVERY.md`](DISCOVERY.md) in it.
+Several tools in one project: `bootstrap` adds the skill for each. Run `builder-init` from any one of them; the
+choices file is shared. Any other agent: `npx --no-install builder-pipeline unpack --tool <target>` (see
+`npx --no-install builder-pipeline targets`), then open [`DISCOVERY.md`](DISCOVERY.md) in it.
 
-### 3. Greenfield or brownfield
+### 3. New project or existing project
 
-`builder-init` decides from what is in the repository (`npx --no-install builder-pipeline inventory` prints the evidence):
+`builder-init` decides from what is in the repository (`npx --no-install builder-pipeline inventory` prints the
+evidence):
 
-- **Greenfield** — an empty or near-empty repository. The skill interviews you (what is built, for whom, stack,
-  domain) and drafts `PIPELINE_PROFILE.md` from your answers.
-- **Brownfield** — existing code, docs and agent setup. The skill reads them, lists every skill, agent, persona and
-  hook you already have, scores each against the kit, and shows one table — keep yours / use the kit's / keep both
-  (the kit's renamed `builder-<name>`) — with reasons, before anything is installed.
+- **Greenfield**, an empty or near-empty repository. The skill asks you what you build, for whom, with which stack
+  and in which domain. It drafts `PIPELINE_PROFILE.md` from your answers.
+- **Brownfield**, a repository with code, docs and an agent setup. The skill reads them. It lists every skill, agent,
+  persona and hook you already have, and scores each against the kit. It shows one table, keep yours / use the kit's /
+  keep both (the kit's renamed `builder-<name>`), with reasons, before it installs anything.
 
-Then it installs (`npx --no-install builder-pipeline unpack`), fills the profile from your docs, verifies (`npx --no-install builder-pipeline verify`) and runs
-the persona detector (`persona-detect`), which proposes personas for your project and makes none an agent until you
-confirm it.
+Then it installs (`npx --no-install builder-pipeline unpack`), fills the profile from your docs, verifies
+(`npx --no-install builder-pipeline verify`) and runs the persona detector (`persona-detect`). The detector proposes
+personas for your project and makes none an agent until you confirm it.
 
 ### 4. What setup will and will not touch
 
 | Will | Will not |
 |---|---|
-| add the kit's personas, skills and pointer block for the tools you chose | overwrite, rename or delete any of **your** skills, agents, personas or hooks — **your items win**: a clash nobody decided is skipped and reported, never installed |
-| record each keep / kit / both answer in **`builder.choices.json`** (commit it), so a later `upgrade` never undoes it | arm a hook — hooks are copied, never armed; enabling one is your act |
-| record what it wrote, file by file, in **`builder.lock.json`** (commit it) | touch the text around its pointer block in `CLAUDE.md` / `AGENTS.md` — only the marked block is the kit's |
-| seed the project-owned files once: `PIPELINE_PROFILE.md`, the boards, the deferred registry, the decision log, the brief templates | rewrite a project-owned file once it exists — not on `unpack`, not on `upgrade` |
-| append `.pipeline/` to `.gitignore` | copy the kit's scripts into the project (installed as a package they run from it: `npx --no-install builder-pipeline run <name>`) |
+| add the kit's personas, skills and pointer block for the tools you chose | overwrite, rename or delete any of **your** skills, agents, personas or hooks. **Your items win**: a clash nobody decided is skipped and reported, never installed |
+| record each keep / kit / both answer in **`builder.choices.json`** (commit it), so a later `upgrade` never undoes it | arm a hook. Hooks are copied, never armed; enabling one is your act |
+| record what it wrote, file by file, in **`builder.lock.json`** (commit it) | touch the text around its pointer block in `CLAUDE.md` / `AGENTS.md`. Only the marked block is the kit's |
+| seed the project-owned files once: `PIPELINE_PROFILE.md`, the boards, the deferred registry, the decision log, the brief templates | rewrite a project-owned file once it exists, not on `unpack`, not on `upgrade` |
+| append `.pipeline/` to `.gitignore` | copy the kit's scripts into the project. Installed as a package they run from it: `npx --no-install builder-pipeline run <name>` |
 
 **Local edits are kept.** A kit-owned file you changed since the kit wrote it (the lock says so) is reported
 `kept (local edit)` on upgrade, not overwritten; `--force` overwrites it after a backup. Better: move the change
 into the profile or an overlay ([`GUIDE.md`](GUIDE.md) § Extending), where upgrades cannot reach it.
 
-### 5. Build a module
+### 5. Build your first change
 
-No requirement rows yet? With `features.specAuthoring` on, say *"Write the spec for `<X>`"* first: the `spec-author`
+Write a brief from `specs/module-brief.template.md`. Then tell the agent: *"Build the `<X>` module through the
+pipeline."* The kit sizes the task, picks a track and starts.
+
+No requirement rows yet? With `features.specAuthoring` on, say *"Write the spec for `<X>`"* first. The `spec-author`
 skill turns the intent into `specs/<X>.spec.md` (requirement rows, acceptance criteria, API contract) for you to
-ratify, and the pipeline refuses to start on a draft. Then write a brief from `specs/module-brief.template.md` and tell the agent: *"Build the `<X>` module through the
-pipeline."* [`USAGE.md`](USAGE.md) is the operator's runbook from there — where the pipeline stops for you, what it
-records, how to resume, and the troubleshooting table.
+ratify. The pipeline refuses to start on a draft.
+
+[`USAGE.md`](USAGE.md) is the operator's runbook from there: where the pipeline stops for you, what it records, how
+to resume, and the troubleshooting table.
 
 ## ⬆️ Updating
 
 1. Read [`CHANGELOG.md`](CHANGELOG.md) for the entries between your tag and the new one.
-2. Bump the one dependency line: `npm i -D github:geopjinfo/builder-pipeline#<new-tag>`.
+2. Bump the one dependency line: `npm i -D builder-pipeline@<new-version>` (or `npm i -D github:geopjinfo/builder-pipeline#<new-tag>`).
 3. Preview, then apply, with the same tools you installed for:
 
    ```
@@ -116,7 +158,7 @@ records, how to resume, and the troubleshooting table.
 
    Kit-owned files are refreshed, each backed up first to `.builder/backup-<stamp>/`; local edits are kept; your
    choices are applied again; project-owned files are never touched.
-4. `npx --no-install builder-pipeline verify`, `npx --no-install builder-pipeline features` (settings a release adds default to off) and `npx --no-install builder-pipeline doctor`.
+4. Run `npx --no-install builder-pipeline verify`, then `features` (settings a release adds default to off) and `doctor`.
 5. **From 1.x:** 2.0.0 has one command, `builder-pipeline`. In your own scripts, CI and instruction files, change the
    command name after `npx` from `builder` to `builder-pipeline`. `upgrade` does not rewrite project-owned files, so
    the project makes this edit itself ([`GUIDE.md`](GUIDE.md) § "From 1.x: the command name").
@@ -239,9 +281,10 @@ grader) found **no evidence that the kit solves more tasks than a bare agent or 
 solved 93 to 100 percent of its runs. On that bed the kit cost 1.42 USD per run against 0.13 for a plain `CLAUDE.md`,
 and 4.75 times as much on one-line tasks. What the kit did measurably more of: audit trail (the judge's score 0.68
 against 0.43), added tests, and zero waits, leaks or new dependencies. The numbers, the gaps they opened and the
-measurement that decides each proposed fix are in [`EXPERIMENTS.md`](EXPERIMENTS.md) §24 and §25. Until a harder
-bed shows a difference, do not read this kit as a way to get more tasks right; read it as a way to get a recorded,
-reviewed, scoped change at a known extra cost.
+measurement that decides each proposed fix are in [`EXPERIMENTS.md`](EXPERIMENTS.md) §24 and §25. Six later rounds on a
+harder bed (§31) brought the default install from 46 of 50 runs at 1.44 USD to 50 of 50 at 0.93 USD, against 48 of 50
+at 0.75 USD for a plain `CLAUDE.md`. Read this kit as a way to get a recorded, reviewed, scoped change at a known
+extra cost, not as a way to get many more tasks right.
 
 ## 🛠️ Working on the kit itself
 
