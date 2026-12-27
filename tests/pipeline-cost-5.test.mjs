@@ -229,13 +229,13 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
   const off = withFeatures({ handbackGate: { state: 'experimental-off' } });
   const full = ['files changed: 2 (unplanned: 0)', '  src/a.ts, test/a.test.ts', 'bite-check: BITE: 1 test file(s) fail at abc123', 'tests: unit 214/214 PASS', 'oracle keys used: none'].join('\n');
   const builder = (msg, extra = {}) => ({ hook_event_name: 'SubagentStop', agent_type: 'module-builder', stop_hook_active: false, last_assistant_message: msg, ...extra });
-  test('red: the key is experimental-off with seats [module-builder], experiment §29', () => {
+  test('red: the key is on (since D212) with seats [module-builder], experiment §29', () => {
     const f = profile.FEATURES.handbackGate;
     assert.ok(f, 'no handbackGate key');
-    assert.equal(f.defaults.state, 'experimental-off');
+    assert.equal(f.defaults.state, 'on');
     assert.deepEqual(f.defaults.seats, ['module-builder']);
     assert.equal(f.experiment, '§29');
-    assert.match(read('PIPELINE_PROFILE.template.md'), /"handbackGate":\s*\{ "state": "experimental-off", "seats": \["module-builder"\], "refuseWeak": true \}/);
+    assert.match(read('PIPELINE_PROFILE.template.md'), /"handbackGate":\s*\{ "state": "on", "seats": \["module-builder"\], "refuseWeak": true \}/);
   });
   test('red: AC-2045a the three lines present: passes', () => {
     assert.deepEqual(gate.decide(builder(full), on), { block: false });
@@ -265,10 +265,10 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
     assert.equal(gate.decide(builder('done', { agent_type: 'module-tester' }), on).block, false);
     assert.equal(gate.decide(builder('done', { agent_type: 'module-planner' }), on).block, false);
   });
-  test('red: AC-2045e stop_hook_active, the key off, no settings, no input: passes', () => {
+  test('red: AC-2045e stop_hook_active, the key off, no settings, no input: passes; the registry defaults are on (D212)', () => {
     assert.equal(gate.decide(builder('done', { stop_hook_active: true }), on).block, false);
     assert.equal(gate.decide(builder('done'), off).block, false);
-    assert.equal(gate.decide(builder('done'), profile.DEFAULTS).block, false);
+    assert.equal(gate.decide(builder('done'), profile.DEFAULTS).block, true, 'on by default since D212');
     assert.equal(gate.decide(builder('done'), null).block, false);
     assert.equal(gate.decide(null, on).block, false);
   });
@@ -282,7 +282,7 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
     copyKit(join(root, 'builder'));
     ok(cli(root, ['unpack', '--tool', 'claude-code']));
     const settings = readFileSync(join(root, 'PIPELINE_PROFILE.md'), 'utf8');
-    writeFileSync(join(root, 'PIPELINE_PROFILE.md'), settings.replace(/"handbackGate":\s*\{ "state": "experimental-off"/, '"handbackGate": { "state": "experimental-on"'));
+    writeFileSync(join(root, 'PIPELINE_PROFILE.md'), settings.replace(/"handbackGate":\s*\{ "state": "on"/, '"handbackGate": { "state": "experimental-on"'));
     sh(root, 'git', ['init', '-q']);
     sh(root, 'git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A']);
     sh(root, 'git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init']);

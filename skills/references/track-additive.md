@@ -53,8 +53,8 @@ node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --r
 
 It runs `node scripts/bite-check.mjs --since <base>`, test-edit-check and track-check in one process, writes `<runs>/<key>/handback.json` and `walk.md`,
 and ends with `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`. Quote that line in the report; a refusal is never
-read as a pass (a `Needs a human` row per reason that stays). A new dependency, permission key or protected path in the
-`TRACK:` reading is a `Needs a human` row.
+read as a pass: one literal `Needs a human` row per reason that stays (the three words, never prose such as "a human
+needs to accept"). A new dependency, permission key or protected path in the `TRACK:` reading is a `Needs a human` row.
 
 - A `WEAK:` line is a refusal: the hand-back is not accepted. Every `WEAK:` line names a file or one test case that
   passes at the base. Paste them back to the same builder as `FIX-n` rows (each case must fail at the base

@@ -273,25 +273,28 @@ const FEATURES = {
   /* The foreground guard (specs/pipeline-cost-2.spec.md REQ-2022, D146, EXPERIMENTS.md §26): hooks/claude-code/
    * foreground-guard.cjs denies ScheduleWakeup, CronCreate and Monitor while a run is open — a `<paths.runs>/<key>/
    * state.md` written in the last openHours. Copied, never armed; the orchestrator reads it only through the hook.
-   * scope `run` (the default) judges by the run folders; `project` denies the timer tools whenever the key is on (D152). */
-  foregroundGuard: { defaults: { state: 'experimental-off', openHours: 12, scope: 'run' }, requires: [], experiment: '§26' },
+   * scope `run` (the default) judges by the run folders; `project` denies the timer tools whenever the key is on (D152).
+   * On by default since the full-bed measurement of the smart install (EXPERIMENTS §31 sixth measurement, D212); the hook
+   * still fires only where a person merged the settings block (hooks are copied, never armed). */
+  foregroundGuard: { defaults: { state: 'on', openHours: 12, scope: 'run' }, requires: [], experiment: '§26' },
   /* Delegation shape (specs/pipeline-cost-5.spec.md, EXPERIMENTS.md §29). sessionBuilds: the orchestrator builds SMALL
    * and MEDIUM itself, red test first; the builder seat runs on FIX, ADDITIVE and FULL only (D166). explorers: up to
    * maxExplorers read-only low-tier seats answer one question each before Phase 1 on ADDITIVE and FULL (D167).
    * handbackGate: the SubagentStop hook that holds a builder hand-back until it carries its test result, bite-check and
-   * files-changed lines (D168). All experimental-off until fourth-01 measures them. */
+   * files-changed lines (D168). sessionBuilds and explorers stay experimental-off (§29); handbackGate is on by default
+   * since the full-bed measurement of the smart install (§31, D212). */
   sessionBuilds: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§29' },
   explorers: { defaults: { state: 'experimental-off', maxExplorers: 4 }, requires: [], experiment: '§29' },
-  handbackGate: { defaults: { state: 'experimental-off', seats: ['module-builder'], refuseWeak: true }, requires: [], experiment: '§29' },
+  handbackGate: { defaults: { state: 'on', seats: ['module-builder'], refuseWeak: true }, requires: [], experiment: '§29' },
   /* The report gate (specs/pipeline-smart-2.spec.md REQ-2060, D188, EXPERIMENTS.md §31): hooks/claude-code/report-gate.cjs,
    * a Stop hook that holds the session's last message until it carries `Track:` and `Phases:` while a run is open
-   * (scope `run`, the foreground guard's reading) or always (scope `project`). Copied, never armed. */
-  reportGate: { defaults: { state: 'experimental-off', openHours: 12, scope: 'run' }, requires: [], experiment: '§31' },
+   * (scope `run`, the foreground guard's reading) or always (scope `project`). Copied, never armed; on by default (D212). */
+  reportGate: { defaults: { state: 'on', openHours: 12, scope: 'run' }, requires: [], experiment: '§31' },
   /* The task capture (specs/pipeline-smart-4.spec.md REQ-2065, D203): hooks/claude-code/task-capture.cjs, a UserPromptSubmit
    * hook that writes the first prompt of a session byte for byte to `<paths.logs>/tasks/<session>.md` and, when no run
    * is open, to `<paths.runs>/task.md`, so that the brief the router writes is the task and not a summary of it (32 of
-   * 100 smart cells wrote a summary). Copied, never armed. */
-  taskCapture: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§31' },
+   * 100 smart cells wrote a summary). Copied, never armed; on by default (D212). */
+  taskCapture: { defaults: { state: 'on' }, requires: [], experiment: '§31' },
   /* Usage windows (specs/accounts-usage-2.spec.md, EXPERIMENTS.md §30): a subscription account's five-hour and
    * seven-day windows from the status line, read as one more usage reader; the capacity record carries the time a
    * held account comes back and the loop runner parks until it, up to resumeHoldMaxMinutes (D171 to D174). */

@@ -66,11 +66,12 @@ describe('REQ-2022 — the foreground guard', () => {
     utimesSync(join(root, '.pipeline/k1/state.md'), old, old);
     assert.deepEqual(guard.decide({ tool_name: 'ScheduleWakeup', tool_input: {} }, on, { root }), { block: false });
   });
-  test('red: AC-2022c the key off (the default) → CronCreate passes, even with a run open', () => {
+  test('red: AC-2022c the key off → CronCreate passes, even with a run open; the default is on since D212', () => {
     const root = tmp('fg-');
     write(root, '.pipeline/k1/state.md', 'Now: phase 2\n');
-    assert.deepEqual(guard.decide({ tool_name: 'CronCreate', tool_input: {} }, withFeatures({}), { root }), { block: false });
-    assert.equal(profile.FEATURES.foregroundGuard.defaults.state, 'experimental-off');
+    assert.deepEqual(guard.decide({ tool_name: 'CronCreate', tool_input: {} }, withFeatures({ foregroundGuard: { state: 'experimental-off' } }), { root }), { block: false });
+    assert.equal(guard.decide({ tool_name: 'CronCreate', tool_input: {} }, withFeatures({}), { root }).block, true, 'on by default (REQ-2072, D212)');
+    assert.equal(profile.FEATURES.foregroundGuard.defaults.state, 'on');
     assert.equal(profile.FEATURES.foregroundGuard.defaults.openHours, 12);
     assert.equal(profile.FEATURES.foregroundGuard.experiment, '§26');
   });
@@ -99,8 +100,8 @@ describe('REQ-2022 — the foreground guard', () => {
     assert.equal(run('not json').status, 0);
     assert.equal(run(JSON.stringify({ tool_name: 'ScheduleWakeup', cwd: root })).status, 0);
   });
-  test('red: AC-2022f the registry, the template, FEATURES.md, the adapter and hooks/README.md name foregroundGuard experimental-off with openHours 12', () => {
-    assert.match(read('PIPELINE_PROFILE.template.md'), /"foregroundGuard":\s*\{ "state": "experimental-off", "openHours": 12, "scope": "run" \}/);
+  test('red: AC-2022f the registry, the template, FEATURES.md, the adapter and hooks/README.md name foregroundGuard (on since D212) with openHours 12', () => {
+    assert.match(read('PIPELINE_PROFILE.template.md'), /"foregroundGuard":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/);
     assert.match(read('FEATURES.md'), /^\| `foregroundGuard` \|.*`openHours`, 12.*\[§26\]\(EXPERIMENTS\.md\)/m);
     const adapter = read('adapters/claude-code.md');
     assert.match(adapter, /"matcher": "ScheduleWakeup\|CronCreate\|Monitor\|Task\|Agent"/);

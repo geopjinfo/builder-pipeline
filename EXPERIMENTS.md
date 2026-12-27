@@ -927,7 +927,7 @@ module was one added line in `src/shared/errors.ts`; §26 (REQ-2024) carries tha
 G2 was not measured: SOLO never triggered because the brief has no `Size hint:` (REQ-2025, reserved for the third round).
 G3 reached 42 of 45; the 3 missing lines are timer runs, which §26 (REQ-2022) removes. Both keys stay `experimental-off`.
 
-## 26. Escalation discipline — `foregroundGuard`, the planner's hint and the shared allowance (experimental-off / free checks, unmeasured)
+## 26. Escalation discipline — `foregroundGuard`, the planner's hint and the shared allowance (`foregroundGuard` on since 2026-12-27, D212; free checks)
 
 **What ships (2026-11-20, `specs/pipeline-cost-2.spec.md` REQ-2022 to REQ-2024 and REQ-2027, D146 to D149).** Four
 changes read from `hard-01` (250 cells, Library `benchmark/hard-01/`) and `g12-after-E`. `features.foregroundGuard`
@@ -1106,7 +1106,7 @@ the transcript with the hook armed and the arm cost 1.09 times E, so `foreground
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177.
 
 
-## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (experimental-off / free checks, measured 2026-12-23)
+## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (`handbackGate` on since 2026-12-27, D212; the rest experimental-off / free checks, measured 2026-12-23)
 
 **What ships (2026-12-21, `specs/pipeline-cost-5.spec.md` REQ-2040 to REQ-2046, D164 to D170).** Read from the
 third bed's per-seat scan (benchmark D170) and the peer audit of 21 December (four studies, all saying the harness
@@ -1225,7 +1225,7 @@ near its limit, the key on, the status line armed through `accounts install`, a 
 keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
 REQ-1504 to REQ-1509 state them.
 
-## 31. Smart mode — size first, then load one playbook (`--smart`, `size-task`; free check and install flag, measured 2026-12-24)
+## 31. Smart mode — size first, then load one playbook (the default install since 2026-12-27, D212; `size-task`; measured 2026-12-24 to 2026-12-27)
 
 **What ships (2026-12-23, `specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055, D175 to D179).** `size-task`, a free
 check: the track a brief supports before its diff exists, from the brief's `Track:` or `Size hint:` line, its phrases
@@ -1474,3 +1474,12 @@ the orchestrator costs 0.27 USD per run and the builder 0.83. The bed-equivalent
 against the 0.95 bar above (an estimate, not a rule). Over two rounds on the bed's three dearest tasks the smart
 install solved 60 of 60 at 0.95 of the default install's cost on the same tasks.
 
+**Decision (2026-12-27, George: "proceed as recommended").** keep, as the default — the smart install with the four
+keys on is the default of `unpack` (`specs/pipeline-smart-6.spec.md` REQ-2071, REQ-2072; D212): the router is the
+pipeline skill, `full-pipeline.md` sits beside it, `--no-smart` keeps the full skill; `foregroundGuard`,
+`taskCapture`, `handbackGate` and `reportGate` read `on` in the registry and the template, and their hooks stay copied,
+never armed (the install names the settings block). The one missed rule is closed as a shape change without a new
+batch (REQ-2073, D213): the report gate holds a `HANDBACK: refused` verdict without its literal `Needs a human` row on
+the second stop too, at most twice per run, and the playbooks say the row is literal, not prose. The next batch that
+runs the smart install reads the row in every refused cell. Over the six measurements the smart install went from 46
+of 50 at 1.44 USD (fifth-01) to 50 of 50 at 0.93 USD (tenth-01) on the same bed.

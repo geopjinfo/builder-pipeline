@@ -148,11 +148,13 @@ let EXPERIMENTAL = false;
 /** `--lean` (REQ-2041, D165): the pipeline group plus the short pointer block (REQ-2042); recorded in the lock, repeated by upgrade. */
 let LEAN = false;
 /**
- * `--smart` (REQ-2054, D178): the pipeline skill is the short router of skills/smart/ (size the task with size-task,
- * then load one track playbook); the full skill installs beside it as full-pipeline.md, read only when the size says
- * so. Recorded in the lock, repeated by upgrade; --no-smart returns to the full skill.
+ * The smart install (REQ-2054, D178; the default since REQ-2071, D212): the pipeline skill is the short router of
+ * skills/smart/ (size the task with size-task, then load one track playbook); the full skill installs beside it as
+ * full-pipeline.md, read only when the size says so. `--no-smart` installs the full skill as the pipeline skill;
+ * `--smart` stays accepted. Recorded in the lock, repeated by upgrade (a lock that says `smart: false` keeps the full
+ * skill until `upgrade --smart`).
  */
-let SMART = false;
+let SMART = true;
 const FULL_PLAYBOOK = 'full-pipeline.md';
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
@@ -866,6 +868,9 @@ function installTool(tool) {
   console.log(NO_EXTRAS ? 'extras: not installed (--extras adds them)' : 'extras: installed (skills-extra/ and their personas)');
   if (LEAN) console.log('lean: pipeline group + short pointer block');
   if (SMART) console.log(`smart: size first — the router skill, size-task, one track playbook per run; the full pipeline is ${FULL_PLAYBOOK} beside it`);
+  else console.log('smart: off (--no-smart) — the full pipeline skill is the pipeline skill');
+  // REQ-2072: the four pipeline hooks are on in §16 by default; arming stays a person's act (the settings block).
+  if (tool === 'claude-code') console.log('hooks: foregroundGuard, taskCapture, handbackGate and reportGate are on in §16; merge the Settings block of adapters/claude-code.md into .claude/settings.json once (hooks are copied, never armed)');
   wirePointer(t.pointer, pointerBlock(tool), Boolean(t.mdc));
 }
 
@@ -1746,8 +1751,9 @@ function main() {
                                         the core files come with any group; upgrade repeats what builder.lock.json recorded)
       [--lean|--no-lean]                the pipeline group with a short pointer block (at most 12 lines) in place of the full one;
                                         recorded in builder.lock.json, upgrade repeats it; --tools beside it names the groups
-      [--smart|--no-smart]              size first: a short router skill that runs size-task on the brief and loads one track playbook;
-                                        the full pipeline installs beside it as full-pipeline.md; recorded in builder.lock.json, upgrade repeats it
+      [--smart|--no-smart]              size first (the default): a short router skill that runs size-task on the brief and loads one track
+                                        playbook; the full pipeline installs beside it as full-pipeline.md; --no-smart installs the full skill
+                                        as the pipeline skill; recorded in builder.lock.json, upgrade repeats it
     uninstall --tool <list> | --all     remove the kit files builder.lock.json recorded (local edits and project-owned files kept) [--dry-run]
     git-hooks [--dry-run]               arm the commit-msg hook in this clone: commits carry human authors only (no AI co-author trailers)
     git-hooks --secret-scan [--dry-run] arm the pre-commit secret scan in this clone: a staged secret shape rejects the commit
@@ -1788,7 +1794,7 @@ function main() {
   if (argv.includes('--lean')) LEAN = true;
   else if (argv.includes('--no-lean')) LEAN = false;
   else if (cmd === 'upgrade' && recorded) LEAN = recorded.lean === true;
-  // --smart (REQ-2054): the same shape as --lean.
+  // --smart (REQ-2054, the default since REQ-2071): typed, it wins; upgrade without it repeats the lock; unpack is smart.
   if (argv.includes('--smart')) SMART = true;
   else if (argv.includes('--no-smart')) SMART = false;
   else if (cmd === 'upgrade' && recorded) SMART = recorded.smart === true;

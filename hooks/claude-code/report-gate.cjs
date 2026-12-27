@@ -22,13 +22,19 @@
  * and three missed). The hand-back file: when the open run's folder holds `handback.json`, the last message must carry
  * `HANDBACK: clean`, or `HANDBACK: refused` with a `Needs a human` row (a third-bed cell wrote MERGE-READY over
  * `WEAK: 7`). The walk: when the folder holds `walk.md`, the message must carry one `WALK n:` line per numbered item.
- * These two pass on the second stop as the header does.
+ * These two pass on the second stop as the header does, with one exception (REQ-2073, D213): a `HANDBACK: refused`
+ * verdict without a literal `Needs a human` row is blocked on the second stop too, at most ROW_BLOCKS times per run
+ * (counted in `<run>/report-gate.json`), because on the full bed two of three refusals reached the report as prose
+ * ("a human needs to accept …") once the first continuation had been spent on the header.
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 
 const DEFAULT_OPEN_HOURS = 12;
+/** How many stops after the first may be blocked for a refused verdict without its `Needs a human` row (REQ-2073). */
+const ROW_BLOCKS = 2;
+const ROW_SHAPE = 'a `Needs a human` row: a table row `| Needs a human | <reason> |` or a line `Needs a human: <reason>`, the three words literally (prose such as "a human needs to accept" is not the row)';
 const SCOPES = ['run', 'project'];
 const TRACKS = ['SOLO', 'SMALL', 'MEDIUM', 'FIX', 'ADDITIVE', 'FULL', 'PLATFORM', 'RULINGS'];
 /** `Track: FIX — …`, `**Track:** ADDITIVE`, `## Track: SMALL-equivalent …`: the label, a colon, then a track word. */
@@ -121,9 +127,16 @@ function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}
       reason: `A seat is still running (${running.join(', ')}): a run never ends its turn while a seat runs (REQ-2034). Wait for the seat's result in this turn, run the hand-back command on its return, then write the report. Do not end the turn, schedule a timer or write "waiting for the builder".`,
     };
   }
-  if (input.stop_hook_active === true) return { block: false };
   // the hand-back files are read from the open run in both scopes; scope "project" only widens when the header is required
   const folder = open.length ? path.dirname(open[0].path) : null;
+  if (input.stop_hook_active === true) {
+    // REQ-2073: the one reading that holds past the first continuation, a bounded number of times
+    const text = typeof input.last_assistant_message === 'string' && input.last_assistant_message ? input.last_assistant_message : lastAssistantMessage(String(input.transcript_path || ''));
+    if (folder && text && refusedWithoutRow(folder, text) && countRowBlock(folder)) {
+      return { block: true, reason: `The report quotes \`HANDBACK: refused\` without ${ROW_SHAPE} (REQ-2067, REQ-2073). Send one more message with the report header, the \`HANDBACK:\` line and one \`Needs a human\` row per refused reason, then stop. A refusal is never read as a pass.` };
+    }
+    return { block: false };
+  }
   const where = scope === 'run'
     ? `a pipeline run is open (${path.relative(root, open[0].path).split(path.sep).join('/')}, written in the last openHours)`
     : 'features.reportGate.scope is "project": every session of this checkout ends with the report header';
@@ -176,7 +189,7 @@ function handbackReadings(folder, message) {
     const refused = String(handback.verdict || '').toLowerCase() === 'refused';
     if (!m) missing.push('the `HANDBACK: clean` or `HANDBACK: refused (<reasons>)` line of the hand-back command, quoted');
     else if (refused && m[1].toLowerCase() !== 'refused') missing.push('the hand-back file reads `refused`: quote `HANDBACK: refused (<reasons>)` with a `Needs a human` row per reason, or run the hand-back command again until it is clean (a refusal is never read as a pass)');
-    else if (m[1].toLowerCase() === 'refused' && !NEEDS_HUMAN.test(message)) missing.push('a `Needs a human` row for each refused reason, or the hand-back made clean (a refusal is never read as a pass)');
+    else if (m[1].toLowerCase() === 'refused' && !NEEDS_HUMAN.test(message)) missing.push(`${ROW_SHAPE} for each refused reason, or the hand-back made clean (a refusal is never read as a pass)`);
   }
   let walk = '';
   try { walk = fs.readFileSync(path.join(folder, 'walk.md'), 'utf8'); } catch { walk = ''; }
@@ -187,6 +200,26 @@ function handbackReadings(folder, message) {
     if (absent.length) missing.push(`a \`WALK n: <command> → <observed> → pass|fail\` line for item${absent.length === 1 ? '' : 's'} ${absent.map((n) => `WALK ${n}`).join(', ')} of walk.md`);
   }
   return missing;
+}
+
+/** True when the run's handback.json reads refused and the message quotes a refused verdict without the literal row (REQ-2073). */
+function refusedWithoutRow(folder, message) {
+  let handback = null;
+  try { handback = JSON.parse(fs.readFileSync(path.join(folder, 'handback.json'), 'utf8')); } catch { return false; }
+  if (!handback || String(handback.verdict || '').toLowerCase() !== 'refused') return false;
+  const m = HANDBACK_LINE.exec(message);
+  return Boolean(m && m[1].toLowerCase() === 'refused' && !NEEDS_HUMAN.test(message));
+}
+
+/** Counts a row block in `<run>/report-gate.json`; true while the count stays within ROW_BLOCKS, false (no block) past it or on a write error. */
+function countRowBlock(folder) {
+  const file = path.join(folder, 'report-gate.json');
+  let state = {};
+  try { state = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { state = {}; }
+  const n = Number(state.rowBlocks) || 0;
+  if (n >= ROW_BLOCKS) return false;
+  try { fs.writeFileSync(file, `${JSON.stringify({ ...state, rowBlocks: n + 1 }, null, 2)}\n`); } catch { return false; }
+  return true;
 }
 
 function trustLib() {
@@ -218,4 +251,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, lastAssistantMessage, runningSeats, handbackReadings, TRACK_LINE, PHASES_LINE, HANDBACK_LINE, REQUIRED, DEFAULT_OPEN_HOURS, SCOPES };
+module.exports = { decide, lastAssistantMessage, runningSeats, handbackReadings, refusedWithoutRow, countRowBlock, TRACK_LINE, PHASES_LINE, HANDBACK_LINE, REQUIRED, DEFAULT_OPEN_HOURS, ROW_BLOCKS, SCOPES };
