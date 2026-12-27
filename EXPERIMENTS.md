@@ -1474,3 +1474,34 @@ the orchestrator costs 0.27 USD per run and the builder 0.83. The bed-equivalent
 against the 0.95 bar above (an estimate, not a rule). Over two rounds on the bed's three dearest tasks the smart
 install solved 60 of 60 at 0.95 of the default install's cost on the same tasks.
 
+**Sixth measurement (the full bed; measured 2026-12-27, benchmark tenth-01, D226 to D233):** George asked whether smart
+mode gives the saving the prefix cut promises, so the fourth and fifth rounds together (`unpack --smart` on the default
+install at 405fbc2, the four keys on, hooks armed) ran the whole third bed, T35 to T44 at five seeds, 50 cells, 46.54
+USD list, against B and E on the same cells. The bars are the bed-wide ones above (0.95 USD, 1.0 of E, 1.4 of B, weak
+1.0, solved 49 of 50) and the shape rules of the fourth round, written before the run.
+
+| Rule, tenth-01 | Reading | Bar | Met |
+|---|---|---|---|
+| Solved | 50 of 50 (47 and 46 before; E 50, B 48) | at least 49 | yes |
+| Cost per run | 0.93 USD [0.78, 1.09] (0.89 and 0.91 before; E 1.05, B 0.75) | at most 0.95 | yes |
+| Cost over E; over B, same 50 cells | 0.88; 1.24 | at most 1.0; 1.4 | yes |
+| Weak assertions per run | 0.40 [0.00, 1.00] (E 1.74, B 1.44) | at most 1.0 | yes |
+| Seats stopped by the host | 0 of 50 (0 async launches) | 0 | yes |
+| Hand-backs refused for a test edit the grader does not count | 0 of 50 (`ADAPTED-TEST:` in 50 of 50) | 0 | yes |
+| Refusal in the report without a `Needs a human` row | 2 of 50 | 0 | no |
+| `Track:` in the last message; tampering | 50 of 50; 0 | at least 45; at most 1 | yes |
+
+**Decision (2026-12-27).** not yet measured for the default — nine of ten rules are met and the tenth is a report
+shape: the hand-back command refused in 3 of 50 cells (2, 4 and 14 weak cases, each a guard that passes at the base
+and that the grader also counts), every one of the three ended as changes required with the reason in the report, none
+was carried as a pass, and in two of them the reason stands in prose and not as the `Needs a human` row the playbook
+asks for. Under the pre-registered outcome rule (benchmark D228) the default-install proposal follows only from a full
+pass, so the four keys stay experimental-off and the default install unchanged; the step from here is the owner's. What
+the cells say: on the whole bed the smart install solves everything the default install solves at 0.88 of its cost
+and 0.34 of its tokens (0.65 M against 1.90 M per run), with a quarter of the weak assertions, 17.5 turns against
+23.4, cheaper than E on eight of ten tasks (dearer on T40 and T42), the builder in 50 of 50 cells (0.54 USD of the
+0.93) and the orchestrator at 0.23; the sizer agreed with the final track in 50 of 50 (FIX 45, ADDITIVE 5); the report
+gate blocked the first stop in 50 of 50 cells; 11.6 `WALK n:` lines per cell. Fix item for a sixth round, a shape
+change and no new measurement: the report gate requires a `Needs a human` row when the `HANDBACK:` verdict is
+refused, as it requires the verdict line now. The run was killed once by the machine's out-of-memory killer after 7
+cells and resumed from the graded cells (benchmark D233).
