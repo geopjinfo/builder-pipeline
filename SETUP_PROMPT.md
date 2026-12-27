@@ -1,11 +1,14 @@
 # SETUP_PROMPT — set up the builder kit from your AI tool
 
 Open your AI tool (Claude Code, Codex or Antigravity) at the root of the project, and paste this one line,
-with `<tag>` replaced by the release you want (for example `v1.0.2`):
+with `<version>` replaced by the release you want (for example `2.2.1`):
 
 ```
-Set up builder in this project: run `npx github:geopjinfo/builder-pipeline#<tag> bootstrap`, then follow the builder-init skill.
+Set up builder in this project: run `npx builder-pipeline@<version> bootstrap`, then follow the builder-init skill.
 ```
+
+To install from a git tag in place of the registry, write `npx github:geopjinfo/builder-pipeline#<tag> bootstrap` in
+the same line. Both forms install the same files.
 
 That is the whole setup prompt. Everything else is in the `builder-init` skill.
 
@@ -14,7 +17,7 @@ That is the whole setup prompt. Everything else is in the `builder-init` skill.
 1. **`bootstrap` (the CLI, no AI).** Fetches the kit at that tag with `npx` and adds two things:
    - the `builder-init` skill, for each AI tool it detects in the project, recorded in `builder.lock.json` (so a later
      inventory knows the skill is the kit's, not yours);
-   - the kit itself as a devDependency of the project, at the same `github:…#<tag>` spec (`package.json` is created
+   - the kit itself as a devDependency of the project, at the same spec npx fetched (`package.json` is created
      if there is none), then `npm install --save-dev` it. Every later `npx --no-install builder-pipeline …` then runs this kit from the
      project's `node_modules` — without it, the same command without `--no-install` would fetch the newest registry release, not your tag. No
      npm on PATH: the dependency is still written, and bootstrap tells you to run `npm install` before going on.

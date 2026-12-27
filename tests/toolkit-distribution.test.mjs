@@ -64,10 +64,10 @@ describe('REQ-503…504 — the package name', () => {
     assert.deepEqual(hits, []);
   });
 
-  test('AC-505: the README gives the git-tag form only and the pinned command (DL-11, REQ-2028)', () => {
+  test('AC-505: the README gives the registry form, the git-tag form and the pinned command (DL-11, REQ-2028)', () => {
     const readme = read('README.md');
+    assert.match(readme, /npm i -D builder-pipeline\b/, 'registry install form missing (DL-11: the name is registered by the 2.2 publish)');
     assert.ok(readme.includes('npm i -D github:geopjinfo/builder-pipeline#'), 'git-tag install form missing');
-    assert.doesNotMatch(readme, /npm i -D builder-pipeline\b/, 'the registry install form is back; the name is not registered (DL-11)');
     assert.match(readme, /npx --no-install builder-pipeline --version/);
   });
 });
