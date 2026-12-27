@@ -47,10 +47,10 @@ node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --r
 It runs `node scripts/bite-check.mjs --since <base>`, `node scripts/test-edit-check.mjs --since <base> --brief <file>`
 and `node scripts/track-check.mjs --since <base>` in one process, writes `<runs>/<key>/handback.json` and `walk.md`,
 and ends with `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`. Quote that line in the report; a
-refusal is never a pass (a `Needs a human` row per reason that stays).
+refusal is never a pass: one literal `Needs a human` row per reason that stays, never prose.
 
-- A `WEAK:` line is a refusal. Paste the `WEAK:` lines back to the same builder as `FIX-n` rows, re-dispatch now;
-  two retries, then stop and record it. `ADAPTED:` is recorded, not refused.
+- A `WEAK:` line is a refusal. Paste the `WEAK:` lines back to the same builder as `FIX-n` rows now; two retries,
+  then stop and record it. `ADAPTED:` is recorded, not refused.
 - A `LITERAL-MISSING:` line names something the brief quotes that the diff does not carry: a `FIX-n` row (REQ-2069).
 - `UNNAMED-TEST:`, `DELETED-TEST:` or `RENAMED-TEST:` is a `FIX-n` row: restore the file (or move it back) and put the
   new assertion in a new test file. When a finding's expected behaviour contradicts the old assertion, the edit stays

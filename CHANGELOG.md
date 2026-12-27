@@ -7,6 +7,17 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- **The smart install is the default (`specs/pipeline-smart-6.spec.md` REQ-2071, REQ-2072; D212; EXPERIMENTS §31).**
+  `unpack` installs the router as the pipeline skill with `full-pipeline.md` beside it; `--no-smart` installs the
+  full skill as the pipeline skill; `--smart` stays accepted; `upgrade` repeats what the lock recorded, so an install
+  that chose the full skill keeps it until `upgrade --smart`. `features.foregroundGuard`, `taskCapture`,
+  `handbackGate` and `reportGate` default to `on` in the registry and the template; their hooks stay copied, never
+  armed, and the Claude Code install prints one line naming the four keys and the Settings block of
+  `adapters/claude-code.md`. Measured on the full third bed (benchmark tenth-01): 50 of 50 solved at 0.88 of the
+  default install's cost and 0.34 of its tokens.
+- **The report gate holds a refused verdict without its `Needs a human` row on the second stop too** (REQ-2073, D213):
+  at most twice per run, counted in `<run>/report-gate.json`; the reason spells the row shape. The router, the full
+  skill and the FIX and ADDITIVE playbooks say the row is literal, not prose. Tests: `tests/pipeline-smart-6.test.mjs`.
 - EXPERIMENTS §31: the fifth smart round is measured (benchmark ninth-01, the same 30 cells): the false test-edit
   refusal is gone from every cell, solved 30 of 30, weak 0.60 per run; cost 1.27 USD and turns 19.1 miss their bars.
   The four keys stay experimental-off (D210).

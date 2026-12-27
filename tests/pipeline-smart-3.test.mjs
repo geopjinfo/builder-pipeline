@@ -128,15 +128,15 @@ describe('REQ-2063 — the ADDITIVE playbook on the smart install', () => {
     assert.match(r.stdout, /^load: references\/track-additive\.md$/m);
     assert.equal(sizer.size('Track: FULL').load, 'full-pipeline.md');
     for (const persona of ['agents/module-builder.md', 'agents/module-tester.md', 'agents/module-reviewer.md']) assert.match(read(persona), /none \(ADDITIVE\)/, persona);
-    for (const flag of [['--smart'], []]) {
+    for (const flag of [['--smart'], ['--no-smart']]) {
       const proj = tmp('kit-smart3-install-');
       copyKit(join(proj, 'builder'));
       const u = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', ...flag]);
       assert.equal(u.status, 0, u.out);
       assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-additive.md')), `${flag.join(' ') || 'default'}: the playbook installs`);
       const skill = readFileSync(join(proj, '.claude/skills/build-module-pipeline/SKILL.md'), 'utf8');
-      if (flag.length) assert.match(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/);
-      else assert.doesNotMatch(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/, 'the default skill keeps the full playbook on ADDITIVE');
+      if (flag[0] === '--smart') assert.match(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/);
+      else assert.doesNotMatch(skill, /\| `ADDITIVE` \| \[`references\/track-additive\.md`\]/, 'the full skill (--no-smart) keeps the full playbook on ADDITIVE');
     }
   });
 });

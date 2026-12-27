@@ -216,7 +216,7 @@ describe('REQ-2054 — unpack --smart', () => {
     assert.match(at(proj, '.builder/playbooks/full-pipeline.md'), /^## Run it$/m);
     assert.ok(has(proj, '.builder/playbooks/references/track-small.md'));
   });
-  test('red: AC-2054d --smart with --tools pipeline and with --lean installs; the default install has no companion file', () => {
+  test('red: AC-2054d --smart with --tools pipeline and with --lean installs; --no-smart has no companion file (the default is smart since REQ-2071)', () => {
     const proj = project();
     ok(cli(proj, ['unpack', '--tool', 'claude-code,generic', '--smart', '--lean', '--tools', 'pipeline']));
     assert.ok(has(proj, '.claude/skills/build-module-pipeline/full-pipeline.md'));
@@ -224,7 +224,7 @@ describe('REQ-2054 — unpack --smart', () => {
     assert.equal(toolGroups.groupOf('.claude/skills/build-module-pipeline/full-pipeline.md'), 'pipeline');
     assert.equal(toolGroups.groupOf('.builder/playbooks/full-pipeline.md'), 'pipeline');
     const plain = project();
-    ok(cli(plain, ['unpack', '--tool', 'claude-code']));
+    ok(cli(plain, ['unpack', '--tool', 'claude-code', '--no-smart']));
     assert.equal(has(plain, '.claude/skills/build-module-pipeline/full-pipeline.md'), false);
     assert.equal(lock(plain).install.smart, false);
     assert.match(at(plain, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
@@ -243,7 +243,7 @@ describe('REQ-2055 — prefix-check on a smart install', () => {
     assert.ok(j.groups.references.files.some((f) => f.path.endsWith('/track-small.md')));
     assert.match(prefix.render(j).join('\n'), /^smart: the skill is the router/m);
     const full = project();
-    ok(cli(full, ['unpack', '--tool', 'claude-code', '--lean']));
+    ok(cli(full, ['unpack', '--tool', 'claude-code', '--lean', '--no-smart']));
     const k = prefix.measure({ root: full, tool: 'claude-code' });
     assert.equal(k.smart, false);
     assert.ok(k.prefixBytes > 4 * j.prefixBytes, `full ${k.prefixBytes} against smart ${j.prefixBytes}`);

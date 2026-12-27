@@ -110,7 +110,7 @@ describe('AM-26 — the foreground guard sets run_in_background: false on every 
     const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
-    writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"foregroundGuard":\s*\{ "state": "experimental-off", "openHours": 12, "scope": "run" \}/, '"foregroundGuard": { "state": "experimental-on", "openHours": 12, "scope": "project" }'));
+    writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"foregroundGuard":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/, '"foregroundGuard": { "state": "on", "openHours": 12, "scope": "project" }'));
     git(proj, 'init', '-q');
     git(proj, 'add', '-A');
     git(proj, 'commit', '-qm', 'init');
@@ -256,8 +256,7 @@ describe('REQ-2065 — the task file', () => {
     const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
-    assert.match(settings, /"taskCapture":\s*\{ "state": "experimental-off" \}/, 'the template carries the key');
-    writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"taskCapture":\s*\{ "state": "experimental-off" \}/, '"taskCapture": { "state": "experimental-on" }'));
+    assert.match(settings, /"taskCapture":\s*\{ "state": "on" \}/, 'the template carries the key, on since D212');
     git(proj, 'init', '-q');
     git(proj, 'add', '-A');
     git(proj, 'commit', '-qm', 'init');
@@ -270,7 +269,7 @@ describe('REQ-2065 — the task file', () => {
     assert.equal(readFileSync(join(proj, '.pipeline', 'task.md'), 'utf8'), 'the task\n');
   });
   test('red: AC-2065d the registry, the settings block and the docs carry the key and the entry', () => {
-    assert.equal(profile.FEATURES.taskCapture.defaults.state, 'experimental-off');
+    assert.equal(profile.FEATURES.taskCapture.defaults.state, 'on');
     assert.equal(profile.FEATURES.taskCapture.experiment, '§31');
     const hooks = require('../adapters/lib/claude-code.cjs').hooksSettings();
     assert.ok((hooks.hooks.UserPromptSubmit || []).some((g) => g.hooks.some((h) => /task-capture\.cjs/.test(h.command))), 'no UserPromptSubmit entry');

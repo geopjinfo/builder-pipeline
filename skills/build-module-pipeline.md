@@ -87,7 +87,7 @@ loop-back list last:** when you re-dispatch the coder, the ordered `FIX-n` list 
 **Every seat runs in the foreground.** Dispatch and wait for the return in the same step; concurrent seats are one message
 with several dispatches, and all of them return before the next step. Never schedule a timer, a wake-up or a sleep to wait for a seat
 (D136). A seat is never dispatched in the background: every dispatch passes `run_in_background: false`, and one that leaves it out takes the host's background default (AM-26); a task id in place of its return is read to its end in the same step. A return that reads `Async agent launched` is not a return: the seat is running, wait for its result in this turn; a seat notice that reads `stopped` leaves the tree unfinished (`git diff --stat <base>`, finish its rows, then the hand-back); a run never ends its turn while a seat runs (REQ-2034 → `references/sizing.md`). **`Human: none` in the brief, or a session nobody watches, makes the run unattended:** every human-only
-decision is recorded under `Needs a human` with the assumption taken, and the run ends with its verdict, never with a question (→ `references/sizing.md`).
+decision is recorded as a literal `Needs a human` row (the three words, not prose) with the assumption taken, and the run ends with its verdict, never with a question (→ `references/sizing.md`).
 
 ## Inputs
 

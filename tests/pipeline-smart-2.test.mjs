@@ -242,12 +242,12 @@ describe('REQ-2059 — a hand-back with a WEAK test is refused', () => {
 describe('REQ-2060 — the report gate (Stop, experimental-off)', () => {
   const header = 'Track: FIX — 4 findings in jobs and webhooks\nPhases: 0 skipped (FIX) · 7 run\n\n## Verdict\nMERGE-READY';
   const stop = (msg, extra = {}) => ({ hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: msg, ...extra });
-  test('red: AC-2060a the key is experimental-off with openHours 12 and scope run, experiment §31', () => {
+  test('red: AC-2060a the key is on (since D212) with openHours 12 and scope run, experiment §31', () => {
     const f = profile.FEATURES.reportGate;
     assert.ok(f, 'no reportGate key');
-    assert.deepEqual(f.defaults, { state: 'experimental-off', openHours: 12, scope: 'run' });
+    assert.deepEqual(f.defaults, { state: 'on', openHours: 12, scope: 'run' });
     assert.equal(f.experiment, '§31');
-    assert.match(read('PIPELINE_PROFILE.template.md'), /"reportGate":\s*\{ "state": "experimental-off", "openHours": 12, "scope": "run" \}/);
+    assert.match(read('PIPELINE_PROFILE.template.md'), /"reportGate":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/);
   });
   test('red: AC-2060b scope project: a last message without the header is blocked with a reason naming REQ-2007 and the missing line; with it, passes', () => {
     const on = withFeatures({ reportGate: { state: 'experimental-on', scope: 'project' } });
@@ -303,7 +303,7 @@ describe('REQ-2060 — the report gate (Stop, experimental-off)', () => {
     const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
-    writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"reportGate":\s*\{ "state": "experimental-off", "openHours": 12, "scope": "run" \}/, '"reportGate": { "state": "experimental-on", "openHours": 12, "scope": "project" }'));
+    writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"reportGate":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/, '"reportGate": { "state": "on", "openHours": 12, "scope": "project" }'));
     git(proj, ['init', '-q']);
     git(proj, ['add', '-A']);
     git(proj, ['commit', '-qm', 'init']);
