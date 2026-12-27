@@ -7,6 +7,10 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- EXPERIMENTS §31: smart mode is measured on the full third bed (benchmark tenth-01, 50 cells): solved 50 of 50,
+  0.93 USD per run (0.88 of the default install, 0.34 of its tokens), weak 0.40; nine of ten rules met, one report
+  shape rule missed (2 refusals without a `Needs a human` row). The four keys stay experimental-off; the default is
+  the owner's call (D211).
 - EXPERIMENTS §31: the fifth smart round is measured (benchmark ninth-01, the same 30 cells): the false test-edit
   refusal is gone from every cell, solved 30 of 30, weak 0.60 per run; cost 1.27 USD and turns 19.1 miss their bars.
   The four keys stay experimental-off (D210).
