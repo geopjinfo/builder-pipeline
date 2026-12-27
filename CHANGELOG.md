@@ -5,6 +5,8 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-28
+
 ### Changed
 
 - **README for the npm page.** The top of the README says what the kit is, who it is for, how it works (one flow
