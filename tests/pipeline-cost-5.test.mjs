@@ -355,9 +355,9 @@ describe('EXPERIMENTS §29 and the changelog', () => {
     for (const must of ['sessionBuilds', 'explorers', 'handbackGate', '--lean', 'prefix-check', 'fourth-01', 'E-lean', 'E-plan']) assert.ok(body.includes(must), `§29 lacks ${must}`);
     assert.match(body, /\*\*Decision \(\d{4}-\d{2}-\d{2}\)\.\*\* not yet measured/);
   });
-  test('red: the changelog [Unreleased] names the spec', () => {
+  test('red: the changelog names the spec (the [Unreleased] section or the release that took it, 2.2.0)', () => {
     const md = read('CHANGELOG.md');
-    const unreleased = md.slice(md.indexOf('## [Unreleased]'), md.indexOf('\n## [', md.indexOf('## [Unreleased]') + 5));
+    const unreleased = md.slice(md.indexOf('## [Unreleased]'), md.indexOf('\n## [2.1.0]'));
     assert.match(unreleased, /pipeline-cost-5\.spec\.md/);
     assert.match(unreleased, /prefix-check/);
     assert.match(unreleased, /--lean/);

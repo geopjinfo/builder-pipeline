@@ -244,8 +244,9 @@ describe('REQ-2050 — resumeAt in the account cap, the record and the parked ru
     assert.ok(i !== -1, 'no §30');
     assert.match(md.slice(i), /usageWindows/);
     assert.match(md.slice(i), /\*\*Decision \(\d{4}-\d{2}-\d{2}\)\.\*\* not yet measured/);
+    // the entry shipped in 2.2.0: read from [Unreleased] through that release
     const unreleased = read('CHANGELOG.md');
-    assert.match(unreleased.slice(unreleased.indexOf('## [Unreleased]'), unreleased.indexOf('\n## [', unreleased.indexOf('## [Unreleased]') + 5)), /accounts-usage-2\.spec\.md/);
+    assert.match(unreleased.slice(unreleased.indexOf('## [Unreleased]'), unreleased.indexOf('\n## [2.1.0]')), /accounts-usage-2\.spec\.md/);
   });
 });
 

@@ -5,6 +5,8 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-27
+
 ### Changed
 
 - **The smart install is the default (`specs/pipeline-smart-6.spec.md` REQ-2071, REQ-2072; D212; EXPERIMENTS §31).**
