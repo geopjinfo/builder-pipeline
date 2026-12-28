@@ -1,0 +1,10 @@
+{"kind":"run.start","ts":"2026-02-01T09:00:00.000Z","module":"orders","track":"FULL","branch":"feat/orders","base":"main"}
+{"kind":"step","ts":"2026-02-01T09:05:00.000Z","id":"P1","phase":"P1","seat":"module-planner","title":"Plan written","status":"DONE"}
+{"kind":"step","ts":"2026-02-01T09:20:00.000Z","id":"P2","phase":"P2","seat":"module-builder","model":"model-mid","title":"Build the rows","status":"DONE"}
+{"kind":"gate","ts":"2026-02-01T09:50:00.000Z","gate":"unit","result":"GREEN","figure":"118/118"}
+{"kind":"step","ts":"2026-02-01T10:00:00.000Z","id":"P3","phase":"P3","seat":"module-tester","title":"Tests hardened","status":"DONE"}
+{"kind":"step","ts":"2026-02-01T10:10:00.000Z","id":"P4a","phase":"P4","seat":"security-auditor","model":"model-strong","title":"Security audit","status":"RUNNING"}
+{"kind":"step","ts":"2026-02-01T10:10:00.000Z","id":"P4b","phase":"P4","seat":"vuln-auditor","title":"Vulnerability audit","status":"DONE"}
+{"kind":"finding","ts":"2026-02-01T10:30:00.000Z","id":"F-1","sev":"BLOCKER","finding":"customer id read from the query string","mechanism":"authz"}
+{"kind":"finding","ts":"2026-02-01T10:31:00.000Z","id":"F-2","sev":"MAJOR","finding":"export writes to /tmp","mechanism":"fs"}
+{"kind":"finding.close","ts":"2026-02-01T10:40:00.000Z","id":"F-2","closedBy":"FIX-A"}
