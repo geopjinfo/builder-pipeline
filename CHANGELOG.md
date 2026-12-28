@@ -76,7 +76,7 @@ versions independently of any project it is pasted into.
   and `built` IN-PROGRESS with a `⚠ CONFIRM` note (BMAD stops at `built`), the rest PLANNED. A TOML or frontmatter
   line outside the read subset, an entry of another type and a plan file are unmapped, never guessed. Fixtures under
   `tests/fixtures/board-import/`. Tests: `tests/spec-import-evidence.test.mjs` AC-2081a to AC-2081g.
-- **`check-ledgers` LG-7, the `Measured:` line (REQ-2082, REQ-2083; D232).** New `off` key `features.measuredLine`
+- **`check-ledgers` LG-7, the `Measured:` line (REQ-2082, REQ-2088; D232).** New `off` key `features.measuredLine`
   (`file`, `since`): every CHANGELOG release at or above `since` carries one line `Measured: …` naming the EXPERIMENTS
   section, the batch, the solved count and the USD per run, or `Measured: none — <why>`; a release without it, with two,
   or with one that lacks a part is LG-7; a missing changelog is LG-0. `--changelog <file> [--measured-since <version>]`
