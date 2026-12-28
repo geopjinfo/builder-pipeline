@@ -304,5 +304,6 @@ loop-backs. Strong-model phases dominate cost; profile §12 is where you trade c
 the harness keeps transcripts and `features.costAccounting` is on, the board shows measured spend
 per seat. `npx --no-install builder-pipeline run cost-window` and `npx --no-install builder-pipeline run seat-peaks` compare runs before and
 after a change. `cost-window` reads Claude Code transcripts (`reader: "claude-code"`) or Codex CLI
-rollout files (`reader: "codex"`; tokens are shown, cost only with a `--rates` table). Judge any setting change over several runs, never one. Scaling guidance — what may
+rollout files (`reader: "codex"`; tokens are shown, cost only with a `--rates` table). `cost-window --pr <n>` prints one
+line per pull request from the runs whose log carries `pr: <n>`. Judge any setting change over several runs, never one. Scaling guidance — what may
 be merged or skipped and what never — is in `DESIGN.md` §"Tuning".

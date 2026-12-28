@@ -249,6 +249,7 @@ const FEATURES = {
       capacity: null,
       preflight: [],
       tests: { mode: 'local', local: null, remote: null },
+      resetResume: false,
     },
     requires: ['target'],
   },
@@ -785,6 +786,8 @@ function validateOrchestrator(settings, badRegex) {
     }
   }
   positive('maxLanes', true);
+  // REQ-2075: hold an account until the reset time its seat named (reset-resume.cjs); off reads nothing
+  if (o.resetResume !== undefined && typeof o.resetResume !== 'boolean') errors.push(`${at('resetResume')}: true or false`);
   positive('stallMinutes');
   positive('usageStaleMinutes');
   if (o.standardPipeline !== undefined && !['full', 'lite'].includes(o.standardPipeline)) errors.push(`${at('standardPipeline')}: "full" or "lite"`);

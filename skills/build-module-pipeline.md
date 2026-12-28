@@ -385,7 +385,7 @@ When **MERGE-READY** (→ the detailed procedure for each step: `references/clos
    **"every declared behaviour held"** — never "the system is sound". Name the handoff pack's path. **The report may
    summarise the pack; it never replaces it** — a handoff that exists only in a chat report has no owner once the
    session ends.
-7. **Hand off and stop.** Append `run.end`, let the watcher render the final page, commit the rendered board with the
+7. **Hand off and stop.** Append `run.end` (`pr: <n>` when one exists), let the watcher render the final page, commit the rendered board with the
    markdown board, then stop the watcher. The pipeline does not merge, push, or open PRs — the human reviews
    MERGE-READY, merges, and tags per profile §13. Do not claim done until the reviewer's verdict is MERGE-READY with
    evidence. Then end the session.
