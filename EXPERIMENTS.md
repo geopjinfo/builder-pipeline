@@ -1046,6 +1046,42 @@ tiers (`specs/pipeline-cost-4.spec.md` REQ-2038). The Opus kit solved two cells 
 forbidden-file touches; whether Opus seats under a delegating session would do better is open (E+ did not delegate)
 and is the benchmark arm's question, not a reason to keep Opus as the default a fresh install pays for.
 
+### Low tier for the auditors and the tester — `lowTierAuditors` (experimental-off, unmeasured)
+
+**What ships (2026-12-28, `specs/low-tier-auditors.spec.md` REQ-2080, D219, D221).** With `features.lowTierAuditors`
+on, `unpack` and `upgrade` render the seats its `seats` list names (`standards-auditor`, `security-auditor`,
+`vuln-auditor`, `invariant-auditor`, `module-tester` by default) with `tier: low`, so their model line is the low
+tier's model (`--models low=`, §16 `models.low`, else the target's low default; `haiku` for Claude Code). The planner,
+the builder and the reviewer keep their tiers; the personas on disk are untouched; the install prints one `low tier
+(features.lowTierAuditors):` line. `seat-models` expects the low model for those seats and `--tiers` shows the tier
+per seat. Off, the install is byte-identical to before.
+
+**Why it is here.** The peer survey of 28 December 2026 (item 6 of the adopt list) found the systems that pay less
+put their cheap model on the seats that read and judge, not on the seat that writes. The third-01 per-seat scan
+(benchmark D170) read the auditors and the tester in one to two dispatches each over fifty runs, every dispatch on
+the strong tier with the full seat prefix; on FULL and ADDITIVE tracks, where all four auditors run in one message,
+those four dispatches are the largest fixed seat cost after the builder.
+
+**Measurement (written before the run).** Lane L3 of the version 3 plan: benchmark arm `E-low` (the kit at this
+section's commit with the key on, `models.low` at the bare arm's cheap model) against arm `E` (the same commit, key
+off) on the public hard bed, about 50 cells, one subscription lane. D219: not on the saturated bed, where every arm
+solves near every cell and a cheaper tier cannot show a solve-rate loss. Record per run: solved, weak assertions,
+cost, the model of every seat message, the auditor findings count and how many the reviewer upheld.
+
+| Date | Kit commit | Bed | Arms | Solved | Weak per run | Cost per run (USD) | Note |
+|---|---|---|---|---|---|---|---|
+| 2026-12-28 | (before) | third bed per-seat scan (benchmark D170) | E | 49 of 50 | 2.82 | 1.15 | before row: auditors and tester one to two dispatches each in fifty runs, all on the strong tier |
+
+**Keep rule.** Keep (and make the key the default, D216) when `E-low` solves at least as many cells as `E`, its weak
+assertions per run are at most `E` + 0.1 and its cost per run is at most 0.87 of `E`. Any miss leaves the key
+`experimental-off` with the row here. Findings the reviewer did not uphold are read beside the rule, not as a bar.
+
+**Risk.** A cheaper auditor misses a defect the strong one would have found; the reviewer and the behavioural gate
+stand behind the auditors, and the keep rule reads solved and weak, not the auditors' own output. A project that
+wants one auditor strong keeps it out of `seats`.
+
+**Decision (2026-12-28).** not yet measured — the code ships with the key off; lane L3 decides on the rule above.
+
 
 ## 28. The third-01 keep, fix and cut list — `bite-check`, the background dispatch guard, the extras and the defaults (free checks / defaults, measured 2026-12-23)
 
