@@ -67,6 +67,17 @@ versions independently of any project it is pasted into.
   s`. EXPERIMENTS §28 names the figure the next batch reads (median seconds per run, share of the run time; no bar).
   Tests: AC-2083a, AC-2083b. Installed bytes of the default Claude Code install: 599,807 (main 599,225; +582, the
   skill texts and the lock).
+- **The auditors and the tester on the low model tier (`specs/low-tier-auditors.spec.md` REQ-2080; D219, D221;
+  EXPERIMENTS §27, not yet measured).** New `experimental-off` key `features.lowTierAuditors` (`seats` defaults to
+  `standards-auditor`, `security-auditor`, `vuln-auditor`, `invariant-auditor`, `module-tester`): while it is on,
+  `unpack` and `upgrade` render those seats with `tier: low`, so their model line is the low tier's model
+  (`--models low=`, §16 `models.low`, else the target's low default: `haiku` for Claude Code); the planner, the
+  builder and the reviewer keep their tiers; the personas on disk are untouched; the install prints one
+  `low tier (features.lowTierAuditors):` line. `run seat-models` expects the low model for those seats, gains
+  `--tiers` (one `tier: <seat> <tier>` line per installed seat) and `lowTier` in its JSON; §16 `models.low` joins the
+  registry and the template. Off, every installed agent is byte-identical to before; the default Claude Code install
+  grows by 477 bytes (599,225 to 599,702, the template's new line and sentence). The measurement runs on the public
+  hard bed (arm `E-low` against `E`). Tests: `tests/low-tier-auditors.test.mjs`.
 - **`board-import` reads BMAD epics and OpenSpec changes (`specs/spec-import-evidence.spec.md` REQ-2081; D231).**
   `--format openspec` takes a change folder (`openspec/changes/<name>/`) or its `tasks.md`: one row per `- [ ] 1.1 …`
   line, the task number in Cites, the section heading and the proposal's title as notes. `--format bmad` takes an epic

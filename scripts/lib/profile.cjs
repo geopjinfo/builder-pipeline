@@ -296,6 +296,15 @@ const FEATURES = {
   sessionBuilds: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§29' },
   explorers: { defaults: { state: 'experimental-off', maxExplorers: 4 }, requires: [], experiment: '§29' },
   handbackGate: { defaults: { state: 'on', seats: ['module-builder'], refuseWeak: true }, requires: [], experiment: '§29' },
+  /* Low tier for the auditors and the tester (specs/low-tier-auditors.spec.md REQ-2080, D219, D221, EXPERIMENTS.md §27):
+   * the install renders every persona named in `seats` with `tier: low`, so its model line is the low tier's model
+   * (`--models low=`, §16 `models.low`, else the target's low default); the planner, the builder and the reviewer keep
+   * their tiers. `seat-models` reads the same list. Off until the hard-bed measurement. */
+  lowTierAuditors: {
+    defaults: { state: 'experimental-off', seats: ['standards-auditor', 'security-auditor', 'vuln-auditor', 'invariant-auditor', 'module-tester'] },
+    requires: [],
+    experiment: '§27',
+  },
   /* The report gate (specs/pipeline-smart-2.spec.md REQ-2060, D188, EXPERIMENTS.md §31): hooks/claude-code/report-gate.cjs,
    * a Stop hook that holds the session's last message until it carries `Track:` and `Phases:` while a run is open
    * (scope `run`, the foreground guard's reading) or always (scope `project`). Copied, never armed; on by default (D212). */
@@ -330,7 +339,7 @@ const DEFAULTS = {
     logs: 'logs',
     citationRoots: [],
   },
-  models: { orchestrator: null, strong: null, mid: null },
+  models: { orchestrator: null, strong: null, mid: null, low: null },
   protected: [],
   features: Object.fromEntries(Object.entries(FEATURES).map(([k, v]) => [k, { ...v.defaults }])),
 };

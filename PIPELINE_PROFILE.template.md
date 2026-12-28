@@ -133,7 +133,7 @@ section is what a person reads, and two homes for one ledger is the failure the 
 
 ## 12. Phase → model mapping & harness settings (filled at setup, per chosen harness)
 
-> Personas declare only a **tier** (`strong` | `mid`). This section maps tiers to the concrete
+> Personas declare only a **tier** (`strong` | `mid`; `low` on the explorer). This section maps tiers to the concrete
 > models of THIS project's harness(es) — chosen at setup by inspecting the harness's own
 > config/subscription, not hardcoded in the kit. Harnesses with a native model field
 > (e.g. Claude Code) get the mapping baked in at install (`cli.js --models`); all others read it
@@ -143,7 +143,9 @@ section is what a person reads, and two homes for one ledger is the failure the 
 strong = plan · code · **test** · standards-audit · security-audit · **invariant-audit** · review;
 mid = vuln-audit · docs. Test is strong because it is the first full verification and its work is
 adversarial, not mechanical — green-suite misses (authorization-scope loops, money defects) proved
-the class. Phases 0.5, 3b and 6.5 are orchestrator-run and spend no seat model. **The orchestrator
+the class. One measured exception: with `features.lowTierAuditors` on (§16, `experimental-off`),
+the install renders the four auditors and the tester at the `low` tier (`models.low`, or `--models
+low=`); the planner, the builder and the reviewer keep theirs (REQ-2080, EXPERIMENTS §27). Phases 0.5, 3b and 6.5 are orchestrator-run and spend no seat model. **The orchestrator
 has no persona file**, so no tier routes it: declare its model in §16 `models.orchestrator` and turn
 on `features.orchestratorModel` to be warned when a session runs on another.
 
@@ -321,7 +323,7 @@ into each pass row); the kit's own figure is 347 MB per lane (`EXPERIMENTS.md` �
     "logs": "logs",
     "citationRoots": ["src", "tests", "docs", "tasks"]
   },
-  "models": { "orchestrator": null, "strong": "<id>", "mid": "<id>" },
+  "models": { "orchestrator": null, "strong": "<id>", "mid": "<id>", "low": null },
   "protected": ["<glob>"],
   "features": {
     "graph":            { "state": "off", "check": null, "sync": null, "syncFree": null, "autoLimitKb": 300 },
@@ -391,6 +393,7 @@ into each pass row); the kit's own figure is 347 MB per lane (`EXPERIMENTS.md` �
     "sessionBuilds":    { "state": "experimental-off" },
     "explorers":        { "state": "experimental-off", "maxExplorers": 4 },
     "handbackGate":     { "state": "on", "seats": ["module-builder"], "refuseWeak": true },
+    "lowTierAuditors":  { "state": "experimental-off", "seats": ["standards-auditor", "security-auditor", "vuln-auditor", "invariant-auditor", "module-tester"] },
     "reportGate":       { "state": "on", "openHours": 12, "scope": "run" },
     "taskCapture":      { "state": "on" },
     "usageWindows":     { "state": "experimental-off", "resumeHoldMaxMinutes": 300 },

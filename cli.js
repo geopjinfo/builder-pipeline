@@ -606,11 +606,16 @@ const nativePath = (p) => path.join(...p.split('/'));
  */
 let decide = (entry) => entry;
 
+// The seats features.lowTierAuditors moves to the low tier (specs/low-tier-auditors.spec.md REQ-2080, D221): filled from
+// the profile in main(); empty while the key is off. The rewrite touches the persona text in memory only.
+let LOW_TIER_SEATS = new Set();
+
 /** A persona through its tool's adapter, then kitPaths(). A "both" choice installs it renamed builder-<name>. */
 function installAgent(tool, src, file) {
   const a = ADAPTERS[tool];
-  const text = fs.readFileSync(src, 'utf8');
   const name = path.basename(file, '.md');
+  const source = fs.readFileSync(src, 'utf8');
+  const text = LOW_TIER_SEATS.has(name) ? seatModelsLib().withTier(source, 'low') : source;
   const out = a.renderAgent(text, { models: MODELS[tool], file });
   const d = decide({ key: `agent:${name}`, kind: 'agent', name, dst: nativePath(out.path), produce: () => kitPaths(out.content) });
   if (!d) return;
@@ -1193,6 +1198,9 @@ function cmdTargets() {
 
 function profileLib() {
   return require(path.join(KIT, 'scripts', 'lib', 'profile.cjs'));
+}
+function seatModelsLib() {
+  return require(path.join(KIT, 'scripts', 'lib', 'seat-models.cjs'));
 }
 
 /**
@@ -1863,11 +1871,14 @@ function main() {
    */
   const fromProfile = {};
   try {
-    const declared = profileLib().load(CWD).settings?.models || {};
+    const settings = profileLib().load(CWD).settings || {};
+    const declared = settings.models || {};
     for (const tier of ['strong', 'mid', 'low']) {
       const v = declared[tier];
       if (typeof v === 'string' && v.trim() && !/<[^<>\n]{2,80}>/.test(v)) fromProfile[tier] = v.trim();
     }
+    // REQ-2080: the seats the profile moves to the low tier; the check (seat-models) reads the same list.
+    LOW_TIER_SEATS = new Set(seatModelsLib().lowTierSeats(settings));
   } catch (_) {
     /* no profile, or one the loader cannot read: the mapping stands */
   }
@@ -1885,6 +1896,11 @@ function main() {
       MODELS[tool][tier] = model;
       MODEL_OVERRIDES[tool][tier] = model;
     }
+  }
+  if (LOW_TIER_SEATS.size && ['unpack', 'upgrade'].includes(cmd)) {
+    const lows = [`low=${TIER_TO_CLAUDE_MODEL.low} for Claude Code`];
+    for (const t of ['codex', 'antigravity']) if (MODELS[t].low) lows.push(`${t} low=${MODELS[t].low}`);
+    console.log(`low tier (features.lowTierAuditors): ${[...LOW_TIER_SEATS].join(', ')} (${lows.join(', ')})`);
   }
   if ((m !== -1 && argv[m + 1]) || (cmd === 'upgrade' && Object.values(MODEL_OVERRIDES).some((o) => Object.keys(o).length))) {
     console.log(`model mapping: strong=${TIER_TO_CLAUDE_MODEL.strong}, mid=${TIER_TO_CLAUDE_MODEL.mid}, low=${TIER_TO_CLAUDE_MODEL.low} (native-format targets only; others record theirs in PIPELINE_PROFILE.md §12)`);
