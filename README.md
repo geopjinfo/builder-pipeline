@@ -178,7 +178,7 @@ to resume, and the troubleshooting table.
 | `uninstall --tool <list> \| --all [--dry-run]` | remove the kit's files for those tools and its pointer block; project-owned and locally edited files are kept and named |
 | `git-hooks [--dry-run]` | arm the `commit-msg` hook in this clone: commits carry human authors only (agent `Co-Authored-By:` trailers and "Generated with" lines are stripped); never overwrites a hook already there |
 | &nbsp;&nbsp;`[--dry-run] [--extras] [--experimental] [--models strong=x,mid=y \| codex.<tier>=x \| antigravity.<tier>=x]` | options for `unpack` / `upgrade`; the utility skills of `skills-extra/` install only with `--extras` |
-| &nbsp;&nbsp;`[--lean \| --no-lean]` | the `pipeline` group with a pointer block of at most 12 lines in place of the full one; recorded in the lock, `upgrade` repeats it; `run prefix-check` measures what a session loads |
+| &nbsp;&nbsp;`[--lean \| --no-lean]` | the `pipeline` group with a pointer block of at most 12 lines in place of the full one; recorded in the lock, `upgrade` repeats it; `run prefix-check` measures what a session loads: `ALWAYS-ON:` (the pointer block, read on every turn; compare installs by it), `ON-INVOKE:` (the skill) and `PREFIX:` (both, one run) |
 | &nbsp;&nbsp;`[--smart \| --no-smart]` | size first, the default since 2.2.0 (EXPERIMENTS §31): the pipeline skill is a short router that runs `run size-task` on the brief and reads one track playbook; `--no-smart` installs the full skill as the pipeline skill; every playbook closes a builder return with `run handback-check` (bite-check, test-edit-check and track-check in one reading, `HANDBACK: clean` or `refused`); the whole pipeline installs beside it as `full-pipeline.md`; recorded in the lock, `upgrade` repeats it |
 | `verify` | the install and `PIPELINE_PROFILE.md`, including its §16 settings block |
 | `features` | which optional checks are on, off, unmeasured or experimental |
@@ -220,7 +220,7 @@ Below the matrix, `doctor` adds advisory rows that never change the exit code: o
 `capacity` row (`features.capacity`; load is unmeasured on Windows) and one `reporter` row (`features.reporter`, the
 `orch status` line, never a URL).
 
-The native targets are `claude-code` and `antigravity`; `codex` is a legacy target, kept for existing installs but not supported for the build pipeline (the kit-on-Codex benchmark doubled turns and added regressions with no gain) and planned for removal in the next major release. The other `--tool` targets — `generic`, `opencode`, `gemini`, `cursor`, `copilot`, `windsurf`, `cline`, `aider` — install as prompt files under `.builder/`, each with its pointer in its own instruction or rules file (`npx --no-install builder-pipeline targets` lists them).
+The native targets are `claude-code`, `codex` and `antigravity`. Codex has no hook for the foreground guard or the hand-back gate, so its pointer block carries both rules in words and `adapters/codex.md` says what each Claude Code hook becomes there (REQ-2074; the kit-on-Codex measurement is the 2.3.0 plan's Codex batch). The other `--tool` targets — `generic`, `opencode`, `gemini`, `cursor`, `copilot`, `windsurf`, `cline`, `aider` — install as prompt files under `.builder/`, each with its pointer in its own instruction or rules file (`npx --no-install builder-pipeline targets` lists them).
 
 ## 🧰 One tool, without the pipeline
 
