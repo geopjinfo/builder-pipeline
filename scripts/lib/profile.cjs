@@ -295,6 +295,11 @@ const FEATURES = {
    * is open, to `<paths.runs>/task.md`, so that the brief the router writes is the task and not a summary of it (32 of
    * 100 smart cells wrote a summary). Copied, never armed; on by default (D212). */
   taskCapture: { defaults: { state: 'on' }, requires: [], experiment: '§31' },
+  /* The plan approval (specs/plan-approval-scan.spec.md REQ-2076, D217): `run plan-approve <key> --by <name>` writes
+   * `<paths.runs>/<key>/plan-approval.json` with the plan's hash; with the key on, the foreground guard refuses a
+   * builder dispatch on a `tracks` track while the record is absent or stale, and the report gate asks for a
+   * `Needs a human` row. Off: a prompt-level approval leaves no record, and the kit does not pretend it does. */
+  planApproval: { defaults: { state: 'off', tracks: ['FULL', 'ADDITIVE'] }, requires: [] },
   /* Usage windows (specs/accounts-usage-2.spec.md, EXPERIMENTS.md §30): a subscription account's five-hour and
    * seven-day windows from the status line, read as one more usage reader; the capacity record carries the time a
    * held account comes back and the loop runner parks until it, up to resumeHoldMaxMinutes (D171 to D174). */

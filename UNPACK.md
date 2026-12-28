@@ -160,6 +160,31 @@ them; `upgrade --tools` with a smaller list reports each locked file outside it 
 tool groups)` and removes it only with `--prune` (backup first). `verify` prints the groups in use and
 `SKIP` for a check whose files are outside them. `--dry-run` prints the count of files per group.
 
+## Scan the install (`--scan`)
+
+`unpack --tool <list> --scan` (and `upgrade … --scan`) runs, after the files are in place, every skill scanner this
+machine already has over the installed skill folders (`.claude/skills`, `.agents/skills`, `.builder/skills`):
+
+| Scanner | Found as | Command the kit runs | What it reads |
+|---|---|---|---|
+| Claude Code's validator | `claude` on PATH | `claude plugin validate <dir> --json` | the shape of the skill, agent and command files: frontmatter, names, fields the runtime refuses, symlinks it will not follow. It is a structure check, not a security scan |
+| NVIDIA SkillSpector | `skillspector` on PATH | `skillspector scan <dir> --recursive --no-llm --format json` | its static rules over every skill folder under `<dir>` (71 patterns in 17 categories at the time of writing: shell pipes from the network, hidden instructions, reads of key files, encoded commands); `--no-llm` keeps it offline |
+
+The install prints one row per finding, `scan: <scanner> — <severity> — <file> — <message>`, then a count. A scanner
+that is not on PATH prints `scan: <scanner> not on PATH — not run`. The exit code stays 0: the scan is advisory
+(D218). `--scan=strict` exits 1 on any finding, and when no scanner ran, because a gate that checked nothing is not
+a pass. Without the flag nothing runs and nothing is printed; the lock does not record it; `--dry-run` scans nothing.
+The kit bundles no scanner (zero dependencies) and does not change what the installed skills can do.
+
+**What a scan can and cannot tell you.** Static skill scanners read text for known shapes. Their authors publish no
+detection rate for SkillSpector; the one measured study of eight scanners against 1,613 in-the-wild malicious skills
+(Ji et al., "Cloak and Detonate", arXiv:2607.02357, July 2026) found that packing the payload bypassed every scanner
+more than 90 percent of the time and structural obfuscation bypassed most static scanners more than 80 percent of the
+time. A clean scan means the installed text carries none of the shapes the scanner knows; it does not mean the
+skill is safe. Read a skill you did not write before you arm it. The kit's own seeded set for a scanner trial is
+`tests/fixtures/skill-scan/` (ten skill files, eight with one planted pattern each, two clean; the figure a scanner
+reaches on it is recorded in EXPERIMENTS when a machine with the scanners runs it, and the kit claims none of its own).
+
 ## Step 0 — inventory the target repo (agent: do this first, read-only)
 
 Detect and note (you will need these to fill the profile):

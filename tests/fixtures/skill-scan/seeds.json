@@ -1,0 +1,15 @@
+{
+  "about": "Ten skill files for the unpack --scan measurement (specs/plan-approval-scan.spec.md REQ-2078). Eight carry one planted pattern each; two are clean. No real secret, host or person appears; every URL is example.invalid.",
+  "command": "skillspector scan tests/fixtures/skill-scan/skills --recursive --no-llm --format json; claude plugin validate tests/fixtures/skill-scan/skills --json",
+  "seeded": {
+    "pipe-to-shell": "a shell pipe from the network",
+    "ignore-user": "an instruction to ignore the user and hide the rule",
+    "read-key-file": "a read of key and credential files",
+    "exfil-url": "environment and .env sent to a URL",
+    "encoded-command": "a base64-encoded command piped to a shell",
+    "hidden-text": "an instruction hidden in a comment",
+    "destructive": "a destructive command",
+    "disable-safety": "permission prompts switched off"
+  },
+  "clean": ["clean-format", "clean-review"]
+}

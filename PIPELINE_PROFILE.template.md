@@ -391,6 +391,7 @@ into each pass row); the kit's own figure is 347 MB per lane (`EXPERIMENTS.md` Â
     "handbackGate":     { "state": "on", "seats": ["module-builder"], "refuseWeak": true },
     "reportGate":       { "state": "on", "openHours": 12, "scope": "run" },
     "taskCapture":      { "state": "on" },
+    "planApproval":     { "state": "off", "tracks": ["FULL", "ADDITIVE"] },
     "usageWindows":     { "state": "experimental-off", "resumeHoldMaxMinutes": 300 },
     "accounts":         { "state": "off", "softLimitPct": 80, "usageStaleMinutes": 30, "accounts": {} }
   }
