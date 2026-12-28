@@ -45,7 +45,9 @@ but without the frontmatter transform.
    wins over both (the setup skill picks these by inspecting your subscription). To change later,
    edit §16 and run `npx --no-install builder-pipeline run seat-models --write` (REQ-2031; without `--write` it
    reports each agent whose `model:` line differs from §16) — never edit `builder/agents/`, which
-   stays neutral. Keep strong models where profile §12 puts them.
+   stays neutral. Keep strong models where profile §12 puts them. With `features.lowTierAuditors` on
+   (§16, `experimental-off`; REQ-2080) the install renders the four auditors and the tester at the `low`
+   tier (`haiku`, or `models.low` / `--models low=`); `run seat-models --tiers` shows the tier per seat.
 2. **Effort.** A persona may carry `effort:` (`low` … `max`). It overrides the session's effort for
    that seat only. The pack ships the docs seat at `low`: it writes prose from facts it is handed,
    and it is a small share of any run's spend. Other seats inherit the session's effort.
