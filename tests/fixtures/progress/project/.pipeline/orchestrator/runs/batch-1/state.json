@@ -1,0 +1,11 @@
+{
+  "runId": "batch-1", "createdAt": "2026-02-01T08:00:00.000Z", "updatedAt": "2026-02-01T10:00:00.000Z",
+  "approved": true, "approvedBy": "lead", "paused": false, "preflightMode": "parallel", "maxLanes": 2,
+  "seats": ["primary"], "usage": {}, "mergeQueue": ["lane-b"],
+  "lanes": {
+    "lane-a": { "name": "batch-1-lane-a", "rows": ["T1", "T2"], "level": "L2", "track": "ADDITIVE", "status": "LAUNCHED", "seat": "primary", "sessionId": "s-1", "timings": { "plannedAt": "2026-02-01T08:05:00.000Z", "launchedAt": "2026-02-01T09:30:00.000Z" } },
+    "lane-b": { "name": "batch-1-lane-b", "rows": ["T3"], "level": "L1", "track": "SMALL", "status": "DONE", "seat": "primary", "timings": { "plannedAt": "2026-02-01T08:05:00.000Z", "launchedAt": "2026-02-01T08:30:00.000Z", "doneAt": "2026-02-01T09:40:00.000Z" } },
+    "lane-c": { "name": "batch-1-lane-c", "rows": ["T4", "T5"], "level": "L2", "track": "FULL", "status": "PLANNED", "seat": null, "timings": { "plannedAt": "2026-02-01T08:05:00.000Z" } },
+    "lane-d": { "name": "batch-1-lane-d", "rows": ["T6"], "level": "L1", "track": "SMALL", "status": "MERGED", "seat": "primary", "timings": { "plannedAt": "2026-02-01T08:05:00.000Z", "mergedAt": "2026-02-01T09:00:00.000Z" } }
+  }
+}

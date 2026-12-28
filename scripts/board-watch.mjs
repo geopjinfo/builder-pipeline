@@ -22,6 +22,10 @@
  *   npx builder-pipeline run board-watch --once          one sweep, then exit (what the tests drive)
  *   npx builder-pipeline run board-watch --interval 30   also sweep on a timer, seconds (default 20)
  *   npx builder-pipeline run board-watch --root <dir>    a repo root other than the cwd (tests, worktrees)
+ *
+ * With `features.progressReport` on, every sweep that finds the whole-project page (`<boards>/progress.html`,
+ * scripts/lib/progress-report.cjs) older than a board, a run record or an orchestrator state file re-renders it
+ * too (REQ-2087). Off, the page is written only by `run progress-report`.
  */
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync, watch } from 'node:fs';
@@ -41,7 +45,10 @@ const root = resolve(flag('root', process.cwd()));
 const once = args.includes('--once');
 const intervalMs = Math.max(5, Number(flag('interval', '20'))) * 1000;
 const profile = require('./lib/profile.cjs');
-const tasksDir = join(root, profile.load(root).settings.paths?.boards || 'tasks'); // §16 paths.boards
+const progress = require('./lib/progress-report.cjs');
+const settings = profile.load(root).settings;
+const tasksDir = join(root, settings.paths?.boards || 'tasks'); // §16 paths.boards
+const progressOn = profile.feature(settings, 'progressReport').enabled;
 const pipelineDir = join(root, '.pipeline');
 
 const boards = () =>
@@ -72,6 +79,15 @@ function sweep() {
     } catch (error) {
       /** Never fatal. A watcher that can break a run is worse than a board that lags a minute. */
       console.error(`board-watch: render failed for ${board} — ${error.message}`);
+    }
+  }
+  if (progressOn) {
+    try {
+      const verdict = progress.stale({ root, settings });
+      if (verdict.stale) rendered.push(progress.write({ root, settings }).file);
+    } catch (error) {
+      /** The same rule: the project page lagging a sweep is not worth a broken run. */
+      console.error(`board-watch: progress report failed — ${error.message}`);
     }
   }
   const stamp = new Date().toISOString().slice(11, 19);
