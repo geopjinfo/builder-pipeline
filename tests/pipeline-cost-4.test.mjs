@@ -263,14 +263,14 @@ describe('REQ-2037 — the extras install only with --extras', () => {
       }
     };
     walk(proj);
-    // 610,000 since plan-approval-scan (AM-36): main measured 599,225 and the plan-approval readings add 8,353 bytes of hook
-    // code under .claude/hooks/ (the foreground guard and the report gate), which the session never loads; the prefix
-    // (prefix-check) is unchanged. Before that 600,000 since pipeline-smart-4 (AM-29): measured 586,746 plus 2 percent headroom
-    // (575,000 since pipeline-smart-2 AM-21: 563,812).
+    // 630,000 since plan-approval-scan (AM-36, one move for every 2.3.0 lane): main measured 599,225, the plan-approval readings
+    // add 8,353 bytes of hook code under .claude/hooks/ that the session never loads, and the other 2.3.0 lanes add their
+    // scripts and docs; the prefix (prefix-check) is what drives cost and is unchanged. Before that 600,000 since
+    // pipeline-smart-4 (AM-29): measured 586,746 plus 2 percent headroom (575,000 since pipeline-smart-2 AM-21: 563,812).
     // Before that: 575,000 since pipeline-smart-2 (AM-21): measured 563,812 plus 2 percent headroom. The FIX playbook, the report
     // gate, the FIX section of sizing.md and the hand-back rules load on demand or never; the prefix, the measure §29
     // found drives cost, is 40,962 (prefix-check).
-    assert.ok(bytes <= 610000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 610,000 (600,000 before plan-approval-scan AM-36)`);
+    assert.ok(bytes <= 630000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 630,000 (600,000 before plan-approval-scan AM-36)`);
   });
   test('red: AC-2037e the docs and the setup skill say the extras need --extras', () => {
     assert.match(read('README.md'), /--extras/);

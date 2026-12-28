@@ -41,8 +41,9 @@ exits 1 only on request (`--scan=strict`).
 - The record is written only by `run plan-approve`; no seat and no hook writes it.
 - `--scan` is never recorded in the lock; `upgrade` without the flag runs no scanner.
 - The FIX and ADDITIVE playbooks stay under 10,240 bytes; the full skill under 420 lines (AM-29). The default install
-  cap moves to 610,000 bytes (AM-36): the two hook readings add 8,353 bytes of code under `.claude/hooks/` that the
-  session never loads; the prefix `prefix-check` measures is unchanged (the router and the pointer block are not touched).
+  cap moves to 630,000 bytes (AM-36, one move for every 2.3.0 lane): the two hook readings add 8,353 bytes of code under
+  `.claude/hooks/` that the session never loads, the other lanes add their files, and the prefix `prefix-check` measures
+  is unchanged (the router and the pointer block are not touched).
 
 ## Actors
 
@@ -100,7 +101,7 @@ No API contract. One new file per run folder, `plan-approval.json`, written by t
 |---|---|---|---|
 | AM-34 | pipeline-cost-2 REQ-2022, the foreground guard's readings | one more reading: with `features.planApproval` on, an unapproved builder dispatch on an approval track is denied | D217 |
 | AM-35 | pipeline-smart-2 REQ-2060, the report gate's readings | one more reading: a missing or stale record on an approval track needs a `Needs a human` row | D217 |
-| AM-36 | pipeline-smart-4 AM-29, "the default install under 600,000 bytes" | 610,000 bytes: main measured 599,225 and the hook readings add 8,353 bytes of code the session never loads; the prefix is unchanged | D217 |
+| AM-36 | pipeline-smart-4 AM-29, "the default install under 600,000 bytes" | 630,000 bytes, one move for every 2.3.0 lane (plan thread ruling): main measured 599,225, the hook readings add 8,353 bytes of code the session never loads, the other lanes add theirs; the prefix is unchanged | D217 |
 
 ## Open questions
 

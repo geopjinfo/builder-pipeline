@@ -36,7 +36,7 @@ versions independently of any project it is pasted into.
   `module-builder` dispatch whose header reads a gated `TRACK:` while the run it names has no approved record, and
   the report gate asks for a `Needs a human` row naming the approval; the full skill's Phase 1 and the ADDITIVE
   playbook run the check before the builder. SMALL, MEDIUM, SOLO and FIX are unchanged. The default-install cap of
-  `tests/pipeline-cost-4.test.mjs` moves from 600,000 to 610,000 bytes (AM-36): the readings are hook code under
+  `tests/pipeline-cost-4.test.mjs` moves from 600,000 to 630,000 bytes (AM-36, one move for every 2.3.0 lane): the readings are hook code under
   `.claude/hooks/` that no session loads, and the prefix is unchanged. Tests:
   `tests/plan-approval-scan.test.mjs` (AC-2076a to AC-2076f).
 - **`unpack --scan` and `upgrade --scan` (REQ-2078; D218).** After the install, the skill scanners this machine has
