@@ -143,7 +143,11 @@ function scan({ cwd, dirs, env = process.env, spawn = spawnSync, scanners = SCAN
     if (!exe) { out.skipped.push(s.name); continue; }
     out.ran.push(s.name);
     for (const dir of dirs) {
-      const r = spawn(exe, s.args(dir), { cwd, env, encoding: 'utf8', windowsHide: true, timeout: TIMEOUT_MS, maxBuffer: MAX_BUFFER });
+      // Node refuses to spawn a .cmd or .bat shim without a shell (CVE-2024-27980, EINVAL); npm installs `claude` as one on
+      // Windows, so those go through cmd.exe with every argument quoted, as cli/bootstrap.cjs does for npm.
+      const shim = /\.(?:cmd|bat)$/i.test(exe);
+      const args = shim ? s.args(dir).map((a) => `"${a}"`) : s.args(dir);
+      const r = spawn(shim ? `"${exe}"` : exe, args, { cwd, env, encoding: 'utf8', windowsHide: true, shell: shim, timeout: TIMEOUT_MS, maxBuffer: MAX_BUFFER });
       if (r.error) { out.errors.push(`${s.name}: ${r.error.message}`); continue; }
       for (const f of findingsOf(s, r, dir)) out.findings.push({ scanner: s.name, ...f });
     }
