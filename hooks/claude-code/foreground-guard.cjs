@@ -31,6 +31,13 @@
  * `run_in_background: false` (PreToolUse `hookSpecificOutput`), run open or not: the answer only pins the foreground
  * default the rule already asks for. A true flag is still denied.
  *
+ * THE FOURTH RULE (specs/plan-approval-scan.spec.md REQ-2076, D217; `features.planApproval`, off). A plan approved in
+ * the chat leaves no record. With the key on, a `Task` or `Agent` dispatch of `module-builder` whose prompt carries
+ * `TRACK:` with one of `tracks` (FULL, ADDITIVE) is denied while the run it names (the folder of its `PLAN-PATH` or
+ * `BRIEF-PATH`, else the newest open run) has no `plan-approval.json` whose hash still matches the plan (plan.md,
+ * else brief.md). The record is written by `run plan-approve <key> --by <name>` and by nothing else. The reading is
+ * in this file — a hook loads no new kit script — and scripts/lib/plan-approve.cjs carries the same hash.
+ *
  * Protocol: stdin JSON; exit 2 with the reason on stderr blocks the call; exit 0 allows it, with the updated input as
  * `{ "hookSpecificOutput": { "hookEventName": "PreToolUse", "updatedInput": … } }` on stdout when the flag is set. A
  * failure in the hook allows the call. The feature key `features.foregroundGuard` gates it: off, or no trusted profile, means the hook
@@ -47,6 +54,14 @@ const DISPATCH_TOOLS = ['Task', 'Agent'];
 const DEFAULT_OPEN_HOURS = 12;
 
 const SCOPES = ['run', 'project'];
+/** The plan approval (REQ-2076): the record file, the files it may name, the tracks the key gates by default. */
+const APPROVAL_RECORD = 'plan-approval.json';
+const PLAN_FILES = ['plan.md', 'brief.md'];
+const DEFAULT_APPROVAL_TRACKS = ['FULL', 'ADDITIVE'];
+const BUILDER_SEAT = /module-builder/i;
+/** `TRACK: FULL` in the fixed dispatch header (MODULE / TRACK / PLAN-PATH / BOARD-PATH / BRIEF-PATH / …). */
+const TRACK_FIELD = /^[\s>*_#-]*(?:\*\*)?\s*TRACK\s*(?::\s*(?:\*\*)?|(?:\*\*)\s*:)\s*`?([A-Za-z]+)\b/im;
+const RUN_PATH_FIELD = /^[\s>*_#-]*(?:\*\*)?\s*(?:PLAN-PATH|BRIEF-PATH)\s*(?::\s*(?:\*\*)?|(?:\*\*)\s*:)\s*`?([^\s`]+)/gim;
 
 /**
  * The runs under the runs folder with a file written in the last `openHours`, newest first: { key, path, mtimeMs }
@@ -73,6 +88,73 @@ function openRuns(root, runs, openHours, now = Date.now()) {
   return out.sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
 
+/** sha256 of `text` with CRLF read as LF — the same hash scripts/lib/plan-approve.cjs writes. */
+const hashOf = (text) => require('node:crypto').createHash('sha256').update(String(text).replace(/\r\n/g, '\n')).digest('hex');
+
+/**
+ * The approval reading of a run folder (REQ-2076): `approved` (a record whose hash matches its file), `stale` (the
+ * file changed since), `missing` (no record), `no-plan` (nothing to approve), `no-run` (no such folder).
+ */
+function approval(folder) {
+  if (!folder || !fs.existsSync(folder)) return { status: 'no-run', record: null, file: null };
+  let record = null;
+  try { record = JSON.parse(fs.readFileSync(path.join(folder, APPROVAL_RECORD), 'utf8')); } catch { record = null; }
+  const present = PLAN_FILES.find((n) => fs.existsSync(path.join(folder, n))) || null;
+  if (!record || typeof record !== 'object') return { status: present ? 'missing' : 'no-plan', record: null, file: present };
+  const file = typeof record.file === 'string' && record.file ? record.file : present;
+  if (!file) return { status: 'no-plan', record, file: null };
+  let text = null;
+  try { text = fs.readFileSync(path.join(folder, file), 'utf8'); } catch { text = null; }
+  return { status: text !== null && record.sha256 === hashOf(text) ? 'approved' : 'stale', record, file };
+}
+
+/** The tracks `features.planApproval.tracks` gates, upper-cased; the default when the list is absent or empty. */
+function approvalTracks(feature) {
+  const list = Array.isArray(feature?.tracks) ? feature.tracks.map((t) => String(t).toUpperCase()).filter(Boolean) : [];
+  return list.length ? list : DEFAULT_APPROVAL_TRACKS;
+}
+
+/**
+ * The run a builder dispatch names: the folder of its PLAN-PATH or BRIEF-PATH when that folder exists under the runs
+ * folder, else the newest open run; null when neither.
+ */
+function dispatchRun(prompt, root, runs, openHours, now) {
+  const runsDir = path.resolve(root, runs);
+  for (const m of String(prompt).matchAll(RUN_PATH_FIELD)) {
+    const folder = path.resolve(root, path.dirname(m[1]));
+    if (folder.startsWith(runsDir + path.sep) && fs.existsSync(folder)) return folder;
+  }
+  const open = openRuns(root, runs, openHours, now);
+  return open.length ? path.dirname(open[0].path) : null;
+}
+
+/**
+ * The plan-approval reading of a dispatch (REQ-2076): { block: false } unless the key is on, the seat is the builder,
+ * the header's TRACK is a gated one and the run has no approved record.
+ */
+function approvalDecision(input, settings, root, now) {
+  const feature = settings?.features?.planApproval;
+  if (!/^(on|experimental-on)$/.test(String(feature?.state ?? 'off'))) return { block: false };
+  const ti = input.tool_input && typeof input.tool_input === 'object' ? input.tool_input : {};
+  const seat = `${ti.subagent_type ?? ''} ${ti.description ?? ''}`;
+  if (!BUILDER_SEAT.test(seat)) return { block: false };
+  const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
+  const track = TRACK_FIELD.exec(prompt);
+  if (!track || !approvalTracks(feature).includes(track[1].toUpperCase())) return { block: false };
+  const runs = String(settings?.paths?.runs ?? '.pipeline');
+  const openHours = Number(settings?.features?.foregroundGuard?.openHours) > 0 ? Number(settings.features.foregroundGuard.openHours) : DEFAULT_OPEN_HOURS;
+  const folder = dispatchRun(prompt, root, runs, openHours, now);
+  if (!folder) return { block: false }; // no run to read: the rule has nothing to hold, and a hook never blocks on a guess
+  const r = approval(folder);
+  if (r.status === 'approved' || r.status === 'no-run') return { block: false };
+  const key = path.basename(folder);
+  const why = r.status === 'stale' ? `${r.file} changed since the record was written` : r.status === 'missing' ? `${r.file} has no record` : 'the run folder holds no plan.md or brief.md';
+  return {
+    block: true,
+    reason: `Blocked ${input.tool_name} (module-builder, TRACK: ${track[1].toUpperCase()}): the run ${key} has no approved plan — ${why} (features.planApproval, REQ-2076).\n  A person approves the plan with the plan-approve command: run plan-approve ${key} --by <name>. Until then dispatch no builder; on Human: none, end the run with a \`Needs a human\` row naming the plan approval.`,
+  };
+}
+
 /**
  * @param {object} input     the hook input (`tool_name`, `tool_input`, `cwd`, …)
  * @param {object} settings  merged pipeline settings (`features.foregroundGuard`, `paths.runs`)
@@ -86,6 +168,10 @@ function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}
   const dispatch = DISPATCH_TOOLS.includes(input.tool_name);
   const background = dispatch && input.tool_input?.run_in_background === true;
   if (!timer && !dispatch) return { block: false };
+  if (dispatch) {
+    const a = approvalDecision(input, settings, root, now);
+    if (a.block) return a;
+  }
   const feature = settings?.features?.foregroundGuard;
   const state = feature?.state ?? 'experimental-off';
   if (!/^(on|experimental-on)$/.test(state)) return { block: false };
@@ -140,4 +226,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, openRuns, TIMER_TOOLS, DISPATCH_TOOLS, DEFAULT_OPEN_HOURS, SCOPES };
+module.exports = { decide, openRuns, approval, approvalTracks, approvalDecision, hashOf, TIMER_TOOLS, DISPATCH_TOOLS, DEFAULT_OPEN_HOURS, SCOPES, APPROVAL_RECORD, DEFAULT_APPROVAL_TRACKS, TRACK_FIELD };

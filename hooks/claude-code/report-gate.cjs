@@ -26,6 +26,11 @@
  * verdict without a literal `Needs a human` row is blocked on the second stop too, at most ROW_BLOCKS times per run
  * (counted in `<run>/report-gate.json`), because on the full bed two of three refusals reached the report as prose
  * ("a human needs to accept …") once the first continuation had been spent on the header.
+ *
+ * THE PLAN APPROVAL (specs/plan-approval-scan.spec.md REQ-2076, D217; `features.planApproval`, off). With the key
+ * on and the open run's `Track:` (state.md, else handback.json) in `tracks`, a run whose plan has no record, or whose
+ * record no longer matches the plan, ends only with a `Needs a human` row that names the plan approval. The reading
+ * is the foreground guard's `approval`; it passes on the second stop as the header does.
  */
 'use strict';
 const fs = require('node:fs');
@@ -96,12 +101,51 @@ function lastAssistantMessage(transcriptPath) {
   return parts.join('\n');
 }
 
+/** The foreground guard beside this hook, or null: both hooks read "a run is open" and the plan approval the same way. */
+function guard() {
+  const p = path.join(__dirname, 'foreground-guard.cjs');
+  return fs.existsSync(p) ? require(p) : null;
+}
+
 /** The open-run reading of the foreground guard, shared so both hooks agree on "a run is open". */
 function openRuns(root, runs, openHours, now) {
-  const p = path.join(__dirname, 'foreground-guard.cjs');
-  if (fs.existsSync(p)) return require(p).openRuns(root, runs, openHours, now);
+  const g = guard();
+  if (g) return g.openRuns(root, runs, openHours, now);
   process.stderr.write('report-gate: foreground-guard.cjs is missing beside this hook; scope "run" never blocks\n');
   return [];
+}
+
+/** `Track: FULL — …` in state.md, as the router writes it. */
+const STATE_TRACK = /^[\s>*_#-]*(?:\*\*)?\s*Track\s*(?::\s*(?:\*\*)?|(?:\*\*)\s*:)\s*`?([A-Za-z]+)\b/im;
+/** The track a run folder records: state.md's `Track:` line, else handback.json's `track`; null when neither says. */
+function trackOf(folder) {
+  try {
+    const m = STATE_TRACK.exec(fs.readFileSync(path.join(folder, 'state.md'), 'utf8'));
+    if (m) return m[1].toUpperCase();
+  } catch { /* no state.md */ }
+  try {
+    const h = JSON.parse(fs.readFileSync(path.join(folder, 'handback.json'), 'utf8'));
+    if (h && typeof h.track === 'string') return h.track.toUpperCase();
+  } catch { /* no handback.json */ }
+  return null;
+}
+
+/**
+ * What the plan approval asks of the message (REQ-2076): with the key on and the run's track gated, a missing or
+ * stale record needs a `Needs a human` row that names the plan approval. [] when nothing is missing.
+ */
+function approvalReading(folder, message, settings) {
+  const feature = settings?.features?.planApproval;
+  if (!/^(on|experimental-on)$/.test(String(feature?.state ?? 'off'))) return [];
+  const g = guard();
+  if (!g || typeof g.approval !== 'function') return [];
+  const track = trackOf(folder);
+  if (!track || !g.approvalTracks(feature).includes(track)) return [];
+  const r = g.approval(folder);
+  if (r.status === 'approved' || r.status === 'no-plan' || r.status === 'no-run') return [];
+  if (NEEDS_HUMAN.test(message) && /approv/i.test(message)) return [];
+  const why = r.status === 'stale' ? `${r.file} changed since its record` : `${r.file} has no record`;
+  return [`a \`Needs a human\` row naming the plan approval: the run is ${track} and ${why} (features.planApproval, REQ-2076); a person runs the plan-approve command (run plan-approve ${path.basename(folder)} --by <name>) and the run resumes`];
 }
 
 /**
@@ -152,11 +196,11 @@ function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}
       reason: `Your previous message ended without the report header (REQ-2007, REQ-2017): ${where}. Missing: ${missing.join('; ')}. Send one more message that begins with the two lines \`Track: <TRACK> — <reason>\` and \`Phases: …\` (the first two lines of the module-report template), then stop. A blocked run, an early stop and a Needs-a-human ending open the same way. If this turn ran no pipeline work, repeat the header of the run's report as it stands.`,
     };
   }
-  const extra = folder ? handbackReadings(folder, message) : [];
+  const extra = folder ? [...handbackReadings(folder, message), ...approvalReading(folder, message, settings)] : [];
   if (!extra.length) return { block: false };
   return {
     block: true,
-    reason: `The report is missing what the run's hand-back files ask for (REQ-2067, REQ-2068): ${extra.join('; ')}. Send one more message with the report header and the missing lines, then stop.`,
+    reason: `The report is missing what the run's files ask for (REQ-2067, REQ-2068, REQ-2076): ${extra.join('; ')}. Send one more message with the report header and the missing lines, then stop.`,
   };
 }
 
@@ -251,4 +295,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, lastAssistantMessage, runningSeats, handbackReadings, refusedWithoutRow, countRowBlock, TRACK_LINE, PHASES_LINE, HANDBACK_LINE, REQUIRED, DEFAULT_OPEN_HOURS, ROW_BLOCKS, SCOPES };
+module.exports = { decide, lastAssistantMessage, runningSeats, handbackReadings, approvalReading, trackOf, refusedWithoutRow, countRowBlock, TRACK_LINE, PHASES_LINE, HANDBACK_LINE, REQUIRED, DEFAULT_OPEN_HOURS, ROW_BLOCKS, SCOPES };

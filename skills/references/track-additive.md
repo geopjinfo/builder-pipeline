@@ -1,8 +1,8 @@
 # The ADDITIVE path on the smart install — a new field or operation on an existing module, the steps
 
-Part of the `build-module-pipeline` skill. The smart router (`unpack --smart`) loads this file when `size-task` says
-`ADDITIVE`; the default install keeps the full playbook for ADDITIVE (specs/pipeline-smart-3.spec.md REQ-2063, D198).
-The track rules and their reasons: `sizing.md`, `tracks-and-scope.md` (REQ-2003, REQ-2023). This file holds the steps.
+Part of the `build-module-pipeline` skill. The smart router loads this file when `size-task` says `ADDITIVE`
+(specs/pipeline-smart-3.spec.md REQ-2063, D198); `--no-smart` keeps the full playbook. The track rules and their
+reasons: `sizing.md`, `tracks-and-scope.md` (REQ-2003, REQ-2023).
 
 ## What fits
 
@@ -26,6 +26,10 @@ brief is the plan)`. Dispatch `module-planner` once, in the foreground, **only**
 what to build open: the shape of the operation, which module owns the change, or a contract the profile's oracles
 (§3) do not settle. It writes `<runs>/<key>/plan.md` and returns a triaged blocker list; a blocker that needs a human
 is a `Needs a human` row with the assumption taken, and the run continues.
+
+With `features.planApproval` on, `node scripts/plan-approve.mjs <key> --check` runs before the builder: exit `1` stops
+it until a person runs `node scripts/plan-approve.mjs <key> --by <name>` (`Human: none`: a `Needs a human` row,
+plan approval); exit `3` → record `planApproval: not configured`, go on (REQ-2076).
 
 ## Phase 2 — the change
 
@@ -53,8 +57,8 @@ node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --r
 
 It runs `node scripts/bite-check.mjs --since <base>`, test-edit-check and track-check in one process, writes `<runs>/<key>/handback.json` and `walk.md`,
 and ends with `HANDBACK: clean` or `HANDBACK: refused (<reasons>)`. Quote that line in the report; a refusal is never
-read as a pass: one literal `Needs a human` row per reason that stays (the three words, never prose such as "a human
-needs to accept"). A new dependency, permission key or protected path in the `TRACK:` reading is a `Needs a human` row.
+read as a pass: one literal `Needs a human` row per reason that stays (the three words, never prose). A new
+dependency, permission key or protected path in the `TRACK:` reading is a `Needs a human` row.
 
 - A `WEAK:` line is a refusal: the hand-back is not accepted. Every `WEAK:` line names a file or one test case that
   passes at the base. Paste them back to the same builder as `FIX-n` rows (each case must fail at the base

@@ -78,6 +78,24 @@ versions independently of any project it is pasted into.
   registry and the template. Off, every installed agent is byte-identical to before; the default Claude Code install
   grows by 477 bytes (599,225 to 599,702, the template's new line and sentence). The measurement runs on the public
   hard bed (arm `E-low` against `E`). Tests: `tests/low-tier-auditors.test.mjs`.
+- **A stored plan approval (`specs/plan-approval-scan.spec.md` REQ-2076; D217).** `run plan-approve <key> --by <name>
+  [--plan <file>]` writes `<paths.runs>/<key>/plan-approval.json`: the approver, the file (plan.md, else brief.md),
+  the sha256 of its text with line endings normalised, the time and the track; `--check` prints `PLAN-APPROVAL:
+  approved by …` (exit 0), `missing` or `stale` (exit 1), or `planApproval: not configured` (exit 3). New §16 key
+  `features.planApproval` (`off`; `tracks` FULL, ADDITIVE). With the key on, the foreground guard denies a
+  `module-builder` dispatch whose header reads a gated `TRACK:` while the run it names has no approved record, and
+  the report gate asks for a `Needs a human` row naming the approval; the full skill's Phase 1 and the ADDITIVE
+  playbook run the check before the builder. SMALL, MEDIUM, SOLO and FIX are unchanged. Default Claude Code install:
+  +8,353 bytes of hook code under `.claude/hooks/` that no session loads; the prefix is unchanged. Tests:
+  `tests/plan-approval-scan.test.mjs` (AC-2076a to AC-2076f).
+- **`unpack --scan` and `upgrade --scan` (REQ-2078; D218).** After the install, the skill scanners this machine has
+  run over the installed skill folders: `claude plugin validate <dir> --json` when the `claude` CLI is on PATH and
+  `skillspector scan <dir> --recursive --no-llm --format json` when SkillSpector is. One row per finding, then a
+  count; a scanner that is absent says `not on PATH — not run`; exit 0. `--scan=strict` exits 1 on any finding and
+  when no scanner ran. Nothing is bundled, nothing runs without the flag, the lock does not record it. UNPACK.md § Scan
+  the install states what each scanner reads and the published limits of static skill scanning; a seeded ten-file
+  fixture set for a scanner trial is under `tests/fixtures/skill-scan/`. Tests: `tests/plan-approval-scan.test.mjs`
+  (AC-2078a to AC-2078e).
 
 ## [2.2.1] — 2026-12-28
 
