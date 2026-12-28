@@ -23,7 +23,7 @@ nine adopt items and approved the plan: the importer reads both formats, every r
 
 - In: `board-import --format openspec` and `--format bmad` (REQ-2081) · the `Measured:` line rule, LG-7, in
   `check-ledgers`, behind `features.measuredLine` or `--changelog` (REQ-2082, REQ-2083) · the README § Evidence table
-  and the CI badge in the generated block (REQ-2084) · FEATURES, README, llms.txt · D221 to D223.
+  and the CI badge in the generated block (REQ-2084) · FEATURES, README, llms.txt · D231 to D233.
 - Out: importers for BMAD programs and initiatives (an epic's `tickets/` folder is the unit a build reads) · reading
   BMAD `*-result.md` or plan files as status (the leaf file's `status` is what `tickets.py` reads) · OpenSpec delta
   specs (`specs/*/spec.md`; a later importer) · the hard public bed row of the table (REQ-2085, lane L4) · a version
@@ -100,9 +100,9 @@ No API contract — the module is a set of command-line tools with exit codes, p
 
 | Id | Decision | Reasoning | Date |
 |---|---|---|---|
-| D221 | A BMAD `built` or `in-review` ticket imports as IN-PROGRESS with a `⚠ CONFIRM` note, and `verify` is a note, not evidence. | BMAD's own rule: builds stop at `built`; only a person or an orchestrator marks `done`. `verify` says how to check, not that a named test ran; LG-5 is the right reading of an unevidenced DONE (REQ-304). | 2026-12-28 |
-| D222 | The `Measured:` rule is a `§16` key, `features.measuredLine`, default off, with a `since` version; the kit's own profile turns it on from 2.3.0. | A gate that judges every adopter's changelog history on the day it ships teaches them to ignore the gate; `since` lets a project start at its next release. The kit starts where the plan says, 2.3.0 (D214). | 2026-12-28 |
-| D223 | The README evidence table is written by hand with the figures as EXPERIMENTS states them; a test checks that every batch and section it names exists there. The CI badge is computed like the other badges. | The figures live in EXPERIMENTS prose and tables of different shapes; a generator would need a figure format that does not exist yet. The drift that can be caught by a script (a batch or section that is not there) is caught. | 2026-12-28 |
+| D231 | A BMAD `built` or `in-review` ticket imports as IN-PROGRESS with a `⚠ CONFIRM` note, and `verify` is a note, not evidence. | BMAD's own rule: builds stop at `built`; only a person or an orchestrator marks `done`. `verify` says how to check, not that a named test ran; LG-5 is the right reading of an unevidenced DONE (REQ-304). | 2026-12-28 |
+| D232 | The `Measured:` rule is a `§16` key, `features.measuredLine`, default off, with a `since` version; the kit's own profile turns it on from 2.3.0. | A gate that judges every adopter's changelog history on the day it ships teaches them to ignore the gate; `since` lets a project start at its next release. The kit starts where the plan says, 2.3.0 (D214). | 2026-12-28 |
+| D233 | The README evidence table is written by hand with the figures as EXPERIMENTS states them; a test checks that every batch and section it names exists there. The CI badge is computed like the other badges. | The figures live in EXPERIMENTS prose and tables of different shapes; a generator would need a figure format that does not exist yet. The drift that can be caught by a script (a batch or section that is not there) is caught. | 2026-12-28 |
 
 ## Open questions
 
