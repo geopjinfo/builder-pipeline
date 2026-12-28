@@ -270,7 +270,9 @@ describe('REQ-2037 — the extras install only with --extras', () => {
     // Before that: 575,000 since pipeline-smart-2 (AM-21): measured 563,812 plus 2 percent headroom. The FIX playbook, the report
     // gate, the FIX section of sizing.md and the hand-back rules load on demand or never; the prefix, the measure §29
     // found drives cost, is 40,962 (prefix-check).
-    assert.ok(bytes <= 630000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 630,000 (600,000 before plan-approval-scan AM-36)`);
+    // 625,000 since the 2.3.0 release: the merged install measured 611,097 plus 2 percent headroom (630,000 while the
+    // 2.3.0 lanes landed, plan-approval-scan AM-36; 600,000 since pipeline-smart-4 AM-29).
+    assert.ok(bytes <= 625000, `${bytes} bytes installed; third-01 measured 658,161 and the spec caps the default at 625,000 (630,000 during the 2.3.0 lanes, AM-36; 600,000 before)`);
   });
   test('red: AC-2037e the docs and the setup skill say the extras need --extras', () => {
     assert.match(read('README.md'), /--extras/);

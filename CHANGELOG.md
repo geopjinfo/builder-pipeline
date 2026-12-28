@@ -5,6 +5,13 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-28
+
+Measured: EXPERIMENTS §31, tenth-01: 50 of 50 solved, 0.93 USD per run. That batch measured the default install of
+2.2.0, which 2.3.0 does not change: every key this release adds is `off`. The batches the 2.3.0 plan names (the hard
+public bed, the Codex batch, the low-tier batch) have not run yet; their rows and any default they change come in a
+later release (D234).
+
 ### Added
 
 - **The pipeline progress report (`specs/progress-report.spec.md` REQ-2087; D222).** `npx --no-install builder-pipeline
@@ -22,9 +29,11 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
-- The default-install cap of `tests/pipeline-cost-4.test.mjs` (AC-2037d) moves from 600,000 to 630,000 bytes, once for
-  every 2.3.0 lane (`specs/plan-approval-scan.spec.md` AM-36): main measured 599,225, and the lanes add hook code
+- The default-install cap of `tests/pipeline-cost-4.test.mjs` (AC-2037d) moved to 630,000 bytes for the 2.3.0 lanes and is
+  re-pinned at 625,000 in the release (`specs/plan-approval-scan.spec.md` AM-36): main measured 599,225, and the lanes add hook code
   under `.claude/hooks/` and scripts that no session loads; the prefix `prefix-check` measures is unchanged.
+  The merged 2.3.0 install measures 611,097 bytes (2.2.1: 599,225; +11,872); 625,000 is that figure plus about
+  2 percent headroom, the same rule as AM-21 and AM-29.
 
 - **The Codex target stays a native target (`specs/codex-target.spec.md` REQ-2074; D214).** The kit's goal is a
   tool-generic pipeline, so the legacy label of REQ-2039 and the promise to remove `codex` in the next major release
