@@ -1143,6 +1143,13 @@ per-run prefix and the extras were never on the build path; and REQ-2033/2034 in
 the transcript with the hook armed and the arm cost 1.09 times E, so `foregroundGuard` stays `experimental-off`.
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177.
 
+**Check time (REQ-2083, `specs/reset-resume-cost-pr.spec.md`, D227; not yet measured).** Since 2026-12-28 `bite-check`,
+`test-edit-check` and `track-check` carry `elapsedMs`, `handback-check` writes `elapsedMs: { bite, testEdits, track,
+total }` into `handback.json` and prints a `TIME:` line, and `cost-window --pr <n>` sums the total per run. The next
+batch's report reads two figures from the cells: the median seconds the checks add per run, and their share of the
+run's wall time. Figure only, no bar. If the share is above 25 percent the row says so and a decision follows (the
+plan's rule); until then no default changes on it.
+
 
 ## 29. The delegation shape — `sessionBuilds`, `explorers`, `handbackGate`, the lean install and `prefix-check` (`handbackGate` on since 2026-12-27, D212; the rest experimental-off / free checks, measured 2026-12-23)
 

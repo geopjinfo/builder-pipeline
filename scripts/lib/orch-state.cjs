@@ -39,6 +39,7 @@ const path = require('path');
 const { runDir, readJson, writeJsonAtomic, withLock } = require('./orch-store.cjs');
 const snapshots = require('./orch-snapshot.cjs');
 const ratelimit = require('./orch-ratelimit.cjs');
+const resetResume = require('./reset-resume.cjs');
 const capacityLib = require('./capacity.cjs');
 const { integritySnapshot, integrityDiff } = require('./orch-integrity.cjs');
 const accountsLib = require('./orch-accounts.cjs');
@@ -188,8 +189,13 @@ function integrityFaults(l) {
   }
 }
 
-/** A finish (or progress) notice from a worker. Finish without a result file is NOT done — it is a stall. */
-function notice(root, runId, lane, kind = 'finish') {
+/**
+ * A finish (or progress) notice from a worker. Finish without a result file is NOT done — it is a stall.
+ * `opts.resetResume` (REQ-2075): read the result file for a reset time and hold the lane's account until it.
+ */
+function notice(root, runId, lane, kind = 'finish', opts = {}) {
+  let seat = null;
+  let resultText = null;
   const r = update(
     root,
     runId,
@@ -200,10 +206,12 @@ function notice(root, runId, lane, kind = 'finish') {
       if (kind !== 'finish') return { lane, status: l.status };
       let first = null;
       try {
-        first = fs.readFileSync(l.result, 'utf8').split(/\r?\n/)[0];
+        resultText = fs.readFileSync(l.result, 'utf8');
+        first = resultText.split(/\r?\n/)[0];
       } catch (_) {
         /* no result file */
       }
+      seat = l.seat || null;
       const tampered = integrityFaults(l);
       if (tampered.length) {
         l.status = 'STALLED';
@@ -224,8 +232,26 @@ function notice(root, runId, lane, kind = 'finish') {
     { type: 'lane.notice', data: { lane, kind } },
   );
   if (SNAPSHOT_ON.includes(r.status) && kind === 'finish') snapshotLane(root, runId, lane, 'finish notice without a clean result');
+  if (kind === 'finish') {
+    const hold = resetHold(root, runId, lane, seat, resultText, opts);
+    if (hold) return { ...r, hold };
+  }
   if (r.status === 'DONE' && kind === 'finish') ratelimit.recordCleanFinish(root);
   return r;
+}
+
+/**
+ * REQ-2075: with resetResume on, a reset time in a seat's text holds its account on the readiness record (LIMIT
+ * until <time>, reason resets_at) and sets the global 429 record's until to it. Returns the hold, or null.
+ */
+function resetHold(root, runId, lane, seat, text, opts = {}) {
+  if (!resetResume.on(opts) || !seat || !text) return null;
+  const hold = resetResume.holdOf(text, { enabled: true, now: opts.now || Date.now() });
+  if (!hold) return null;
+  accountsLib.markError(root, seat, hold);
+  ratelimit.record429(root, { resetsAt: hold.until, now: opts.now || Date.now() });
+  event(root, runId, 'lane.reset-hold', { lane, account: seat, until: hold.until });
+  return { account: seat, until: hold.until };
 }
 
 /** The names a reading may be recorded under: the run's accounts (2.0) or its seats (1.0). */
@@ -483,6 +509,11 @@ function nextActions(root, s, at = Date.now(), opts = {}) {
   let maxLanes = cap ? Math.min(s.maxLanes, cap.lanes) : s.maxLanes;
   if (cap && cap.holdUntil) acts.push(`RATE-LIMIT-HOLD: global back-off after a 429 until ${cap.holdUntil} — no new lanes`);
   else if (maxLanes < s.maxLanes) acts.push(`RATE-LIMIT: lanes capped at ${maxLanes} of ${s.maxLanes} after a 429 — one more per clean finish`);
+  // REQ-2075: an account held until the reset time its seat named
+  const heldRecord = opts.readiness || accountsLib.load(root).accounts;
+  for (const [name, e] of Object.entries(heldRecord || {})) {
+    if (e && e.error && e.error.reason === 'resets_at' && accountsLib.errorHolds(e.error, at)) acts.push(`RESET-HOLD ${name} until ${e.error.until} — the seat named its reset time; no lane on it before then`);
+  }
   // CAPACITY GOVERNOR (REQ-1508, D71, D74): the record is one more min() term; a stale record is ignored and said;
   // BUILDER_ORCH_LANE_CAP still bounds it. opts.capacity injects the reading (tests); undefined reads the record.
   const governor = opts.capacity === undefined ? capacityLib.laneCap(root, at) : opts.capacity;
@@ -556,7 +587,7 @@ function sweepFeatures() {
 }
 
 module.exports = {
-  init, load, update, setLane, notice, snapshotLane, integrityBaseline, recordUsage, recordUsageUnknown, approve, setPaused, nextActions, placement, placementNow, event, pauseFile,
+  init, load, update, setLane, notice, resetHold, snapshotLane, integrityBaseline, recordUsage, recordUsageUnknown, approve, setPaused, nextActions, placement, placementNow, event, pauseFile,
   envLaneCap, capacityOf, measuredLanes, resumeSlot, isWaitP4, accountsOf, accountOf, isLegacyState, runnerOf, readingFor, seatNames, slimAccount,
   STATUSES, ACTIVE, SEATS, DEFAULTS, RUNNER_OF, SESSION_RUNNER, ACCOUNT_FIELDS, PLACEMENTS,
 };

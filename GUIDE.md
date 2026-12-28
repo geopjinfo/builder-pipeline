@@ -304,6 +304,14 @@ the board declares. No measurements exist yet for this feature. It stays `experi
 shows that the loop keeps the same gates as a person-driven board ([EXPERIMENTS.md](EXPERIMENTS.md)). It lands in
 its own change; a kit without the key prints `boardLoop: not configured`.
 
+### ⏱ Resume at the reset time (`features.orchestrator.resetResume`, default off)
+
+A 429 holds every lane for a computed back-off. A limited account names its reset time in its own output
+(`resets_at`, "resets at 15:00 UTC"). With the key on, the orchestrator reads it from the seat's result file and
+from `orch usage-read`, holds the account until it (`orch status`: `held until <time> (resets_at)`; `orch next`:
+`RESET-HOLD`), and the 429 record and the credit runner wait to it. A past or unreadable time falls back to the
+back-off. Off, nothing is read (REQ-2075).
+
 ### 🧭 Capacity governor (`features.capacity`, default off; 2.1.0)
 
 The governor caps the number of lanes that run at the same time by what the machine and the accounts can carry. It
