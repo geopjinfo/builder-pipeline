@@ -305,14 +305,11 @@ its own change; a kit without the key prints `boardLoop: not configured`.
 
 ### ⏱ Resume at the reset time (`features.orchestrator.resetResume`, default off)
 
-A 429 holds every lane for a back-off the kit computes (one minute, doubling, fifteen minutes at most). A limited
-account names the time its window resets in its own output: `resets_at` in a JSON body or a `rate_limits` list, or
-"usage limit reached, resets at 15:00 UTC" in a usage line. With the key on, the orchestrator reads that time from
-the seat's result file on its finish notice and from `orch usage-read` lines, holds the account until it (`orch
-status`: `held until <time> (resets_at)`; `orch next`: `RESET-HOLD <account> until <time>`), sets the global 429
-record's `until` to it, and the credit runner waits to it. No lane starts on the held account before the time. A
-past or unreadable time falls back to the back-off. Off, nothing is read ([spec](specs/reset-resume-cost-pr.spec.md)
-REQ-2075).
+A 429 holds every lane for a computed back-off. A limited account names its reset time in its own output
+(`resets_at`, "resets at 15:00 UTC"). With the key on, the orchestrator reads it from the seat's result file and
+from `orch usage-read`, holds the account until it (`orch status`: `held until <time> (resets_at)`; `orch next`:
+`RESET-HOLD`), and the 429 record and the credit runner wait to it. A past or unreadable time falls back to the
+back-off. Off, nothing is read (REQ-2075).
 
 ### 🧭 Capacity governor (`features.capacity`, default off; 2.1.0)
 

@@ -96,11 +96,8 @@ overflows into pay-as-you-go is an `api-key` account for this rule; its `note` s
 
 - `LIMIT` (a 429 with a reset time), `BUDGET` (a budget code or a `resetsAt`) and `AUTH` (an expired or refused
   credential) mark the account not ready until the `until` time. `orch status` shows the kind and the time.
-- With `features.orchestrator.resetResume` on, a seat's result file or usage line that names a reset time
-  (`resets_at`, "resets at 15:00 UTC", "resets in 2 hours") holds its account until that time: `orch status` prints
-  `held until <time> (resets_at)`, `orch next` prints `RESET-HOLD <account> until <time>`, and the 429 back-off runs
-  to the reset time instead of its own timer. No lane starts on the account before then. A past or unreadable time
-  falls back to the back-off. Off (the default), nothing is read.
+- `features.orchestrator.resetResume` (off): a result or usage line that names a reset time holds the account
+  until it (`held until <time> (resets_at)`, `RESET-HOLD` in `orch next`).
 - The kit retries a held job once, on the next ready account its roles and content class allow, and says so once in
   the status line. After that the job is yours. One retry, never a retry loop: do not relaunch the same job on the
   same held account before `until`.

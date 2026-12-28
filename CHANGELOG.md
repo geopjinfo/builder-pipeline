@@ -46,7 +46,8 @@ versions independently of any project it is pasted into.
   carry `elapsedMs`; `handback-check` writes `elapsedMs: { bite, testEdits, track, total }` into `handback.json` and
   prints `TIME: checks <s> s (...)` before the `HANDBACK:` line; `cost-window --pr` sums the total per run as `checks <s>
   s`. EXPERIMENTS §28 names the figure the next batch reads (median seconds per run, share of the run time; no bar).
-  Tests: AC-2083a, AC-2083b.
+  Tests: AC-2083a, AC-2083b. Installed bytes of the default Claude Code install: 599,807 (main 599,225; +582, the
+  skill texts and the lock).
 
 ## [2.2.1] — 2026-12-28
 
