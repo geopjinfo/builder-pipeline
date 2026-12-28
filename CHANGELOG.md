@@ -54,9 +54,8 @@ versions independently of any project it is pasted into.
   `features.planApproval` (`off`; `tracks` FULL, ADDITIVE). With the key on, the foreground guard denies a
   `module-builder` dispatch whose header reads a gated `TRACK:` while the run it names has no approved record, and
   the report gate asks for a `Needs a human` row naming the approval; the full skill's Phase 1 and the ADDITIVE
-  playbook run the check before the builder. SMALL, MEDIUM, SOLO and FIX are unchanged. The default-install cap of
-  `tests/pipeline-cost-4.test.mjs` moves from 600,000 to 630,000 bytes (AM-36, one move for every 2.3.0 lane): the readings are hook code under
-  `.claude/hooks/` that no session loads, and the prefix is unchanged. Tests:
+  playbook run the check before the builder. SMALL, MEDIUM, SOLO and FIX are unchanged. Default Claude Code install:
+  +8,353 bytes of hook code under `.claude/hooks/` that no session loads; the prefix is unchanged. Tests:
   `tests/plan-approval-scan.test.mjs` (AC-2076a to AC-2076f).
 - **`unpack --scan` and `upgrade --scan` (REQ-2078; D218).** After the install, the skill scanners this machine has
   run over the installed skill folders: `claude plugin validate <dir> --json` when the `claude` CLI is on PATH and
