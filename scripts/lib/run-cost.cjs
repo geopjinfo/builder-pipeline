@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The cost of a window and of a pull request (specs/reset-resume-cost-pr.spec.md REQ-2079, REQ-2083; D222).
+ * The cost of a window and of a pull request (specs/reset-resume-cost-pr.spec.md REQ-2079, REQ-2083; D226).
  *
  * `cost-window` reads every token the harness recorded in a time window, by seat. This module holds that reading as
  * plain functions, so the same figure reaches the `--pr <n>` line, the `Cost` column of `ledger-row board` and any

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The reset time a seat's output names (specs/reset-resume-cost-pr.spec.md REQ-2075, D221).
+ * The reset time a seat's output names (specs/reset-resume-cost-pr.spec.md REQ-2075, D225).
  *
  * A limited account answers with the time its window resets: `resets_at` in a JSON body (epoch seconds or ISO),
  * under `usage_limit`, under `error`, or in a `rate_limits` list of windows; or a usage line in words ("usage limit

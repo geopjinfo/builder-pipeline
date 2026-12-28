@@ -36,7 +36,7 @@ median and a share without a new instrument.
   runner's wait, the key `features.orchestrator.resetResume` (REQ-2075) · `cost-window --pr <n>`, the run-cost
   library (`scripts/lib/run-cost.cjs`), the `Cost` column of `ledger-row board` (REQ-2079) · `elapsedMs` in the three
   check results and in `handback.json`, the `TIME:` line, the per-run sum in `cost-window --pr` (REQ-2083) ·
-  FEATURES, GUIDE, the orchestrator skill, the template, the CHANGELOG, D221 to D223, EXPERIMENTS §28.
+  FEATURES, GUIDE, the orchestrator skill, the template, the CHANGELOG, D225 to D227, EXPERIMENTS §28.
 - Out: any change to a default (every new key defaults off, plan D216) · writing the pull request number into a run
   log (the orchestrator skill already appends `run.end`; the number rides on it or on a `pr` event) · a batch
   measurement of REQ-2083 (the next batch's report reads the figure) · a version bump or tag (phase 3, L4).
