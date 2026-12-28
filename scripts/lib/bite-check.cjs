@@ -134,7 +134,14 @@ function heldAtBase(root, since, file, name) {
  * @param {{ root: string, since: string, command: string, timeoutMs?: number, spawn?: Function }} o
  * @returns {{ ok: true, since: string, files: string[], weak: string[], bite: string[] } | { ok: false, error: string }}
  */
-function check({ root, since, command, timeoutMs = 10 * 60 * 1000, spawn = spawnSync }) {
+function check(o) {
+  const started = Date.now();
+  const r = run(o);
+  // REQ-2083: the milliseconds the check took, so a run can say what its safety checks cost in time
+  return r && r.ok ? { ...r, elapsedMs: Date.now() - started } : r;
+}
+
+function run({ root, since, command, timeoutMs = 10 * 60 * 1000, spawn = spawnSync }) {
   const changed = changedTests(root, since);
   if (!changed.ok) return changed;
   if (!changed.files.length) return { ok: true, since, files: [], weak: [], bite: [] };

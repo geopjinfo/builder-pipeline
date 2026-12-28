@@ -47,6 +47,26 @@ versions independently of any project it is pasted into.
 
 ### Added
 
+- **Resume at the reset time (`specs/reset-resume-cost-pr.spec.md` REQ-2075; D225).** `features.orchestrator.resetResume`
+  (default `false`): the orchestrator reads a reset time from a seat's output (`resets_at` in a JSON body or a
+  `rate_limits` list, "usage limit reached, resets at 15:00 UTC", "resets in 2 hours") on the lane's finish notice and
+  on `orch usage-read`, holds the account until it (`orch status`: `held until <time> (resets_at)`; `orch next`:
+  `RESET-HOLD <account> until <time>`), sets the 429 record's `until` to it (`record429({ resetsAt })`) and the credit
+  runner waits to it. A past or unreadable time falls back to the back-off; off, nothing is read. Tests:
+  `tests/reset-resume-cost-pr.test.mjs` AC-2075a to AC-2075f (a replay of 20 limit events: 0 retries before the reset,
+  no hold past the reset plus 60 s).
+- **One cost line per pull request (REQ-2079; D226).** `cost-window --pr <n>` prints `PR #<n> · <k> runs (<keys>) ·
+  $<total>` from the runs whose `run.jsonl` carries `pr: <n>` (`run.start`, `run.end` or a `pr` event), priced through
+  the configured reader over each run's window; a run the reader cannot price in full makes the line `unmeasurable:
+  <reason>` with the priced part named. `--transcripts <dir>` now points either reader at a directory. `ledger-row board`
+  appends a `Cost` column while `features.costAccounting` is on. The reading lives in `scripts/lib/run-cost.cjs`.
+  Tests: AC-2079a to AC-2079c.
+- **The seconds the hand-back checks add (REQ-2083; D227).** `bite-check`, `test-edit-check` and `track-check` results
+  carry `elapsedMs`; `handback-check` writes `elapsedMs: { bite, testEdits, track, total }` into `handback.json` and
+  prints `TIME: checks <s> s (...)` before the `HANDBACK:` line; `cost-window --pr` sums the total per run as `checks <s>
+  s`. EXPERIMENTS §28 names the figure the next batch reads (median seconds per run, share of the run time; no bar).
+  Tests: AC-2083a, AC-2083b. Installed bytes of the default Claude Code install: 599,807 (main 599,225; +582, the
+  skill texts and the lock).
 - **A stored plan approval (`specs/plan-approval-scan.spec.md` REQ-2076; D217).** `run plan-approve <key> --by <name>
   [--plan <file>]` writes `<paths.runs>/<key>/plan-approval.json`: the approver, the file (plan.md, else brief.md),
   the sha256 of its text with line endings normalised, the time and the track; `--check` prints `PLAN-APPROVAL:

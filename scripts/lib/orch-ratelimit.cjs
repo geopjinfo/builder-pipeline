@@ -33,12 +33,18 @@ function backoffMs(attempt, { jitter = Math.random } = {}) {
   return Math.round(step / 2 + (step / 2) * j);
 }
 
-function on429(s, { plannedMax = DEFAULT_PLANNED_MAX, now = Date.now(), jitter = Math.random } = {}) {
+/**
+ * `resetsAt` (REQ-2075): the reset time the seat's output named, read by reset-resume.cjs under
+ * features.orchestrator.resetResume. A future time is the hold; a past or unreadable one falls back to the back-off.
+ */
+function on429(s, { plannedMax = DEFAULT_PLANNED_MAX, now = Date.now(), jitter = Math.random, resetsAt = null } = {}) {
   const planned = (s && s.plannedMax) || plannedMax;
   const lanes = Math.max(1, Math.floor(((s && s.lanes) || planned) / 2));
   const consecutive429 = ((s && s.consecutive429) || 0) + 1;
-  const until = new Date(now + backoffMs(consecutive429, { jitter })).toISOString();
-  return { plannedMax: planned, lanes, consecutive429, until, last429At: new Date(now).toISOString() };
+  const resetMs = typeof resetsAt === 'string' ? Date.parse(resetsAt) : NaN;
+  const fromReset = Number.isFinite(resetMs) && resetMs > now;
+  const until = new Date(fromReset ? resetMs : now + backoffMs(consecutive429, { jitter })).toISOString();
+  return { plannedMax: planned, lanes, consecutive429, until, last429At: new Date(now).toISOString(), ...(fromReset ? { resetsAt: until } : {}) };
 }
 
 function onCleanFinish(s, { plannedMax = DEFAULT_PLANNED_MAX } = {}) {

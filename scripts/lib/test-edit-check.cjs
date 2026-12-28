@@ -146,9 +146,11 @@ function read(files, brief, since, { head = false } = {}) {
 
 /** Run the check on a repository. */
 function check({ root, since, brief }) {
+  const started = Date.now();
   const changed = changedTests(root, since);
   if (!changed.ok) return changed;
-  return read(changed.files, brief, since, { head: changed.head });
+  const r = read(changed.files, brief, since, { head: changed.head });
+  return r && r.ok ? { ...r, elapsedMs: Date.now() - started } : r; // REQ-2083
 }
 
 /** The lines printed for a result. */

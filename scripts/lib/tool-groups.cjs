@@ -241,7 +241,9 @@ const LIBS = {
   'gateway-policy': CORE,
   accounts: 'orchestrator',
   'codex-ratelimits': 'orchestrator',
-  'codex-usage': 'evals',
+  'reset-resume': 'orchestrator', // the reset time a seat names (REQ-2075); read by orch-state, orch-credit and orch.mjs
+  'codex-usage': CORE, // cost-window (evals) and, through run-cost, ledger-row (pipeline) read it (REQ-2079)
+  'run-cost': CORE, // cost-window (evals) and ledger-row (pipeline) both read the per-run cost (REQ-2079)
   experiments: CORE,
   'srt-check': CORE,
   gateways: CORE, // scripts/lib/gateways/: the adapters behind `accounts policy` (cli.js)

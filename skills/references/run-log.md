@@ -22,7 +22,7 @@ Append one event where each thing happens:
 | every escalation or auditor finding | `finding` / `finding.close` | `id`, `sev`, `finding`, `mechanism`, `closedBy` |
 | whenever the reachable total drops | `ceiling` | `item`, `claim`, `reality`, `disposition`, `owner` |
 | every decision the run takes | `decision` | `id`, `what`, `why`, `by`, `reversal` — `<decisions>` stays the record; the event is how the page shows it |
-| close-out | `run.end` | `verdict`, `rowsDone`, `rowsTotal` |
+| close-out | `run.end` | `verdict`, `rowsDone`, `rowsTotal`, `pr` (the pull request number; `cost-window --pr` reads it) |
 
 ## Only the orchestrator appends
 
