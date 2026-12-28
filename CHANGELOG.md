@@ -7,6 +7,10 @@ versions independently of any project it is pasted into.
 
 ### Changed
 
+- The default-install cap of `tests/pipeline-cost-4.test.mjs` (AC-2037d) moves from 600,000 to 630,000 bytes, once for
+  every 2.3.0 lane (`specs/plan-approval-scan.spec.md` AM-36): main measured 599,225, and the lanes add hook code
+  under `.claude/hooks/` and scripts that no session loads; the prefix `prefix-check` measures is unchanged.
+
 - **The Codex target stays a native target (`specs/codex-target.spec.md` REQ-2074; D214).** The kit's goal is a
   tool-generic pipeline, so the legacy label of REQ-2039 and the promise to remove `codex` in the next major release
   are withdrawn: `unpack --tool codex`, `upgrade` and `doctor --tool codex` print no legacy line, and README, FEATURES,
