@@ -36,8 +36,9 @@ versions independently of any project it is pasted into.
   builder and the reviewer keep their tiers; the personas on disk are untouched; the install prints one
   `low tier (features.lowTierAuditors):` line. `run seat-models` expects the low model for those seats, gains
   `--tiers` (one `tier: <seat> <tier>` line per installed seat) and `lowTier` in its JSON; §16 `models.low` joins the
-  registry and the template. Off, every installed agent is byte-identical to before. The measurement runs on the
-  public hard bed (arm `E-low` against `E`). Tests: `tests/low-tier-auditors.test.mjs`.
+  registry and the template. Off, every installed agent is byte-identical to before; the default Claude Code install
+  grows by 477 bytes (599,225 to 599,702, the template's new line and sentence). The measurement runs on the public
+  hard bed (arm `E-low` against `E`). Tests: `tests/low-tier-auditors.test.mjs`.
 
 ## [2.2.1] — 2026-12-28
 
