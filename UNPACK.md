@@ -271,7 +271,9 @@ Then:
 
 ### Codex (or any single-agent CLI without persona subagents)
 
-See [`adapters/codex.md`](adapters/codex.md) for the full mapping. Summary:
+`codex` is a native target: `unpack --tool codex` installs custom agents, the skill and the pointer block (the
+native layout in [`adapters/codex.md`](adapters/codex.md)). The layout below is what the no-Node fallback
+`scripts/unpack.sh codex` writes. Summary:
 
 ```
 builder/agents/     → .builder/personas/     (kept as prompt files, not auto-loaded)
