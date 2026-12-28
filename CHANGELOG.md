@@ -16,7 +16,8 @@ versions independently of any project it is pasted into.
   SVG, each phase done, running, passed, pending or skipped, with its seats. The markdown boards stay the truth; an
   absent record renders as absent, never as zero. `features.progressReport` (off by default) makes `board-watch`
   re-render the page on every sweep that finds it older than a board, a run record or an orchestrator state file;
-  the command runs with or without the key. The page renders in under 1 s on fifty modules. Tests:
+  the command runs with or without the key. The page renders in under 1 s on fifty modules. Installed bytes of the
+  default Claude Code install: 599,651 from 599,397 (+254: the template's key line and the lock). Tests:
   `tests/progress-report.test.mjs` (fixtures of zero, one, five and fifty modules).
 
 ### Changed
