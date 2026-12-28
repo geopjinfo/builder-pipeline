@@ -121,6 +121,7 @@ const SCRIPTS = {
   'board-progress': 'pipeline',
   'board-render': 'pipeline',
   'board-watch': 'pipeline',
+  'progress-report': 'pipeline', // REQ-2087: the whole-project page, rendered by board-watch too
   'gate-queue': 'pipeline',
   'handoff-check': 'pipeline',
   'handoff-pack': 'pipeline',
@@ -206,6 +207,7 @@ const LIBS = {
   'handback-check': 'pipeline',
   'board-parse': CORE, // read by the pipeline boards tooling and by the progress reporter (orchestrator), 2.1.0
   'page-docs': 'pipeline',
+  'progress-report': 'pipeline', // REQ-2087: read by progress-report.mjs and board-watch.mjs, both pipeline
   'run-log': CORE,
   'table-row': 'pipeline',
   'instruction-budget': 'pipeline',
