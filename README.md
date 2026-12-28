@@ -9,6 +9,7 @@
   <img alt="node" src="https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=node.js&logoColor=white">
   <img alt="install" src="https://img.shields.io/badge/install-npm-orange?style=flat-square">
   <img alt="inert" src="https://img.shields.io/badge/at_rest-100%25_inert-lightgrey?style=flat-square">
+  <img alt="ci" src="https://github.com/geopjinfo/builder-pipeline/actions/workflows/test.yml/badge.svg?branch=main">
 </p>
 
 Builder is a kit for software projects that use an AI coding agent. It gives the agent a team of specialist roles,
@@ -236,6 +237,8 @@ npx --no-install builder-pipeline unpack --tool claude-code --tools audit
 npx --no-install builder-pipeline run features --config kit.json
 npx --no-install builder-pipeline check-ledgers --boards work/boards --registry work/REGISTRY.md
 npx --no-install builder-pipeline run board-import --format ralph prd.json --out tasks/imported.md
+npx --no-install builder-pipeline run board-import --format openspec openspec/changes/add-dark-mode --out tasks/dark-mode.md
+npx --no-install builder-pipeline run board-import --format bmad _bmad-output/epic-rooms --out tasks/rooms.md
 npx --no-install builder-pipeline run spec-check specs/orders.spec.md
 npx --no-install builder-pipeline run spec-trace-check docs/requirements.md --tests tests --packs packs
 npx --no-install builder-pipeline run instruction-lint AGENTS.md CLAUDE.md
@@ -243,9 +246,12 @@ npx --no-install builder-pipeline run instruction-budget AGENTS.md --max-lines 2
 npx --no-install builder-pipeline run worktree-sweep --target main --idle-hours 6
 ```
 
-`board-import` writes another tool's task file (ralph `prd.json`, Spec Kit `tasks.md`) as a kit build board: what the
-source states is kept, what the importer infers is marked `⚠ CONFIRM`, every unmapped line is listed, and a DONE whose
-source names no test keeps an empty evidence cell so `check-ledgers` reports it (LG-5). `spec-check` on a `.md` path and
+`board-import` writes another tool's task file or change folder (ralph `prd.json`, Spec Kit `tasks.md`, an OpenSpec
+change folder `openspec/changes/<name>/`, a BMAD epic folder with its `tickets/tickets.toml` and `story-*.md` files) as
+a kit build board: what the source states is kept, the source's own ids (`1.1`, `story 6`, `REQ-12`) stay in the Cites
+cell, what the importer infers is marked `⚠ CONFIRM`, every unmapped line is listed, and a DONE whose source names no
+test keeps an empty evidence cell so `check-ledgers` reports it (LG-5). `check-ledgers --changelog CHANGELOG.md
+[--measured-since <version>]` adds the `Measured:` line rule (LG-7) to a project with no profile. `spec-check` on a `.md` path and
 `spec-trace-check` on named files with `--tests` / `--packs` run with the default settings while their feature is off,
 and say so on their first line. The spec for this is `specs/toolkit-standalone.spec.md` in the repository.
 The three hygiene checks do the same on named targets: `instruction-lint <file>…` and `instruction-budget <file>…
@@ -285,6 +291,21 @@ measurement that decides each proposed fix are in [`EXPERIMENTS.md`](EXPERIMENTS
 harder bed (§31) brought the default install from 46 of 50 runs at 1.44 USD to 50 of 50 at 0.93 USD, against 48 of 50
 at 0.75 USD for a plain `CLAUDE.md`. Read this kit as a way to get a recorded, reviewed, scoped change at a known
 extra cost, not as a way to get many more tasks right.
+
+The table lists every measured batch on the harder bed. Each row names the EXPERIMENTS section that holds the method,
+the pre-registered rules and the decision. B is a plain `CLAUDE.md`, E the default install of its day, E-smart the smart
+install that became the default in 2.2.0. The row for the hard public bed is added when that run completes.
+
+| Batch | Date | Bed | Arm: solved of total | USD per run | Where |
+|---|---|---|---|---|---|
+| third-01 | 2026-11-26 | the third bed, 10 tasks × 5 seeds | A (bare agent) 45 · B 46 · E 49 · E+ (Opus seats) 47 of 50 | A 1.93 · B 0.75 · E 1.15 · E+ 2.35 | [§26, §28](EXPERIMENTS.md) |
+| fourth-01 | 2026-12-23 | the same bed | B 46 · E 49 · E-fg 46 · E-lean 45 · E-plan 45 of 50 | B 0.75 · E 1.05 · E-fg 1.14 · E-lean 1.31 · E-plan 1.14 | [§28, §29, §31](EXPERIMENTS.md) |
+| fifth-01 | 2026-12-24 | the same bed | B 48 · E 50 · E-smart 46 of 50 | B 0.75 · E 1.05 · E-smart 1.44 | [§31](EXPERIMENTS.md) |
+| sixth-01 | 2026-12-24 | the same bed | E-smart 47 of 50 (B 48, E 50 reused) | E-smart 0.89 | [§31](EXPERIMENTS.md) |
+| seventh-01 | 2026-12-25 | the same bed, a replicate | E-smart 46 of 50 | E-smart 0.91 | [§31](EXPERIMENTS.md) |
+| eighth-01 | 2026-12-25 | the three dearest tasks × 10 seeds | E-smart (round four) 30 of 30 | E-smart 1.26 | [§31](EXPERIMENTS.md) |
+| ninth-01 | 2026-12-26 | the three dearest tasks × 10 seeds | E-smart (round five) 30 of 30 | E-smart 1.27 | [§31](EXPERIMENTS.md) |
+| tenth-01 | 2026-12-27 | the third bed, 10 tasks × 5 seeds | E-smart (the 2.2.0 default) 50 of 50 | E-smart 0.93 | [§31](EXPERIMENTS.md) |
 
 ## 🛠️ Working on the kit itself
 

@@ -5,6 +5,28 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Added
+
+- **`board-import` reads BMAD epics and OpenSpec changes (`specs/spec-import-evidence.spec.md` REQ-2081; D221).**
+  `--format openspec` takes a change folder (`openspec/changes/<name>/`) or its `tasks.md`: one row per `- [ ] 1.1 …`
+  line, the task number in Cites, the section heading and the proposal's title as notes. `--format bmad` takes an epic
+  folder, its `tickets/` folder or its `tickets.toml`: one row per `[[entry]]` joined to its `story-`, `bug-` or
+  `spike-*.md` leaf file by id, then the leaf files the breakdown does not list; Cites holds `<type> <id>` and every
+  id in `covers` (`REQ-12`, `E01-REQ-03`); `done` is DONE, `dropped` DROPPED, `in-progress`, `blocked`, `in-review`
+  and `built` IN-PROGRESS with a `⚠ CONFIRM` note (BMAD stops at `built`), the rest PLANNED. A TOML or frontmatter
+  line outside the read subset, an entry of another type and a plan file are unmapped, never guessed. Fixtures under
+  `tests/fixtures/board-import/`. Tests: `tests/spec-import-evidence.test.mjs` AC-2081a to AC-2081g.
+- **`check-ledgers` LG-7, the `Measured:` line (REQ-2082, REQ-2083; D222).** New `off` key `features.measuredLine`
+  (`file`, `since`): every CHANGELOG release at or above `since` carries one line `Measured: …` naming the EXPERIMENTS
+  section, the batch, the solved count and the USD per run, or `Measured: none — <why>`; a release without it, with two,
+  or with one that lacks a part is LG-7; a missing changelog is LG-0. `--changelog <file> [--measured-since <version>]`
+  reads the rule with no profile. With the key off the gate prints what it printed before. The kit's own profile turns
+  the rule on from 2.3.0. Tests: AC-2082a to AC-2082f.
+- **README § Evidence table and CI badge (REQ-2084; D223).** One row per measured batch, third-01 to tenth-01, with the
+  date, the bed, each arm's solved count, the USD per run and the EXPERIMENTS section; the badge block gains the
+  repository's workflow status badge, computed from `package.json` `repository` and the one workflow file. Tests:
+  AC-2084a to AC-2084c.
+
 ## [2.2.1] — 2026-12-28
 
 ### Changed
