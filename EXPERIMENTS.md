@@ -1057,7 +1057,9 @@ a free check: every test file added or changed since a base is run at the base i
 passes there is `WEAK:` (REQ-2035); the hand-back check runs it after every builder return on every track and the
 builder's finish contract carries the smallest-diff rule and a `files changed: n (unplanned: m)` line (REQ-2036).
 The utility skills of `skills-extra/` install only with `--extras` (REQ-2037). Claude Code's strong tier defaults to
-`sonnet` (REQ-2038). The Codex target is a legacy target, kept and named so (REQ-2039). Nothing here has a §16 key:
+`sonnet` (REQ-2038). The Codex target was named a legacy target with removal planned for the next major release
+(REQ-2039); that promise is withdrawn (REQ-2074, D214, 2026-12-28): `codex` is a native target, measured again by the
+2.3.0 plan's Codex batch. Nothing here has a §16 key:
 the guard rule rides on `features.foregroundGuard` (still `experimental-off`), the rest are defaults and free checks.
 
 **Why it is here.** The readings of third-01 behind each row:
@@ -1071,7 +1073,7 @@ the guard rule rides on `features.foregroundGuard` (still `experimental-off`), t
 | Instructions installed per run | 658,161 bytes; in 100 kit cells the repo-auditor seat never ran and no utility skill was on the build path | REQ-2037 (512,698 on this branch, default install) |
 | Fixed overhead on the five cheap task kinds | 0.3 to 0.5 USD per run over the bare agent (1.5 to 2 times arm B) | REQ-2037 |
 | Sonnet seats (E) against Opus (E+) | 49 against 47 of 50; 1.15 against 2.35 USD; forbidden files 10 against 23 | REQ-2038 |
-| Kit on Codex (third-codex, benchmark D168) | 2.0 times the turns, 4.3 times the tokens, 7 against 3 regression cells, no accuracy gain | REQ-2039 |
+| Kit on Codex (third-codex, benchmark D168) | 2.0 times the turns, 4.3 times the tokens, 7 against 3 regression cells, no accuracy gain; the full skill, no foreground or hand-back rule | REQ-2039 (withdrawn by REQ-2074: the target stays and is measured again) |
 
 **Measurement (written before the run).** Benchmark batch `fourth-01`: arm E at this section's commit, defaults only,
 on the third bed (T35 to T44, seeds 1 to 5), against the third-01 records of arm E at 2b3887a; a second arm E-fg with
@@ -1171,6 +1173,15 @@ as measured. `sessionBuilds`, `explorers` and `handbackGate` stay `experimental-
 E-plan 1.14 USD per run (rule 1.0), weak 1.70 (rule 2.2, met), 45 of 50, with 3 SMALL or MEDIUM runs, 0 explorer
 dispatches and 16 builder hand-backs of surface; their measurement moves to a bed with SMALL, MEDIUM and FULL tasks
 (kit D182). `prefix-check` stays, and the skill's share of the prefix (95 percent) is taken by `--smart` (`specs/pipeline-smart.spec.md`, §31, PR 52; kit D181).
+
+**The two figures (2026-12-28, `specs/codex-target.spec.md` REQ-2077, D214).** The `PREFIX:` readings above are
+the pointer block and the skill together: what one pipeline run reads. The host reads the pointer block on every turn
+of every session, pipeline or not, and the skill only when it triggers, and Claude Code now shows that always-on
+figure per plugin and highlights it over 2,000 tokens. `prefix-check` prints the two apart: `ALWAYS-ON:` (the pointer
+block) and `ON-INVOKE:` (the skill), before `PREFIX:`. A comparison between installs or against another kit uses the
+always-on figure; a comparison between runs, as in this section, uses `PREFIX:`. The default install's block is 1,814
+bytes (about 454 tokens); `tests/codex-target.test.mjs` holds it under 2,000 tokens, and `--max-always-on-tokens N`
+gates it in a project. No batch: the figure is a reading, not a change to what a run loads.
 Report: Library `benchmark/fourth-01/fourth-01-report.md`; records `results/fourth-01` (c1569de); benchmark D177 to D180.
 
 **delegation-01 (2026-12-24, 60 cells, `ledger-api` T9, T14, T16 to T18, T21, seeds 1 to 5; Library
