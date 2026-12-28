@@ -5,6 +5,21 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Added
+
+- **The pipeline progress report (`specs/progress-report.spec.md` REQ-2087; D222).** `npx --no-install builder-pipeline
+  run progress-report [--open] [--out <path>] [--json]` writes `<paths.boards>/progress.html`, one self-contained page
+  for the whole project: the module boards with a progress bar from the Status column, open rows, blocking findings
+  and a link to each rendered board page; the seats and lanes that run now with seat, model, module, phase, start and
+  elapsed time; the next phases of each open run, the queued lanes and the gate queue; per run the active track, the
+  last gate, the hand-back verdict and the report-gate state; and the planned flow of the active track as one inline
+  SVG, each phase done, running, passed, pending or skipped, with its seats. The markdown boards stay the truth; an
+  absent record renders as absent, never as zero. `features.progressReport` (off by default) makes `board-watch`
+  re-render the page on every sweep that finds it older than a board, a run record or an orchestrator state file;
+  the command runs with or without the key. The page renders in under 1 s on fifty modules. Installed bytes of the
+  default Claude Code install: 599,651 from 599,397 (+254: the template's key line and the lock). Tests:
+  `tests/progress-report.test.mjs` (fixtures of zero, one, five and fifty modules).
+
 ### Changed
 
 - **The Codex target stays a native target (`specs/codex-target.spec.md` REQ-2074; D214).** The kit's goal is a
