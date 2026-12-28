@@ -58,6 +58,7 @@ const { spawn, spawnSync } = require('child_process');
 const { globRe, norm, isUnder } = require('./orch-plan.cjs');
 const store = require('./orch-store.cjs');
 const ratelimit = require('./orch-ratelimit.cjs');
+const resetReader = require('./reset-resume.cjs');
 const { integritySnapshot, integrityDiff } = require('./orch-integrity.cjs');
 
 const WORKERS = { 'claude-code': () => require('./orch-worker-claude-code.cjs'), codex: () => require('./orch-worker-codex.cjs') };
@@ -659,6 +660,7 @@ async function runTaskLocked({ root, run, task, env, account, priorAttempts = []
     /* none */
   }
   v.failure = classifyFailure(v.status, { succeeded, resultLine: v.resultLine, errorTexts: worker.errorTexts(result), stderrText });
+  if (v.failure === 'rate-limit') v.errorText = [...worker.errorTexts(result), v.resultLine || '', stderrText].join('\n').slice(0, 4000);
   v.billingStop = account === 'credit' && v.failure === 'billing';
   v.review = t.review === 'on-change' && v.changed.length ? 'PENDING' : 'NOT-NEEDED';
   if (priorAttempts.length) v.attempts = priorAttempts;
@@ -1141,7 +1143,7 @@ const accountChain = (credit) => ['credit', ...((credit && credit.fallback) || [
  * account waits out the back-off and retries. A secondary account that failed is passed over for later tasks.
  * Returns { v, attempts } | { skipped: true } | { refused: true }.
  */
-async function runWithFallback({ root, cwd, env, now, report, runOne, rateRoot, sleep, jitter, q, t, out, credit, secondaryConfigDir = null, maxRetries = MAX_RATE_LIMIT_RETRIES, ctx }) {
+async function runWithFallback({ root, cwd, env, now, report, runOne, rateRoot, sleep, jitter, q, t, out, credit, secondaryConfigDir = null, maxRetries = MAX_RATE_LIMIT_RETRIES, ctx, resetResume = false }) {
   const id = `${q.run}/${q.task}`;
   // The cap check and the reservation are ONE step under a machine-wide lock in the orch store, run before the first
   // credit attempt and again before every retry, so two runners cannot both pass on the same remaining allowance.
@@ -1205,11 +1207,13 @@ async function runWithFallback({ root, cwd, env, now, report, runOne, rateRoot, 
       if (account === 'credit') dropReservation(reservation);
       if (v.failure !== 'rate-limit') break;
       const hitAt = now().getTime();
-      const rl = ratelimit.record429(rateRoot, { now: hitAt, jitter });
+      // REQ-2075: under resetResume the wait runs to the reset time the worker named, else the back-off
+      const resetsAt = resetResume === true ? resetReader.resetTimeOf(v.errorText || '', { now: hitAt }) : null;
+      const rl = ratelimit.record429(rateRoot, { now: hitAt, jitter, resetsAt });
       if (next || retry > maxRetries) break;
       const wait = Math.max(0, Date.parse(rl.until) - hitAt);
       out.rateLimitRetries++;
-      report(`RATE-LIMIT ${id}: 429 — global back-off ${Math.round(wait / 1000)} s, lanes now ${rl.lanes}; retrying the same task`);
+      report(`RATE-LIMIT ${id}: 429 — ${rl.resetsAt ? `held to the reset time ${rl.resetsAt}` : 'global back-off'} ${Math.round(wait / 1000)} s, lanes now ${rl.lanes}; retrying the same task`);
       await sleep(wait);
       if (account === 'credit') {
         // the back-off freed the reservation: re-check the cap under the lock before the retry
@@ -1258,7 +1262,7 @@ async function runQueue(opts) {
 
 async function runQueueLocked({
   root, cwd = process.cwd(), env = process.env, now = () => new Date(), report = () => {}, runOne = runTask,
-  rateRoot, sleep = (ms) => new Promise((res) => setTimeout(res, ms)), jitter = Math.random, credit, secondaryConfigDir = null, ctx,
+  rateRoot, sleep = (ms) => new Promise((res) => setTimeout(res, ms)), jitter = Math.random, credit, secondaryConfigDir = null, ctx, resetResume = false,
 }) {
   const queued = runOrder(queuedTasks(root));
   const out = { ran: [], refused: [], skipped: [], notStarted: [], stoppedOnBilling: false, rateLimitRetries: 0, fellBack: 0, creditOut: false, secondaryOut: false, exit: 0 };
@@ -1277,7 +1281,7 @@ async function runQueueLocked({
     }
     const id = `${q.run}/${q.task}`;
     const t = JSON.parse(fs.readFileSync(path.join(q.dir, 'task.json'), 'utf8'));
-    const r = await runWithFallback({ root, cwd, env, now, report, runOne, rateRoot, sleep, jitter, q, t, out, credit, secondaryConfigDir, ctx });
+    const r = await runWithFallback({ root, cwd, env, now, report, runOne, rateRoot, sleep, jitter, q, t, out, credit, secondaryConfigDir, ctx, resetResume });
     if (r.skipped) {
       out.skipped.push(id);
       continue;

@@ -183,7 +183,8 @@ Building, planning, reviewing and orchestrating stay on the plan accounts; the l
 3. Read the verdict line, and every `REFUSED <job>: <reason>` the queue summary lists. Job faults — a denied action,
    a change outside scope, a git config or hook change, no `RESULT: PASS` — never fall back: fix the brief. Account
    faults — over a cap, credit out, an API error, a 429 — fall back down `credit.fallback` (secondary, then primary)
-   on their own. A dirty-tree refusal names the credit job whose verdict left the files: review and commit (or
+   on their own. With `features.orchestrator.resetResume` on, a 429 that names its reset time waits to that time
+   (`references/account-selection.md` §8). A dirty-tree refusal names the credit job whose verdict left the files: review and commit (or
    revert) that diff first.
    - **Re-run a finished job** only with `orch credit-run <run> <task> --rerun [--queue-only]`: the old verdict moves
      aside and the meter keeps it. Refused while its review is PENDING or REJECTED; after FAILED-INTEGRITY or

@@ -114,6 +114,7 @@ const pre = require('./lib/orch-preflight.cjs');
 const credit = require('./lib/orch-credit.cjs');
 const snapshots = require('./lib/orch-snapshot.cjs');
 const ratelimit = require('./lib/orch-ratelimit.cjs');
+const resetResume = require('./lib/reset-resume.cjs');
 const capacityLib = require('./lib/capacity.cjs');
 const lease = require('./lib/orch-lease.cjs');
 const orchLoop = require('./lib/orch-loop.cjs');
@@ -259,7 +260,7 @@ function accountLines(s) {
     const usage = u ? accounts.renderUsage({ percent: u.pct ?? null, usd: u.usd ?? null, source: u.source || 'recorded', at: u.at, unpriced: !!u.unpriced }) : 'unmeasured';
     const line = e.assessment ? `${a.name}  ${accounts.renderState(e.assessment)}  ${usage}  v ${e.assessment.version}` : `${a.name}  unmeasured (not assessed yet)  ${usage}  v unmeasured`;
     const warn = acct.budgetWarn(u, a.budget, acfg.softLimitPct);
-    const err = acct.errorHolds(e.error) ? `${e.error.kind} until ${e.error.until || 'the next sign-in'}` : null;
+    const err = acct.errorHolds(e.error) ? e.error.reason === 'resets_at' ? `held until ${e.error.until} (resets_at)` : `${e.error.kind} until ${e.error.until || 'the next sign-in'}` : null;
     return `  ${accounts.redact(line)}${warn ? `  ${warn}` : ''}${err ? `  ${err}` : ''}`;
   });
 }
@@ -818,8 +819,8 @@ try {
       break;
     }
     case 'notice': {
-      const r = state.notice(root(), pos[0], pos[1], flags.progress ? 'progress' : 'finish');
-      console.log(`${pos[1]} → ${r.status}${r.resultLine ? ` · ${r.resultLine}` : ''}`);
+      const r = state.notice(root(), pos[0], pos[1], flags.progress ? 'progress' : 'finish', { resetResume: cfg.resetResume === true });
+      console.log(`${pos[1]} → ${r.status}${r.resultLine ? ` · ${r.resultLine}` : ''}${r.hold ? ` · RESET-HOLD ${r.hold.account} until ${r.hold.until}` : ''}`);
       break;
     }
     case 'usage': {
@@ -853,6 +854,13 @@ try {
           continue;
         }
         const u = pre.readUsage(seat, cfg.usageCommand);
+        // REQ-2075: a usage line that names a reset time holds the account until it
+        const hold = resetResume.holdOf((u.lines || []).join('\n'), { enabled: cfg.resetResume === true });
+        if (hold) {
+          acct.markError(root(), seat, hold);
+          state.event(root(), pos[0], 'account.reset-hold', { account: seat, until: hold.until });
+          console.log(`held ${seat} until ${hold.until} (resets_at)`);
+        }
         if (u.pct === null) {
           state.recordUsageUnknown(root(), pos[0], seat, u.lines);
           console.log(`usage ${seat}=unknown — no "N% used" line in the usage output: ${u.lines.join(' | ')}`);
@@ -1099,7 +1107,7 @@ try {
     case 'credit-run': {
       if (!creditOn()) creditOff();
       const croot = creditQueueRoot();
-      const common = { root: croot, cwd: process.cwd(), env: process.env, rateRoot: root(), credit: legacy.credit, secondaryConfigDir: legacy.secondaryConfigDir, ctx: creditCtx() };
+      const common = { root: croot, cwd: process.cwd(), env: process.env, rateRoot: root(), credit: legacy.credit, secondaryConfigDir: legacy.secondaryConfigDir, ctx: creditCtx(), resetResume: cfg.resetResume === true };
       if (flags['all-queued']) {
         const noneHere = credit.queuedTasks(croot).length === 0;
         const q = await credit.runQueue({ ...common, report: (line) => console.log(line) });
