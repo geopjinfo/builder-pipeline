@@ -16,6 +16,11 @@
  *
  * `write(root, result)` rewrites the `model:` line of every drifted agent and refreshes its builder.lock.json hash,
  * so the next `upgrade` sees a kit-owned file, not a local edit.
+ *
+ * `features.lowTierAuditors` (specs/low-tier-auditors.spec.md REQ-2080, D221): while the key is active, the seats it
+ * names run at the `low` tier whatever their persona declares. `lowTierSeats(settings)` is that list (empty when the
+ * key is off); `withTier(text, tier)` is the rewrite the installer applies to the persona text; `kitTiers` applies the
+ * same list so the check expects the low model for those seats.
  */
 'use strict';
 const fs = require('node:fs');
@@ -52,8 +57,30 @@ function extrasAgentDirs(kitRoot) {
   return names.map((n) => path.join(base, n, 'agents')).filter((d) => fs.existsSync(d));
 }
 
-/** The kit's personas by name → tier, from `agents/*.md`, `agents/experimental/*.md` and `skills-extra/<name>/agents/`. */
-function kitTiers(kitRoot) {
+const ACTIVE_STATES = new Set(['on', 'unmeasured', 'experimental-on']);
+
+/** The seats `features.lowTierAuditors` moves to the low tier: its `seats` list while the key is active, else []. */
+function lowTierSeats(settings) {
+  const f = settings?.features?.lowTierAuditors;
+  if (!f || !ACTIVE_STATES.has(f.state)) return [];
+  return Array.isArray(f.seats) ? f.seats.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()) : [];
+}
+
+/** The persona text with its frontmatter `tier:` line set to `tier` (added when absent); the rest byte for byte. */
+function withTier(text, tier) {
+  const fm = frontmatter(text);
+  if (fm === null) return text;
+  const end = text.indexOf('\n---', 3);
+  const head = text.slice(0, end);
+  const next = /^tier:.*$/m.test(head) ? head.replace(/^tier:.*$/m, `tier: ${tier}`) : `${head}\ntier: ${tier}`;
+  return next + text.slice(end);
+}
+
+/**
+ * The kit's personas by name → tier, from `agents/*.md`, `agents/experimental/*.md` and `skills-extra/<name>/agents/`;
+ * the seats `features.lowTierAuditors` names read `low` while the key is active in `settings`.
+ */
+function kitTiers(kitRoot, settings = null) {
   const out = {};
   for (const dir of [path.join(kitRoot, 'agents'), path.join(kitRoot, 'agents', 'experimental'), ...extrasAgentDirs(kitRoot)]) {
     let files = [];
@@ -66,12 +93,14 @@ function kitTiers(kitRoot) {
       out[path.basename(f, '.md')] = out[name];
     }
   }
+  for (const seat of lowTierSeats(settings)) if (Object.prototype.hasOwnProperty.call(out, seat)) out[seat] = 'low';
   return out;
 }
 
 function check(root, kitRoot, settings) {
   const declared = declaredModels(settings);
-  const tiers = kitTiers(kitRoot);
+  const tiers = kitTiers(kitRoot, settings);
+  const lowTier = lowTierSeats(settings);
   const dir = path.join(root, AGENTS_DIR);
   const entries = [];
   let files = [];
@@ -87,18 +116,25 @@ function check(root, kitRoot, settings) {
     const tier = tiers[key];
     const model = field(fm, 'model');
     const expected = declared[tier] ?? null;
-    entries.push({ file: `${AGENTS_DIR.split(path.sep).join('/')}/${f}`, name: stem, tier, model, expected, ok: expected === null || model === expected });
+    const moved = lowTier.includes(key);
+    entries.push({ file: `${AGENTS_DIR.split(path.sep).join('/')}/${f}`, name: stem, tier, model, expected, ok: expected === null || model === expected, ...(moved ? { lowTier: true } : {}) });
   }
-  return { declared, entries, drift: entries.filter((e) => !e.ok) };
+  return { declared, lowTier, entries, drift: entries.filter((e) => !e.ok) };
 }
 
-/** `seat models: …` lines: one verdict line, or one `DRIFT:` line per agent. */
-function render(result) {
+/**
+ * `seat models: …` lines: one verdict line, or one `DRIFT:` line per agent. With `tiers`, one `tier: <seat> <tier>`
+ * line per installed kit agent first, marking the seats `features.lowTierAuditors` moved (REQ-2080).
+ */
+function render(result, { tiers = false } = {}) {
+  const lines = [];
+  if (tiers) for (const e of result.entries) lines.push(`tier: ${e.name} ${e.tier}${e.lowTier ? ' (features.lowTierAuditors)' : ''}`);
+  if (result.lowTier?.length) lines.push(`low tier (features.lowTierAuditors): ${result.lowTier.join(', ')}`);
   const declared = Object.entries(result.declared).map(([k, v]) => `${k}=${v}`).join(', ');
-  if (!declared) return ['seat models: profile §16 declares no strong or mid model — nothing to compare'];
-  if (!result.entries.length) return [`seat models: no kit agent installed under ${AGENTS_DIR.split(path.sep).join('/')} (declared ${declared})`];
-  if (!result.drift.length) return [`seat models: in step — ${result.entries.length} agent(s) on the declared models (${declared})`];
-  return result.drift.map((e) => `DRIFT: ${e.file} runs ${e.model || '(no model line)'}, profile §16 declares ${e.tier}=${e.expected}`);
+  if (!declared) return [...lines, 'seat models: profile §16 declares no strong or mid model — nothing to compare'];
+  if (!result.entries.length) return [...lines, `seat models: no kit agent installed under ${AGENTS_DIR.split(path.sep).join('/')} (declared ${declared})`];
+  if (!result.drift.length) return [...lines, `seat models: in step — ${result.entries.length} agent(s) on the declared models (${declared})`];
+  return [...lines, ...result.drift.map((e) => `DRIFT: ${e.file} runs ${e.model || '(no model line)'}, profile §16 declares ${e.tier}=${e.expected}`)];
 }
 
 const shaOf = (text) => crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
@@ -124,4 +160,4 @@ function write(root, result) {
   return written;
 }
 
-module.exports = { TIERS, declaredModels, extrasAgentDirs, kitTiers, check, render, write };
+module.exports = { TIERS, declaredModels, extrasAgentDirs, lowTierSeats, withTier, kitTiers, check, render, write };

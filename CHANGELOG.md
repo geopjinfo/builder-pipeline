@@ -5,6 +5,19 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Added
+
+- **The auditors and the tester on the low model tier (`specs/low-tier-auditors.spec.md` REQ-2080; D219, D221;
+  EXPERIMENTS §27, not yet measured).** New `experimental-off` key `features.lowTierAuditors` (`seats` defaults to
+  `standards-auditor`, `security-auditor`, `vuln-auditor`, `invariant-auditor`, `module-tester`): while it is on,
+  `unpack` and `upgrade` render those seats with `tier: low`, so their model line is the low tier's model
+  (`--models low=`, §16 `models.low`, else the target's low default: `haiku` for Claude Code); the planner, the
+  builder and the reviewer keep their tiers; the personas on disk are untouched; the install prints one
+  `low tier (features.lowTierAuditors):` line. `run seat-models` expects the low model for those seats, gains
+  `--tiers` (one `tier: <seat> <tier>` line per installed seat) and `lowTier` in its JSON; §16 `models.low` joins the
+  registry and the template. Off, every installed agent is byte-identical to before. The measurement runs on the
+  public hard bed (arm `E-low` against `E`). Tests: `tests/low-tier-auditors.test.mjs`.
+
 ## [2.2.1] — 2026-12-28
 
 ### Changed
