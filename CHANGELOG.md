@@ -5,6 +5,27 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- **The Codex target stays a native target (`specs/codex-target.spec.md` REQ-2074; D214).** The kit's goal is a
+  tool-generic pipeline, so the legacy label of REQ-2039 and the promise to remove `codex` in the next major release
+  are withdrawn: `unpack --tool codex`, `upgrade` and `doctor --tool codex` print no legacy line, and README, FEATURES,
+  UNPACK, `adapters/codex.md` and EXPERIMENTS §28 name `claude-code`, `codex` and `antigravity` the three native
+  targets. Codex has no hook for the foreground guard or the hand-back gate, so its pointer block in `AGENTS.md`
+  carries both rules in words (every seat in the foreground, the session never ends its turn while a seat runs;
+  `handback-check` after every builder return, a refusal is not a pass), and the adapter's last table says what the
+  four Claude Code hooks become there. `prefix-check --tool codex` now counts the `.codex/agents/*.toml` seats. The
+  router, the FIX and ADDITIVE playbooks, `size-task` and `handback-check` are proven byte- and exit-code-equal on a
+  Codex install (fixtures under `tests/fixtures/codex-pipeline/`). Measurement: the 2.3.0 plan's Codex batch, kit on
+  Codex against bare Codex. Tests: `tests/codex-target.test.mjs` AC-2074a to AC-2074i; `tests/pipeline-cost-4.test.mjs`
+  REQ-2039 rows amended (AM-34).
+- **`prefix-check` prints the always-on figure apart from the on-invoke skill (REQ-2077; D214; EXPERIMENTS §29).**
+  Two lines before `PREFIX:`: `ALWAYS-ON: <bytes> bytes (~<tokens> tokens)` for the pointer block, which the host
+  reads on every turn, and `ON-INVOKE:` for the pipeline skill, read when it triggers; `--json` carries `alwaysOn`
+  and `onInvoke`; `--max-always-on-tokens N` exits 1 over N tokens. A comparison between installs uses the always-on
+  figure, a comparison between runs `PREFIX:`. The default install's block is about 454 tokens; the test holds it
+  under 2,000. Tests: `tests/codex-target.test.mjs` AC-2077a to AC-2077d.
+
 ### Added
 
 - **`board-import` reads BMAD epics and OpenSpec changes (`specs/spec-import-evidence.spec.md` REQ-2081; D231).**
@@ -239,7 +260,8 @@ versions independently of any project it is pasted into.
 - **The Codex target (REQ-2039, D162).** `unpack --tool codex`, `upgrade` and `doctor --tool codex` print that `codex`
   is a legacy target, not supported for the build pipeline; the files install as before. On Codex the kit doubled the
   turns, quadrupled the tokens and added regressions with no accuracy gain (the kit-on-Codex benchmark). Removal is
-  planned for the next major release.
+  planned for the next major release. *Withdrawn 2026-12-28 (REQ-2074, D214): `codex` stays a native target; see
+  [Unreleased].*
 
 - **Seat model parity (`specs/pipeline-cost-3.spec.md` REQ-2021, REQ-2031 and REQ-2032; D150, D151; EXPERIMENTS §27).** The
   Claude Code install (`unpack`, `upgrade`) reads `models.strong` / `models.mid` from PIPELINE_PROFILE.md §16 for the

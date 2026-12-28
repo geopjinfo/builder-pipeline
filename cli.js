@@ -725,7 +725,8 @@ function pointerBlock(tool) {
     const sharing = [...new Set([tool, ...POINTER_TOOLS])].filter((t) => TOOLS[t] && TOOLS[t].pointer === TOOLS[tool].pointer);
     const dirs = sharing.filter((t) => TOOLS[t].style === 'native').map((t) => `\`${ADAPTERS[t].agentsDir}/\` (${t === 'codex' ? 'Codex' : 'Antigravity'})`);
     playbook = 'the `build-module-pipeline` skill (under `.agents/skills/`)';
-    personas = `custom agents under ${dirs.join(' and ')} — spawn them by name; each seat's tool limits are written at the top of its instructions and the harness does not hold them per seat, so run \`git status --porcelain\` after every phase and revert anything outside the seat's limits`;
+    // REQ-2074: Codex has no hook for the foreground guard or the hand-back gate, so the two rules stand here in words.
+    personas = `custom agents under ${dirs.join(' and ')} — spawn them by name; each seat's tool limits are written at the top of its instructions and the harness does not hold them per seat, so run \`git status --porcelain\` after every phase and revert anything outside the seat's limits. Every seat runs in the foreground: wait for its return in the same step, never a timer or a sleep, and the session never ends its turn while a seat runs. After a builder returns, run \`node scripts/handback-check.mjs --since <base> --brief <runs>/<key>/brief.md --run <key> --track <TRACK>\` before reading its result; a refusal is not a pass`;
     if (sharing.some((t) => TOOLS[t].style !== 'native')) personas += `. Other agents reading this file use the playbooks under \`.builder/playbooks/\` and the persona ${DOT_PERSONAS}`;
   }
   const body = `${MARKER}
@@ -792,13 +793,9 @@ ${body}`;
 }
 
 // --------------------------- commands --------------------------------------
-/** The Codex target is kept, not supported (REQ-2039, D162): the benchmark's kit-on-Codex batch doubled turns and added regressions with no gain. */
-const CODEX_LEGACY_LINE = 'codex: a legacy target — not supported for the build pipeline (kit-on-Codex benchmark, third-codex); the files install as before; removal is planned for the next major release';
-
 function installTool(tool) {
   const t = TOOLS[tool];
   console.log(`\n[${tool}] ${t.label}`);
-  if (tool === 'codex') console.log(CODEX_LEGACY_LINE);
   const references = filesUnder(path.join('skills', 'references'));
   if (t.style === 'native') {
     const a = ADAPTERS[tool];

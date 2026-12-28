@@ -16,6 +16,11 @@
  * tokens are bytes / 4, rounded up, and labelled `~` wherever printed: an estimate, not a tokenizer. A project with
  * neither a pointer block nor the pipeline skill for the tool is { ok: false, error }.
  *
+ * Two of those costs are printed apart (specs/codex-target.spec.md REQ-2077): `alwaysOn`, the pointer block, which
+ * the host reads on every turn of every session, and `onInvoke`, the skill, which it reads when the skill triggers.
+ * Their sum is the prefix of a pipeline run. A comparison between installs uses the always-on figure; a comparison
+ * between runs uses `PREFIX:`. `--max-always-on-tokens N` gates the first.
+ *
  * No §16 feature, no off state: a free check. Reads files only.
  */
 const fs = require('node:fs');
@@ -26,6 +31,11 @@ const MARKER_END = '<!-- /builder-kit:pipeline -->';
 const BYTES_PER_TOKEN = 4;
 /** The smart install's companion file: the whole pipeline, beside the router skill (specs/pipeline-smart.spec.md REQ-2054). */
 const FULL_PLAYBOOK = 'full-pipeline.md';
+
+/** The highlight line of the host's own always-on figure: over it, the host flags the block (REQ-2077). */
+const ALWAYS_ON_TOKENS = 2000;
+/** A seat file: Markdown for Claude Code, Antigravity and the prompt-file tools; TOML for Codex's custom agents. */
+const SEAT_FILE = /\.(?:md|toml)$/;
 
 /** Where each native tool keeps the files a session loads. The dotBuilder tools share the folder layout. */
 const TOOLS = {
@@ -64,7 +74,7 @@ const group = (files) => ({ files, bytes: files.reduce((n, f) => n + f.bytes, 0)
 function filesIn(root, dir) {
   let names = [];
   try {
-    names = fs.readdirSync(path.join(root, dir), { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith('.md')).map((d) => d.name).sort();
+    names = fs.readdirSync(path.join(root, dir), { withFileTypes: true }).filter((d) => d.isFile() && SEAT_FILE.test(d.name)).map((d) => d.name).sort();
   } catch {
     return [];
   }
@@ -86,10 +96,23 @@ function measure({ root = process.cwd(), tool = 'claude-code' } = {}) {
   const references = group([...filesIn(root, t.references), ...(smart ? [entry(fullPath, fullText)] : [])]);
   const seats = group(filesIn(root, t.agents));
   const prefixBytes = session.bytes + skill.bytes;
-  return { ok: true, tool, smart, groups: { session, skill, references, seats }, prefixBytes, prefixTokens: tokens(prefixBytes) };
+  const figure = (g) => ({ bytes: g.bytes, tokens: tokens(g.bytes) });
+  return {
+    ok: true,
+    tool,
+    smart,
+    groups: { session, skill, references, seats },
+    alwaysOn: figure(session),
+    onInvoke: figure(skill),
+    prefixBytes,
+    prefixTokens: tokens(prefixBytes),
+  };
 }
 
-/** The report lines: one per file under its group heading, one total per group, the PREFIX line last. */
+/**
+ * The report lines: one per file under its group heading, one total per group, the two figures of REQ-2077, the
+ * PREFIX line last.
+ */
 function render(result) {
   const out = [];
   for (const name of GROUPS) {
@@ -98,11 +121,20 @@ function render(result) {
     for (const f of g.files) out.push(`  ${f.path}  ${f.bytes} bytes (~${f.tokens} tokens)`);
   }
   if (result.smart) out.push(`smart: the skill is the router; ${FULL_PLAYBOOK} and one track playbook load on demand`);
+  out.push(`ALWAYS-ON: ${result.alwaysOn.bytes} bytes (~${result.alwaysOn.tokens} tokens) — the pointer block, read on every turn`);
+  out.push(`ON-INVOKE: ${result.onInvoke.bytes} bytes (~${result.onInvoke.tokens} tokens) — the pipeline skill, read when it triggers`);
   out.push(`PREFIX: ${result.prefixBytes} bytes (~${result.prefixTokens} tokens)`);
   return out;
 }
 
-/** 0, or 1 when `maxKb` is set and the prefix is over it. */
-const exitCode = (result, maxKb = null) => (maxKb !== null && result.prefixBytes > maxKb * 1024 ? EXIT.over : EXIT.ok);
+/** Which gate the result is over: `prefix` (over `maxKb`), `alwaysOn` (over `maxAlwaysOnTokens`), or null. */
+function over(result, { maxKb = null, maxAlwaysOnTokens = null } = {}) {
+  if (maxKb !== null && result.prefixBytes > maxKb * 1024) return 'prefix';
+  if (maxAlwaysOnTokens !== null && result.alwaysOn.tokens > maxAlwaysOnTokens) return 'alwaysOn';
+  return null;
+}
 
-module.exports = { measure, render, exitCode, pointerBlock, TOOLS, GROUPS, EXIT, MARKER, MARKER_END, BYTES_PER_TOKEN, FULL_PLAYBOOK };
+/** 0, or 1 when a gate is set and the result is over it. `maxKb` alone keeps the REQ-2040 call shape. */
+const exitCode = (result, maxKb = null, maxAlwaysOnTokens = null) => (over(result, { maxKb, maxAlwaysOnTokens }) ? EXIT.over : EXIT.ok);
+
+module.exports = { measure, render, exitCode, over, pointerBlock, TOOLS, GROUPS, EXIT, MARKER, MARKER_END, BYTES_PER_TOKEN, FULL_PLAYBOOK, ALWAYS_ON_TOKENS, SEAT_FILE };

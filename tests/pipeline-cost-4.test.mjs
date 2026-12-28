@@ -1,7 +1,8 @@
 /**
  * REQ-2033 to REQ-2039 — the third-01 keep, fix and cut list (specs/pipeline-cost-4.spec.md). The foreground guard
  * on a background seat dispatch, the `bite-check` free check, the builder's patch and test rules, the extras as an
- * opt-in install, Sonnet as the strong tier default and the Codex target as a legacy target. Measurement: EXPERIMENTS §28.
+ * opt-in install, Sonnet as the strong tier default and the Codex target (a legacy target then; a native target again
+ * since codex-target AM-34, REQ-2074). Measurement: EXPERIMENTS §28.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -305,30 +306,26 @@ describe('REQ-2038 — Sonnet is the strong tier default for Claude Code', () =>
   });
 });
 
-describe('REQ-2039 — the Codex target is a legacy target', () => {
-  test('red: AC-2039a unpack --tool codex prints the legacy line and still installs', () => {
+describe('REQ-2039 (amended by codex-target AM-34) — the Codex target installs as a native target', () => {
+  test('AC-2039a unpack --tool codex installs and prints no legacy line (AM-34)', () => {
     const proj = project();
     const out = ok(cli(proj, ['unpack', '--tool', 'codex']));
-    assert.match(out, /^codex: a legacy target — not supported for the build pipeline/m);
-    assert.match(out, /next major release/);
+    assert.doesNotMatch(out, /legacy target|next major release/);
     assert.ok(has(proj, '.codex/agents/module-planner.toml'));
   });
-  test('red: AC-2039a2 the Claude Code install prints no such line', () => {
+  test('AC-2039a2 the Claude Code install prints no such line', () => {
     const proj = project();
     assert.doesNotMatch(ok(cli(proj, ['unpack', '--tool', 'claude-code'])), /legacy target/);
   });
-  test('red: AC-2039b doctor --tool codex prints the status line before the rows', () => {
+  test('AC-2039b doctor --tool codex prints the rows and no status line (AM-34)', () => {
     const proj = project();
     ok(cli(proj, ['unpack', '--tool', 'codex']));
     const out = ok(cli(proj, ['doctor', '--tool', 'codex']));
-    const status = out.indexOf('codex: a legacy target');
-    assert.ok(status !== -1, out);
-    assert.ok(status < out.indexOf('personas'), 'the status line comes first');
+    assert.doesNotMatch(out, /legacy target/);
+    assert.ok(out.includes('personas'), out);
   });
-  test('red: AC-2039c README, FEATURES.md and adapters/codex.md name Codex a legacy target', () => {
-    assert.match(read('README.md'), /The native targets are `claude-code` and `antigravity`/);
-    assert.match(read('README.md'), /`codex` is a legacy target/);
-    assert.match(read('FEATURES.md'), /legacy target/);
-    assert.match(read('adapters/codex.md'), /legacy target/);
+  test('AC-2039c README, FEATURES.md and adapters/codex.md name three native targets (AM-34)', () => {
+    assert.match(read('README.md'), /The native targets are `claude-code`, `codex` and `antigravity`/);
+    for (const rel of ['README.md', 'FEATURES.md', 'adapters/codex.md']) assert.doesNotMatch(read(rel), /legacy target/, rel);
   });
 });

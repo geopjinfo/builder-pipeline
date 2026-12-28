@@ -1,8 +1,10 @@
 # Adapter — Codex (and similar single-agent CLIs)
 
-> **Legacy target.** `codex` is a legacy target: kept for existing installs and is not supported for the build pipeline: on Codex the
-> kit doubled the turns, quadrupled the tokens and added regressions with no accuracy gain (the kit-on-Codex benchmark,
-> November 2026). `unpack --tool codex` and `doctor --tool codex` say so; removal is planned for the next major release.
+> **Native target.** The kit has three native targets: `claude-code`, `codex` and `antigravity` (REQ-2074). Codex has no
+> hook for the foreground guard, the task capture, the hand-back gate or the report gate, so the pointer block in
+> `AGENTS.md` carries the foreground rule and the hand-back rule in words, and the last table below says what each of
+> those hooks becomes here. The kit-on-Codex measurement is the Codex batch of the 2.3.0 plan (kit on Codex against
+> bare Codex, on the same bed).
 
 > **Commands.** Written for the npm-package install: a kit script runs as `npx --no-install builder-pipeline run <name>`. With the
 > kit copied in as a `builder/` folder ([`UNPACK.md`](../UNPACK.md)), run it from the project's `scripts/` copy with Node.
@@ -138,6 +140,10 @@ If it is not running, the page is only as fresh as the last explicit
 | Registry read guard hook | instruction only: seats read one row with `npx --no-install builder-pipeline run ledger-row registry <ID>`; check a seat's transcript if in doubt |
 | Reviewer write guard hook | post-phase `git status --porcelain`: the only change the reviewer may leave is its review file |
 | Re-anchor after compaction | unavailable. After any compaction, re-read `state.md`, the board's `phase:status` block and the open `FIX-n` rows by hand before the next dispatch (the playbook's rule) |
+| `foreground-guard` hook (`features.foregroundGuard`) | instruction: the pointer block says every seat runs in the foreground and the session never ends its turn while a seat runs. Spawn one agent, wait for its return in the same step, never a timer or a sleep |
+| `task-capture` hook (`features.taskCapture`) | by hand: write the task's text into `<runs>/task.md` before the run, verbatim and whole; the router appends it to the brief as on Claude Code |
+| `handback-gate` hook (`features.handbackGate`) | instruction: after a builder returns, run `npx --no-install builder-pipeline run handback-check --since <base> --brief <runs>/<key>/brief.md --run <key> --track <TRACK>` before reading its result; `HANDBACK: refused` is not a pass and goes to the report's `Needs a human` row |
+| `report-gate` hook (`features.reportGate`) | by hand: before the last message, check that no seat is still running, the `Track:` header opens the report and the hand-back verdict is in it; a refusal always writes the literal `Needs a human` row |
 | Session-start index refresh | unavailable. The P1 index gate (`npx --no-install builder-pipeline run index-check`) is the catch; for the graphify example, `autosync.py --trigger p1` refreshes under the shared lock and embed limit |
 | Subagent spawn depth 1 | not needed: fresh sessions cannot dispatch |
 | Prompt-cache TTL by replay | unavailable: no such settings are exposed |
