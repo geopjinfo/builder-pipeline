@@ -190,6 +190,11 @@ run for the human to queue. **The pipeline never starts another pipeline.** Scop
    malformed plan goes back to the planner once; still malformed → a seat-failure row on the board. Feature off →
    record `planSchema: not configured` in `state.md`. → What it checks: `references/gate-checks.md`.
 
+   **The plan approval (`features.planApproval`, REQ-2076):** on FULL and ADDITIVE, before any builder dispatch, run
+   `node scripts/plan-approve.mjs <key> --check`. Exit `1` → **stop**: a person reads `plan.md` and runs
+   `node scripts/plan-approve.mjs <key> --by <name>`; on `Human: none` end the run with a `Needs a human` row (plan
+   approval) and the header. Exit `3` → record `planApproval: not configured` in `state.md` and go on.
+
    Then **materialize the task board**: create `<boards>/<key>.md` from the plan's `## Tasks` (format:
    `<boards>/README.md`; all rows `PLANNED` with their Test-seed **and a `Cites` id**; append the step-0b `C-n` rows
    and the digest's candidates as `IC-n` rows). Keep the board's `phase:status` block current at each gate and run

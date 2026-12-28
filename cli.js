@@ -158,6 +158,8 @@ let SMART = true;
 const FULL_PLAYBOOK = 'full-pipeline.md';
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
+/** `--scan` (REQ-2078): run the skill scanners on PATH after the install — 'advisory' (exit 0), 'strict' (exit 1 on a finding), or null. Never recorded in the lock. */
+let SCAN = null;
 /** Files place() met per group this run: { installed: { group: n }, skipped: { group: n } } (the dry-run tally). */
 const GROUP_TALLY = { installed: {}, skipped: {} };
 let LEDGERS = null;
@@ -1058,6 +1060,28 @@ function cmdUnpack(tools) {
      and what each selected tool can and cannot hold: node builder/cli.js doctor
   4. Write a brief from specs/module-brief.template.md and start:
      "Build the <X> module through the pipeline."`);
+  scanInstall(tools);
+}
+
+/**
+ * `--scan` (REQ-2078, D218): after the files are in place, run every skill scanner on PATH over the installed skill
+ * folders and print one row per finding. Advisory exits 0; strict exits 1 on a finding or when no scanner ran. A dry
+ * run installs nothing, so it scans nothing.
+ */
+function scanInstall(tools) {
+  if (!SCAN || DRY) return;
+  const scanLib = require('./cli/scan.cjs');
+  const dirs = scanLib.targets(CWD, tools, ADAPTERS);
+  console.log('');
+  if (!dirs.length) {
+    console.log('scan: no installed skill folder to scan');
+    if (SCAN === 'strict') process.exit(1);
+    return;
+  }
+  const result = scanLib.scan({ cwd: CWD, dirs });
+  const { lines, ok } = scanLib.report(result, SCAN);
+  for (const line of lines) console.log(line);
+  if (!ok) process.exit(1);
 }
 
 /**
@@ -1093,6 +1117,7 @@ function cmdUpgrade(tools) {
   2. node builder/cli.js verify
   3. node builder/cli.js features   — settings this release added default to off / not configured until §16 sets them.
   4. node builder/cli.js doctor     — what each tool supports, partly supports or cannot hold.`);
+  scanInstall(tools);
 }
 
 /**
@@ -1789,6 +1814,9 @@ function main() {
       [--smart|--no-smart]              size first (the default): a short router skill that runs size-task on the brief and loads one track
                                         playbook; the full pipeline installs beside it as full-pipeline.md; --no-smart installs the full skill
                                         as the pipeline skill; recorded in builder.lock.json, upgrade repeats it
+      [--scan|--scan=strict]            after the install, run the skill scanners this machine has (claude plugin validate, skillspector)
+                                        over the installed skill folders: one row per finding, exit 0; =strict exits 1 on any finding
+                                        or when no scanner ran; nothing is bundled, nothing runs without the flag
     uninstall --tool <list> | --all     remove the kit files builder.lock.json recorded (local edits and project-owned files kept) [--dry-run]
     git-hooks [--dry-run]               arm the commit-msg hook in this clone: commits carry human authors only (no AI co-author trailers)
     git-hooks --secret-scan [--dry-run] arm the pre-commit secret scan in this clone: a staged secret shape rejects the commit
@@ -1833,6 +1861,12 @@ function main() {
   if (argv.includes('--smart')) SMART = true;
   else if (argv.includes('--no-smart')) SMART = false;
   else if (cmd === 'upgrade' && recorded) SMART = recorded.smart === true;
+  // --scan (REQ-2078): typed on this command only; nothing is recorded, upgrade without it scans nothing.
+  try {
+    SCAN = require('./cli/scan.cjs').modeOf(argv);
+  } catch (e) {
+    die(e.message);
+  }
   const g = argv.indexOf('--tools');
   if (g !== -1) {
     if (!argv[g + 1] || argv[g + 1].startsWith('--')) die(`--tools needs a value: ${toolGroups.GROUPS.join(', ')} (comma-separated), or all`);
