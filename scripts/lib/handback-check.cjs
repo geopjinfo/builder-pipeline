@@ -125,6 +125,7 @@ function renderWalk(brief, trackName, since) {
  *   medium?: number|null, solo?: number|null, shared?: string[], timeoutMs?: number, spawn?: Function }} o
  */
 function check({ root, since, brief, briefPath = null, command = null, track: trackName = null, medium = null, solo = null, shared = [], runs = null, timeoutMs, spawn }) {
+  const started = Date.now();
   if (git(root, ['rev-parse', '--verify', '--quiet', `${since}^{commit}`]).status !== 0) return { ok: false, error: `unknown base ${since}`, exit: EXIT.error };
   if (String(trackName || '').toUpperCase() === 'MEDIUM' && medium === null) medium = track.DEFAULT_MEDIUM_FILES;
   const reasons = [];
@@ -170,9 +171,12 @@ function check({ root, since, brief, briefPath = null, command = null, track: tr
   if (!missing.ok) return { ok: false, error: missing.error, exit: EXIT.error };
   if (findings.list && missing.missing.length) reasons.push(`literal ${missing.missing.join(', ')}`);
   const verdict = notConfigured ? 'not configured' : reasons.length ? 'refused' : 'clean';
+  // REQ-2083: the seconds the checks add, per check and in all (the literal reading rides in total)
+  const elapsedMs = { bite: biteResult.ok ? biteResult.elapsedMs || 0 : 0, testEdits: edits.elapsedMs || 0, track: measured.elapsedMs || 0, total: Date.now() - started };
   return {
     ok: true,
     since,
+    elapsedMs,
     brief: briefPath,
     track: trackName ? String(trackName).toUpperCase() : null,
     verdict,
@@ -200,6 +204,10 @@ function render(r, { walk = null } = {}) {
   for (const line of String(track.render(r.trackReading)).split('\n')) lines.push(`TRACK: ${line}`);
   for (const x of r.literals.missing) lines.push(`LITERAL-MISSING: ${x} (the brief quotes it; the diff since ${r.since} does not carry it${r.literals.refuse ? '' : '; recorded, the brief has no finding list'})`);
   if (walk) lines.push(`WALK: ${walk.count} item${walk.count === 1 ? '' : 's'} (${walk.path})`);
+  if (r.elapsedMs) {
+    const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
+    lines.push(`TIME: checks ${sec(r.elapsedMs.total)} (bite ${sec(r.elapsedMs.bite)}, test-edit ${sec(r.elapsedMs.testEdits)}, track ${sec(r.elapsedMs.track)})`);
+  }
   lines.push(r.verdict === 'clean' ? 'HANDBACK: clean' : r.verdict === 'refused' ? `HANDBACK: refused (${r.reasons.join('; ')})` : `HANDBACK: not configured (no bite reading${r.reasons.length ? `; ${r.reasons.join('; ')}` : ''})`);
   return lines;
 }

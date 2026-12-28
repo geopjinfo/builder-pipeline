@@ -206,7 +206,13 @@ function additionsOnly(root, since, p) {
   return Number(deleted) === 0 && Number(added) > 0;
 }
 
-function check({ root, since, maxFiles = DEFAULT_MAX_FILES, medium = null, solo = null, shared = [], src = DEFAULT_SRC, readFile }) {
+function check(o) {
+  const started = Date.now();
+  const r = measure(o);
+  return r && r.ok ? { ...r, elapsedMs: Date.now() - started } : r; // REQ-2083
+}
+
+function measure({ root, since, maxFiles = DEFAULT_MAX_FILES, medium = null, solo = null, shared = [], src = DEFAULT_SRC, readFile }) {
   const read = readFile || ((rel) => { try { return require('node:fs').readFileSync(require('node:path').join(root, rel), 'utf8'); } catch { return '{}'; } });
   const changed = changedSince(root, since);
   if (!changed.ok) return changed;

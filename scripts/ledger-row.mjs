@@ -3,6 +3,7 @@
  *
  *   npx builder-pipeline run ledger-row registry <ID> [<ID> …]           rows of paths.registry
  *   npx builder-pipeline run ledger-row board <board.md | key> <ROW> …    rows of a task board (<paths.boards>/<key>.md)
+ *       [--transcripts <dir>]                                              with a `Cost` column while costAccounting is on (REQ-2079)
  * (folder layout: node scripts/ledger-row.mjs in place of npx builder-pipeline run ledger-row)
  *
  * Prints the section, the table header and the row, with its `file:line`. Settings: paths.registry · paths.boards ·
@@ -13,16 +14,21 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { runHint } = require('./lib/run-hint.cjs');
 const { findRows } = require('./lib/table-row.cjs');
 const profile = require('./lib/profile.cjs');
 
-const [mode, ...rest] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+// `--transcripts <dir>` (REQ-2079): where the cost column's reader looks; taken out before the ids are read
+const ti = argv.indexOf('--transcripts');
+const transcripts = ti === -1 ? null : argv[ti + 1] ?? null;
+if (ti !== -1) argv.splice(ti, transcripts === null ? 1 : 2);
+const [mode, ...rest] = argv;
 if (mode !== 'registry' && mode !== 'board') {
-  console.error(`usage: ${runHint('ledger-row')} registry <ID>… | board <board.md | key> <ROW>…`);
+  console.error(`usage: ${runHint('ledger-row')} registry <ID>… | board <board.md | key> <ROW>… [--transcripts <dir>]`);
   process.exit(2);
 }
 
@@ -41,6 +47,7 @@ const { paths } = loaded.settings;
 
 let file;
 let ids;
+let costCell = null;
 if (mode === 'registry') {
   file = paths.registry;
   ids = rest;
@@ -48,6 +55,11 @@ if (mode === 'registry') {
   const target = rest[0] ?? '';
   file = target.endsWith('.md') ? target : join(paths.boards, `${target}.md`);
   ids = rest.slice(1);
+  // REQ-2079: the run's priced total beside the row while costAccounting is on; off, no column
+  if (profile.feature(loaded.settings, 'costAccounting').enabled) {
+    const key = target.endsWith('.md') ? basename(target, '.md') : target;
+    costCell = require('./lib/run-cost.cjs').runCostCell(loaded.settings, resolve(process.cwd(), paths.runs), key, { transcripts });
+  }
 }
 if (!existsSync(file) || ids.length === 0) {
   console.error(`ledger-row: ${!existsSync(file) ? `no such file ${file}` : 'no row id given'}`);
@@ -66,8 +78,8 @@ for (const id of ids) {
   }
   for (const h of hits) {
     console.log(`## ${h.section ?? '(no section)'} — ${shown}:${h.line}`);
-    console.log(h.header);
-    console.log(h.row);
+    console.log(costCell === null ? h.header : `${h.header} Cost |`);
+    console.log(costCell === null ? h.row : `${h.row} ${costCell} |`);
     console.log('');
   }
 }
