@@ -1,0 +1,1 @@
+{ "verdict": "refused", "reasons": ["WEAK: tests/payments/refund.test.ts"], "track": "FIX", "writtenAt": "2026-02-01T10:25:00.000Z" }
