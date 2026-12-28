@@ -239,7 +239,7 @@ describe('REQ-2078 — unpack --scan', () => {
     const r = cli(proj, ['unpack', '--tool', 'claude-code', '--scan'], pathWith(bin));
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /^scan: claude plugin validate — error — \.claude\/skills\/x\/SKILL\.md — name must be kebab-case$/m);
-    assert.match(r.out, /^scan: skillspector — high — SKILL\.md:5 — Pipe from the network to a shell$/m);
+    assert.match(r.out, /^scan: skillspector — high — SKILL\.md:5 — EA1: Pipe from the network to a shell$/m);
     assert.match(r.out, /^scan: 2 findings from 2 scanners \(claude plugin validate, skillspector\) — advisory$/m);
     const lock = JSON.parse(readFileSync(join(proj, 'builder.lock.json'), 'utf8'));
     assert.equal('scan' in lock.install, false);
@@ -289,9 +289,9 @@ describe('REQ-2078 — unpack --scan', () => {
     assert.equal(manifest.length, 2);
     assert.equal(scanLib.parseClaude({ success: false, target: 'p' }, 'p').length, 1, 'a failed report with no list is one finding');
     const spector = scanLib.parseSkillspector(JSON.parse(SPECTOR_REPORT), '.claude/skills');
-    assert.deepEqual(spector, [{ severity: 'high', file: 'SKILL.md:5', message: 'Pipe from the network to a shell' }]);
+    assert.deepEqual(spector, [{ severity: 'high', file: 'SKILL.md:5', message: 'EA1: Pipe from the network to a shell' }]);
     const flat = scanLib.parseSkillspector({ issues: [{ rule: 'TM1', severity: 'medium', message: 'temp file removed', file: 'a/SKILL.md' }], risk_assessment: { severity: 'LOW', score: 1 } }, 'd');
-    assert.deepEqual(flat, [{ severity: 'medium', file: 'a/SKILL.md', message: 'temp file removed' }]);
+    assert.deepEqual(flat, [{ severity: 'medium', file: 'a/SKILL.md', message: 'TM1: temp file removed' }]);
     const textRun = scanLib.findingsOf(scanLib.SCANNERS[0], { status: 1, stdout: 'Validating .claude/skills\n✖ x/SKILL.md: bad name\n', stderr: '' }, '.claude/skills');
     assert.equal(textRun.length, 2);
     assert.deepEqual(scanLib.findingsOf(scanLib.SCANNERS[0], { status: 0, stdout: 'Validation passed\n', stderr: '' }, 'd'), []);

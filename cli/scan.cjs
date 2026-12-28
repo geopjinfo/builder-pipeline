@@ -102,10 +102,12 @@ function parseSkillspector(report, dir) {
     seen.add(v);
     if (Array.isArray(v)) { for (const x of v) walk(x, file); return; }
     const here = typeof v.skill_path === 'string' ? v.skill_path : typeof v.skill === 'string' ? v.skill : file;
-    const title = v.title ?? v.rule ?? v.rule_id ?? v.name ?? v.message ?? v.description;
-    if (typeof v.severity === 'string' && title !== undefined && (v.title !== undefined || v.rule !== undefined || v.rule_id !== undefined || v.message !== undefined)) {
+    const title = v.title ?? v.message ?? v.description ?? v.name;
+    const rule = v.rule_id ?? v.rule;
+    if (typeof v.severity === 'string' && (title !== undefined || rule !== undefined) && (v.title !== undefined || v.rule !== undefined || v.rule_id !== undefined || v.message !== undefined)) {
       const loc = v.location && typeof v.location === 'object' ? [v.location.file ?? v.location.path, v.location.line].filter((x) => x !== undefined && x !== null).join(':') : v.location ?? v.file ?? v.path;
-      out.push({ severity: String(v.severity).toLowerCase(), file: loc ? String(loc) : here, message: String(title) });
+      const message = rule !== undefined && title !== undefined && !String(title).includes(String(rule)) ? `${rule}: ${title}` : String(title ?? rule);
+      out.push({ severity: String(v.severity).toLowerCase(), file: loc ? String(loc) : here, message });
       return;
     }
     for (const k of Object.keys(v)) walk(v[k], here);
