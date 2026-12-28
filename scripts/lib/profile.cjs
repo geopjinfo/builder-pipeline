@@ -264,6 +264,10 @@ const FEATURES = {
   },
   /* The model-written SUMMARY section of the report (agents/experimental/progress-reporter.md) — EXPERIMENTS.md §22. */
   reporterSummary: { defaults: { state: 'experimental-off' }, requires: [], experiment: '§22' },
+  /* The pipeline progress report — scripts/progress-report.mjs, scripts/lib/progress-report.cjs (REQ-2087): one offline
+   * HTML page for the whole project (modules, running seats and lanes, pending, run status, planned flow). The command
+   * runs with or without the key; on, board-watch re-renders the page on every sweep that finds it stale. */
+  progressReport: { defaults: { state: 'off' }, requires: [] },
   /* Pipeline cost (specs/pipeline-cost.spec.md, EXPERIMENTS.md §25). mediumTrack: a MEDIUM track between SMALL and
    * ADDITIVE for a one-module change of at most maxFiles files with one addition (D142). soloTrack: a SOLO path for a
    * change of at most maxFiles files with no new behaviour that the orchestrator makes itself (D143). Neither changes

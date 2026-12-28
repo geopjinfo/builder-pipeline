@@ -1,0 +1,8 @@
+{"kind":"run.start","ts":"2026-01-28T08:00:00.000Z","module":"catalog","track":"ADDITIVE","branch":"feat/catalog","base":"main"}
+{"kind":"step","ts":"2026-01-28T08:10:00.000Z","id":"P2","phase":"P2","seat":"module-builder","title":"Build","status":"DONE"}
+{"kind":"gate","ts":"2026-01-28T08:30:00.000Z","gate":"unit","result":"GREEN","figure":"64/64"}
+{"kind":"step","ts":"2026-01-28T08:40:00.000Z","id":"P3","phase":"P3","seat":"module-tester","title":"Tests","status":"DONE"}
+{"kind":"step","ts":"2026-01-28T09:00:00.000Z","id":"P4","phase":"P4","seat":"security-auditor","title":"Audit","status":"DONE"}
+{"kind":"step","ts":"2026-01-28T09:20:00.000Z","id":"P6","phase":"P6","seat":"orchestrator","title":"Review","status":"DONE"}
+{"kind":"step","ts":"2026-01-28T09:30:00.000Z","id":"P7","phase":"P7","seat":"orchestrator","title":"Close-out","status":"DONE"}
+{"kind":"run.end","ts":"2026-01-28T09:35:00.000Z","verdict":"MERGE-READY","done":2,"total":2}

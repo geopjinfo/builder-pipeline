@@ -199,6 +199,7 @@ flowchart LR
 | `state.json` + `events.jsonl` | **The run's state.** Lanes, levels, claims, approvals, launches, merges | yes — the first action of every session is `orch status`; it acts only on the `next:` lines |
 | Task board + decision log | Per-module progress and every decision, git-tracked | yes |
 | Live progress page (`features.livePage`, experimental) | A **one-way projection** of a module board for people to watch (per-seat model, time, tokens, cost) | rebuilt from the board; nothing reads state from it |
+| Pipeline progress report (`npx --no-install builder-pipeline run progress-report`; `features.progressReport` for the watcher) | One offline page for the whole project: modules and progress, the seats and lanes that run now, what is pending, the state of each run and the planned flow of the active track | rebuilt from the boards, the run logs and the orchestrator state; nothing reads state from it |
 
 A restarted session re-arms a watcher for each lane still `LAUNCHED` and carries on. It never rebuilds a run from
 scrollback, and it never reads state from a published page: the page can be stale, the files cannot.
