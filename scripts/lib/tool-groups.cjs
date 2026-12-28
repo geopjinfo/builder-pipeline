@@ -216,6 +216,7 @@ const LIBS = {
   'instruction-lint': CORE, // the lint (pipeline) and docs-check (hygiene) both require its resolver (M20, D92)
   // shared by two or more groups, or by cli.js
   profile: CORE,
+  'measured-line': CORE, // the LG-7 rule of check-ledgers, a CLI command every install carries (REQ-2082)
   'run-hint': CORE,
   'output-check': CORE,
   'board-rows': CORE,

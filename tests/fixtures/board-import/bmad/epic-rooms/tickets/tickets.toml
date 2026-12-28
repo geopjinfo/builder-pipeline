@@ -1,0 +1,23 @@
+next_id = 4
+[[entry]]
+id = 1
+type = "story"
+title = "Door tablet records check-ins"
+description = "The tablet writes a check-in row."
+verify = "a check-in appears in the ledger"
+covers = ["REQ-12", "E01-REQ-03"]
+after = [{ entry = 0, needs = "x" }]
+
+[[entry]]
+id = 2
+type = "bug"
+title = "Late check-in loses the room"
+covers = [
+  "REQ-14",
+]
+weird line here
+
+[[entry]]
+id = 3
+type = "task"
+title = "Not a leaf type"

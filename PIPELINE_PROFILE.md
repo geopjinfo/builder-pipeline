@@ -21,7 +21,8 @@
     "handoffPack": { "state": "on", "decisionIdPattern": "D\\d+" },
     "specAuthoring": { "state": "on", "dir": "specs", "idPattern": "REQ-\\d+" },
     "attributionCheck": { "state": "on", "target": "main" },
-    "artifactCheck": { "state": "on", "allow": ["AGENTS.md", "CLAUDE.md", "tests/", "specs/repo-hygiene.spec.md"] }
+    "artifactCheck": { "state": "on", "allow": ["AGENTS.md", "CLAUDE.md", "tests/", "specs/repo-hygiene.spec.md"] },
+    "measuredLine": { "state": "on", "file": "CHANGELOG.md", "since": "2.3.0" }
   }
 }
 ```

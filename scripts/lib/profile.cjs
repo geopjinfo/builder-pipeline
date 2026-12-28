@@ -194,6 +194,11 @@ const FEATURES = {
    * from the registry — scripts/pin-check.mjs. `files` are the globs read; `allow` suppresses by path. A finding fails
    * the delivery row of the gate. */
   pinCheck: { defaults: { state: 'off', files: ['*.md', '*.mdc', '*.txt', '*.toml', '*.sh', '*.ps1'], allow: [] }, requires: [] },
+  /* The Measured: line (specs/spec-import-evidence.spec.md REQ-2082): every CHANGELOG release at or above `since`
+   * names the measurement it rests on — check-ledgers rule LG-7. `file` is the changelog; `since` (a version, or null
+   * for every release) is where the rule starts, so a project adopts it from its next release without rewriting
+   * its history. */
+  measuredLine: { defaults: { state: 'off', file: 'CHANGELOG.md', since: null }, requires: ['file'] },
   /* Completion gate, commit side (specs/repo-hygiene.spec.md M21, REQ-1841, D99, D102, D104): trailers, footers, author
    * identities and branch names that carry an assistant or tool name — scripts/attribution-check.mjs. `patterns` and
    * `authors` add to the built-in lists; `allow` holds commit SHAs and branch globs; `target` is the integration branch
@@ -665,6 +670,11 @@ function validate(settings) {
     errors.push(`features.costAccounting.reader: one of ${COST_READERS.map((r) => `"${r}"`).join(' | ')}, got ${JSON.stringify(reader)}`);
   }
   errors.push(...validateHygiene(settings, badRegex));
+  const measured = settings.features?.measuredLine;
+  if (isObject(measured)) {
+    if (measured.file !== undefined && (typeof measured.file !== 'string' || !measured.file)) errors.push('features.measuredLine.file: a non-empty path');
+    if (measured.since !== undefined && measured.since !== null && !(typeof measured.since === 'string' && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(measured.since))) errors.push(`features.measuredLine.since: a version such as "2.3.0" or null, got ${JSON.stringify(measured.since)}`);
+  }
   // Tree hygiene (REQ-1811 to REQ-1813): string lists, booleans, and no negative number anywhere.
   for (const [name, lists, numbers, bools] of [
     ['ignoreCheck', ['extra', 'allow'], [], []],

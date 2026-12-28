@@ -12,7 +12,9 @@
  *
  * Sources: phases — the numbered rows of the `## Phase order` table in skills/build-module-pipeline.md (the `—`
  * orchestration row is not a phase) · personas — agents/*.md, not agents/experimental/ · tool targets — the keys of
- * `TOOLS` in cli.js · node — package.json engines.node · dependencies — zero when package.json has none · install — npm.
+ * `TOOLS` in cli.js · node — package.json engines.node · dependencies — zero when package.json has none · install — npm
+ * · ci — the GitHub Actions status badge of the one workflow under .github/workflows/, at the repository URL of
+ * package.json (REQ-2084).
  * Exit 0 OK · 1 mismatch · 2 usage, no badge block or no such file. Node built-ins only.
  */
 'use strict';
@@ -53,6 +55,18 @@ function toolTargetCount(root = KIT) {
   return m[1].split(/\r?\n/).filter((l) => /^\s*'?[\w-]+'?:\s*\{/.test(l)).length;
 }
 
+/** The CI badge: `<repository web URL>/actions/workflows/<file>/badge.svg?branch=main` from package.json and the workflow folder. */
+function ciBadge(root = KIT) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const url = String((pkg.repository && (pkg.repository.url || pkg.repository)) || '');
+  const m = /github\.com[/:]([^/]+\/[^/.]+)/.exec(url);
+  if (!m) throw new Error(`package.json repository is ${JSON.stringify(url)}, expected a github.com URL`);
+  const dir = path.join(root, '.github', 'workflows');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort() : [];
+  if (files.length !== 1) throw new Error(`.github/workflows holds ${files.length} workflow file(s), expected one for the CI badge`);
+  return `https://github.com/${m[1]}/actions/workflows/${files[0]}/badge.svg?branch=main`;
+}
+
 /** Every badge value with the source it came from. */
 function values(root = KIT) {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -67,6 +81,7 @@ function values(root = KIT) {
     node: { value: floor[1], source: 'package.json engines.node' },
     deps: { value: deps === 0 ? 'zero' : String(deps), source: 'package.json dependencies' },
     install: { value: 'npm', source: 'package.json name (registry listing from 2.0.0)' },
+    ci: { value: ciBadge(root), source: 'package.json repository + .github/workflows/<file>' },
   };
 }
 
@@ -86,6 +101,7 @@ function badgeLines(root = KIT) {
     img('node', 'node', `%E2%89%A5${v.node.value}`, '339933', '&logo=node.js&logoColor=white'),
     img('install', 'install', v.install.value, 'orange'),
     img('inert', 'at_rest', '100%25_inert', 'lightgrey'),
+    `  <img alt="ci" src="${v.ci.value}">`,
   ];
 }
 
@@ -150,6 +166,6 @@ function main(argv) {
   return problems.length ? 1 : 0;
 }
 
-module.exports = { badges, badgeLines, check, rewrite, values, phaseCount, personaCount, toolTargetCount };
+module.exports = { badges, badgeLines, check, rewrite, values, phaseCount, personaCount, toolTargetCount, ciBadge };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

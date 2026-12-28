@@ -1542,18 +1542,43 @@ function ledgerPaths() {
  * gate runs over another tool's boards in a project that never adopted the pipeline. A flag without its value is a
  * usage error (REQ-202), never a silent default.
  */
+const LEDGER_USAGE = () => `usage: ${RUN} check-ledgers [--boards <dir>] [--registry <file>] [--changelog <file> [--measured-since <version>]]`;
 function ledgerFlags(args) {
   const out = {};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--boards' || a === '--registry') {
+    if (a === '--boards' || a === '--registry' || a === '--changelog' || a === '--measured-since') {
       const value = args[i + 1];
-      if (!value || value.startsWith('--')) die(`check-ledgers: ${a} needs a value — usage: ${RUN} check-ledgers [--boards <dir>] [--registry <file>]`);
-      out[a.slice(2)] = value.replace(/[\\/]+$/, '');
+      if (!value || value.startsWith('--')) die(`check-ledgers: ${a} needs a value — ${LEDGER_USAGE()}`);
+      out[a.slice(2).replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = a === '--measured-since' ? value : value.replace(/[\\/]+$/, '');
       i++;
-    } else die(`check-ledgers: unknown argument "${a}" — usage: ${RUN} check-ledgers [--boards <dir>] [--registry <file>]`);
+    } else die(`check-ledgers: unknown argument "${a}" — ${LEDGER_USAGE()}`);
   }
+  if (out.measuredSince && !out.changelog) die(`check-ledgers: --measured-since needs --changelog <file> — ${LEDGER_USAGE()}`);
+  if (out.measuredSince && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(out.measuredSince)) die(`check-ledgers: --measured-since takes a version such as 2.3.0, got ${JSON.stringify(out.measuredSince)}`);
   return out;
+}
+
+/**
+ * The `Measured:` line rule (LG-7, REQ-2082): every CHANGELOG release at or above `since` names its measurement.
+ * Read when `features.measuredLine` is on (`file`, `since`) or `--changelog` names the file; off otherwise, so an
+ * adopter's changelog is never judged by a rule it did not switch on. Returns the count of releases read.
+ */
+function checkMeasuredLines(flags, note) {
+  const { settings } = profileLib().load(CWD);
+  const key = settings?.features?.measuredLine ?? {};
+  const on = flags.changelog !== undefined || key.state === 'on';
+  if (!on) return null;
+  const file = flags.changelog ?? key.file ?? 'CHANGELOG.md';
+  const since = flags.changelog !== undefined ? flags.measuredSince ?? null : key.since ?? null;
+  const full = path.join(CWD, file);
+  if (!fs.existsSync(full)) {
+    note(file, '-', 'LG-0', `changelog missing — features.measuredLine.file says ${JSON.stringify(file)}; no release was checked`);
+    return 0;
+  }
+  const result = require('./scripts/lib/measured-line.cjs').check(fs.readFileSync(full, 'utf8'), { since });
+  for (const p of result.problems) note(file, p.version, p.rule, `${p.msg} (line ${p.line})`);
+  return result.checked;
 }
 
 function cmdCheckLedgers(args = []) {
@@ -1620,14 +1645,17 @@ function cmdCheckLedgers(args = []) {
     }
   }
 
+  const releases = checkMeasuredLines(flags, note);
+  const measured = releases === null ? '' : `, ${releases} changelog release(s)`;
+
   // Report
   if (problems.length === 0) {
-    console.log(`check-ledgers: PASS — ${boards.length} board(s), ${regIds.size} registry row(s), 0 violations.`);
+    console.log(`check-ledgers: PASS — ${boards.length} board(s), ${regIds.size} registry row(s)${measured}, 0 violations.`);
     process.exit(0);
   }
   console.log(`check-ledgers: FAIL — ${problems.length} violation(s):\n`);
   for (const p of problems) console.log(`  [${p.rule}] ${p.file} :: ${p.row} — ${p.msg}`);
-  console.log('\nRules: LG-0 a ledger the gate could not read · LG-1 unique registry ids · LG-2 in-vocabulary statuses · LG-3 DEFERRED→id must exist in registry · LG-4 no unresolved ⚠ VERIFY · LG-5 DONE needs evidence · LG-6 a row that does not match its own header');
+  console.log('\nRules: LG-0 a ledger the gate could not read · LG-1 unique registry ids · LG-2 in-vocabulary statuses · LG-3 DEFERRED→id must exist in registry · LG-4 no unresolved ⚠ VERIFY · LG-5 DONE needs evidence · LG-6 a row that does not match its own header · LG-7 a release entry names its measurement (features.measuredLine)');
   process.exit(1);
 }
 
@@ -1808,7 +1836,7 @@ function main() {
     accounts usage-snapshot [--out <file>]
                                         per-key spend and budget as the assessment reads them (numbers only)
   check
-    verify | features | doctor [--tool <list>] [--json] | check-ledgers | check-targets | personas-check
+    verify | features | doctor [--tool <list>] [--json] | check-ledgers [--changelog <file>] | check-targets | personas-check
   other
     run [<script> [args]] | targets | --version
 
