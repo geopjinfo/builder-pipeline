@@ -278,7 +278,7 @@ const FEATURES = {
    * store's lock and claim events go to one append-only day file, `<orch root>/events/<YYYY-MM-DD>.jsonl`, in one
    * envelope; `orch events` reads it. lockEvents `faults` (the default) writes waits over 1 s, busy, takeovers and
    * holds over 1 s; `all` adds every acquire. Off: the module is never loaded and nothing is written. */
-  eventBus: { defaults: { state: 'experimental-off', lockEvents: 'faults' }, requires: [], experiment: '§32' },
+  eventBus: { defaults: { state: 'experimental-off', lockEvents: 'faults', seatEvents: true }, requires: [], experiment: '§32' },
   /* Pipeline cost (specs/pipeline-cost.spec.md, EXPERIMENTS.md §25). mediumTrack: a MEDIUM track between SMALL and
    * ADDITIVE for a one-module change of at most maxFiles files with one addition (D142). soloTrack: a SOLO path for a
    * change of at most maxFiles files with no new behaviour that the orchestrator makes itself (D143). Neither changes

@@ -30,6 +30,14 @@ versions independently of any project it is pasted into.
   files older than `keepDays` and moves them to the trash by rename. Off: the module is never loaded and nothing is
   written (a scripted sequence writes the 2.3.0 tree). No signature: every writer runs as one user on one machine, so a
   key would prove nothing (D241). Tests: `tests/event-bus.test.mjs` (eight concurrent writers on both CI runners).
+- **Seat events, the seat-log deny, the lock alert and `orch why` (`specs/event-channel.spec.md` REQ-2092, REQ-2095,
+  REQ-2099; AM-40).** With `features.eventBus` on, the foreground guard writes `seat.dispatch` and the handback gate
+  writes `seat.return` (verdict, missing lines, elapsed ms) to the run's own `events.jsonl`, each with its own
+  appender; `seatEvents: false` turns that off. `hooks/protected-paths.cjs` denies a seat any write to a `*.jsonl`
+  under the runs folder, file tool or shell, while the key is on. The reporter's `alertOn` accepts `lock`: one line per
+  `lock.takeover` or `lock.busy` from the day files. `orch why <run> <lane> [--json]` prints one lane's status, claims,
+  locks and its lines from both logs. Off: nothing changes. Install: the two hooks grow by about 3 KB. Tests:
+  `tests/event-bus-seats.test.mjs`.
 
 ## [2.3.0] — 2026-12-28
 

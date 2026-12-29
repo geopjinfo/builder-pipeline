@@ -38,6 +38,11 @@
  * else brief.md). The record is written by `run plan-approve <key> --by <name>` and by nothing else. The reading is
  * in this file — a hook loads no new kit script — and scripts/lib/plan-approve.cjs carries the same hash.
  *
+ * THE SEAT EVENT (specs/event-channel.spec.md REQ-2092, D238; `features.eventBus` on, `seatEvents` not false). An allowed
+ * dispatch with a `subagent_type` is recorded as one `seat.dispatch` line in `<run folder>/events.jsonl` of the run the
+ * dispatch names (PLAN-PATH or BRIEF-PATH, else the newest open run), with the seat, the track and the brief path. The
+ * hook writes it, so no seat ever writes a log line about itself; a write failure changes nothing about the verdict.
+ *
  * Protocol: stdin JSON; exit 2 with the reason on stderr blocks the call; exit 0 allows it, with the updated input as
  * `{ "hookSpecificOutput": { "hookEventName": "PreToolUse", "updatedInput": … } }` on stdout when the flag is set. A
  * failure in the hook allows the call. The feature key `features.foregroundGuard` gates it: off, or no trusted profile, means the hook
@@ -162,7 +167,39 @@ function approvalDecision(input, settings, root, now) {
  * @returns {{ block: false, update?: object } | { block: true, reason: string }}  `update` is the dispatch input with
  *   `run_in_background: false` set (AM-26), returned for every allowed dispatch that left the flag out while the key is on
  */
+/**
+ * One line in the run's own events.jsonl (REQ-2092): the bus envelope, one open-append-close, mode 0600. Never
+ * throws and never touches the verdict. The hook carries its own appender: a hook loads no new kit script.
+ */
+function seatEvent(folder, kind, data, settings, proc) {
+  try {
+    const f = settings?.features?.eventBus;
+    if (!folder || !/^(on|experimental-on)$/.test(String(f?.state ?? 'experimental-off')) || f?.seatEvents === false) return false;
+    const line = JSON.stringify({ v: 1, ts: new Date().toISOString(), kind, by: { proc, pid: process.pid }, run: path.basename(folder), id: `${process.pid}-${Date.now().toString(36)}`, data });
+    const fd = fs.openSync(path.join(folder, 'events.jsonl'), 'a', 0o600);
+    try { fs.writeSync(fd, `${line}\n`); } finally { fs.closeSync(fd); }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function decide(input, settings, { root = process.cwd(), now = Date.now() } = {}) {
+  const r = verdictOf(input, settings, { root, now });
+  if (!r.block && DISPATCH_TOOLS.includes(input?.tool_name) && typeof input.tool_input?.subagent_type === 'string') {
+    const ti = input.tool_input;
+    const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
+    const runs = String(settings?.paths?.runs ?? '.pipeline');
+    const openHours = Number(settings?.features?.foregroundGuard?.openHours) > 0 ? Number(settings.features.foregroundGuard.openHours) : DEFAULT_OPEN_HOURS;
+    const track = TRACK_FIELD.exec(prompt);
+    const brief = RUN_PATH_FIELD.exec(prompt);
+    RUN_PATH_FIELD.lastIndex = 0;
+    seatEvent(dispatchRun(prompt, root, runs, openHours, now), 'seat.dispatch', { seat: ti.subagent_type, track: track ? track[1].toUpperCase() : null, brief: brief ? brief[1] : null, tool: input.tool_name }, settings, 'foreground-guard');
+  }
+  return r;
+}
+
+function verdictOf(input, settings, { root, now }) {
   if (!input) return { block: false };
   const timer = TIMER_TOOLS.includes(input.tool_name);
   const dispatch = DISPATCH_TOOLS.includes(input.tool_name);
@@ -226,4 +263,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, openRuns, approval, approvalTracks, approvalDecision, hashOf, TIMER_TOOLS, DISPATCH_TOOLS, DEFAULT_OPEN_HOURS, SCOPES, APPROVAL_RECORD, DEFAULT_APPROVAL_TRACKS, TRACK_FIELD };
+module.exports = { decide, seatEvent, openRuns, approval, approvalTracks, approvalDecision, hashOf, TIMER_TOOLS, DISPATCH_TOOLS, DEFAULT_OPEN_HOURS, SCOPES, APPROVAL_RECORD, DEFAULT_APPROVAL_TRACKS, TRACK_FIELD };

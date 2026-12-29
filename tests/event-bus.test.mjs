@@ -291,8 +291,8 @@ describe('REQ-2091, REQ-2097 the orchestrator with the key on and off', () => {
 
   test('red: AC-2097c the key is registered experimental-off with lockEvents faults, in the registry and the template; features prints the §32 line', () => {
     const profile = require(join(PACK, 'scripts', 'lib', 'profile.cjs'));
-    assert.deepEqual(profile.FEATURES.eventBus, { defaults: { state: 'experimental-off', lockEvents: 'faults' }, requires: [], experiment: '§32' });
-    assert.match(read(join(PACK, 'PIPELINE_PROFILE.template.md')), /"eventBus":\s*\{ "state": "experimental-off", "lockEvents": "faults" \}/);
+    assert.deepEqual(profile.FEATURES.eventBus, { defaults: { state: 'experimental-off', lockEvents: 'faults', seatEvents: true }, requires: [], experiment: '§32' });
+    assert.match(read(join(PACK, 'PIPELINE_PROFILE.template.md')), /"eventBus":\s*\{ "state": "experimental-off", "lockEvents": "faults", "seatEvents": true \}/);
     assert.equal(profile.feature(profile.DEFAULTS, 'eventBus').line, 'eventBus: experimental-off — not enabled; its measurement is EXPERIMENTS.md §32');
     assert.match(read(join(PACK, 'FEATURES.md')), /features\.eventBus/);
     assert.match(read(join(PACK, 'EXPERIMENTS.md')), /^## 32\. .*`eventBus` \(experimental-off, unmeasured\)$/m);
