@@ -36,7 +36,7 @@ versions independently of any project it is pasted into.
   appender; `seatEvents: false` turns that off. `hooks/protected-paths.cjs` denies a seat any write to a `*.jsonl`
   under the runs folder, file tool or shell, while the key is on. The reporter's `alertOn` accepts `lock`: one line per
   `lock.takeover` or `lock.busy` from the day files. `orch why <run> <lane> [--json]` prints one lane's status, claims,
-  locks and its lines from both logs. Off: nothing changes. Install: the two hooks grow by about 3 KB. Tests:
+  locks and its lines from both logs. Off: nothing changes. Install: 619,845 bytes against the 625,000 cap (the three hooks grew by 8,566). Tests:
   `tests/event-bus-seats.test.mjs`.
 
 ## [2.3.0] — 2026-12-28
