@@ -308,7 +308,7 @@ describe('REQ-2050 — the loop runner parks until resumeAt', () => {
     const root = join(r.dir, 'orch');
     const resumeAt = new Date(Date.now() + 2000).toISOString();
     record(root, 0, resumeAt);
-    const raiser = spawn(process.execPath, ['-e', `setTimeout(() => { const f = require('node:fs'); const p = ${JSON.stringify(join(root, 'capacity.json'))}; const j = JSON.parse(f.readFileSync(p, 'utf8')); j.lanes = 1; j.at = new Date().toISOString(); f.writeFileSync(p, JSON.stringify(j)); }, 600)`], { stdio: 'ignore', detached: true });
+    const raiser = spawn(process.execPath, ['-e', `setTimeout(() => { const f = require('node:fs'); const p = ${JSON.stringify(join(root, 'capacity.json'))}; const j = JSON.parse(f.readFileSync(p, 'utf8')); j.lanes = 1; j.at = new Date().toISOString(); f.writeFileSync(p + '.tmp', JSON.stringify(j)); for (let i = 0; i < 50; i++) { try { f.renameSync(p + '.tmp', p); break; } catch (e) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } } }, 600)`], { stdio: 'ignore', detached: true });
     raiser.unref();
     const out = r.run({ BUILDER_ORCH_DIR: root, BUILDER_LOOP_STUB_CAPACITY_POLL_MS: '100', BUILDER_LOOP_STUB_HOLD_START_MS: String(Date.now() - 61000) });
     assert.equal(out.status, 0, out.out);
