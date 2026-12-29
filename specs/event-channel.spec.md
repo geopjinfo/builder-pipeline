@@ -6,8 +6,9 @@ and the coordinator on 29 December 2026 ("secured IPC channel ... locks, progres
 "Go: PR 0 now, then PR 1 and 2" at 21:57Z
 
 > PR 1 of the shared event channel plan (https://claude.ai/artifact/2B7vfLH26itEZLcwVXyRif). It follows
-> `specs/lock-liveness.spec.md` (PR 0, REQ-2090, REQ-2093) and amends it (AM-38). The seat events written by the hooks,
-> the `protected-paths` deny and the reporter alerts come in PR 2 (REQ-2092, REQ-2095). Maintainer-only; it does not ship.
+> `specs/lock-liveness.spec.md` (PR 0, REQ-2090, REQ-2093) and amends it (AM-38). PR 2 adds the seat events written by
+> the hooks and the seat-log deny (REQ-2092, AM-40), the reporter's lock alert (REQ-2095) and `orch why` (REQ-2099).
+> Maintainer-only; it does not ship.
 
 ## Intent
 
@@ -28,10 +29,13 @@ never loaded and no file is written. The default is decided on EXPERIMENTS §32 
 - In: `scripts/lib/event-bus.cjs` (REQ-2089) · lock events from `withLock` (AM-38) · claim events and `claims: stale`
   lines in `orch status` (REQ-2091) · the day files and `run-sweep` items (REQ-2094) · `orch events` (the reader for a
   person, REQ-2093 amended) · the concurrency rules (REQ-2096) · the key, FEATURES, GUIDE, EXPERIMENTS §32, D235 to
-  D242, CHANGELOG (REQ-2097) · `tests/event-bus.test.mjs`.
+  D242, CHANGELOG (REQ-2097) · `tests/event-bus.test.mjs` · PR 2: `seat.dispatch` and `seat.return` from the two
+  Claude Code hooks, the seat-log deny in `hooks/protected-paths.cjs` (REQ-2092, AM-40) · the reporter's `lock` alert
+  (REQ-2095) · `orch why <run> <lane>` (REQ-2099) · `tests/event-bus-seats.test.mjs`.
 - Out: a daemon, a socket, a named pipe or a binary (D235) · a signature or a hash chain (D241) · a change to
-  `.pipeline/<key>/run.jsonl` or to `run-log.cjs` (D238) · the hooks' seat events, the deny and the reporter alerts
-  (PR 2) · a change to `orch status --json` (its shape is an array of runs) · a `machine.resume` line (a sleeping
+  `.pipeline/<key>/run.jsonl` or to `run-log.cjs` (D238) · a `claim.stale` alert (a stale claim is a reading of
+  `orch status`, not an event; Q-4) · seat events from Codex or Antigravity (no hook there sees a dispatch) · a change
+  to `orch status --json` (its shape is an array of runs) · a `machine.resume` line (a sleeping
   machine cannot be told from a long merge in one process; dropped) · cross-machine transport (the coordinator reads
   `orch status --json` and `orch events --json` over ssh).
 
@@ -68,7 +72,10 @@ never loaded and no file is written. The default is decided on EXPERIMENTS §32 
 | REQ-2094 | The store-wide log is `<orch root>/events/<YYYY-MM-DD>.jsonl`, one file per UTC day of the write, created by the first event of the day. Nothing trims or rewrites a day file. `run-sweep` lists day files as `event log` items beside run folders, judged by `keepDays`, and moves a SWEEP item to the trash by rename; the module holds no delete. A reader's cursor is one offset per file, so a rotation finishes the old file and starts the new one at 0 with no line lost or doubled. | the bus, the sweep | behaviour | D239 |
 | REQ-2096 | Eight processes that each append 500 lines of 300 to 3,900 bytes to one file produce 4,000 whole lines with no interleaving and no CR, on ubuntu-latest and windows-latest. A short write (a mocked `writeSync` that writes half the buffer) is counted dropped and the half line is counted `corrupt` by the reader, never read as an event. | the bus | invariant | D236; the plan's review finding 5 |
 | REQ-2097 | `features.eventBus` is registered as `{ state: 'experimental-off', lockEvents: 'faults' }` with `experiment: '§32'`, in the registry and the template. With the key on, `orch` sets the process flag the store reads and configures the bus with the store root, `lockEvents` and the command's context (`cmd`, the run when the first argument is one). With the key off nothing is loaded and nothing is written: a scripted `init`, `claim` and `set` sequence under `BUILDER_ORCH_DIR` writes the same file tree as 2.3.0 and the same `state.json` after one normaliser (ISO times, the fixture directory); with the key on it writes that tree plus the day file. FEATURES, GUIDE, EXPERIMENTS §32 (in the heading and decision-row shape `experiments.cjs` reads), DECISIONS D235 to D242 and CHANGELOG [Unreleased] land with the code. | the profile registry, the docs | ledger | project rule; D242 |
+| REQ-2092 | With `features.eventBus` on and `seatEvents` not false, the foreground guard writes one `seat.dispatch` line (`seat`, `track`, `brief`, `tool`) to the run's own event log (`<paths.runs>/<key>/`, the events file) for the run an allowed `Task` or `Agent` dispatch names (its `PLAN-PATH` or `BRIEF-PATH`, else the newest open run), and the handback gate writes one `seat.return` line (`seat`, `verdict` pass or block, `missing`, `elapsedMs` since that seat's last `seat.dispatch` in the same file) to the newest open run on every stop of a seat with an `agent_type`. Each hook carries its own appender (one open-append-close, mode 0600) and loads no new kit script; a write failure changes no verdict. A denied dispatch, a timer call, the key off or `seatEvents: false` writes nothing. With the key on, `hooks/protected-paths.cjs` denies a seat (an input with `agent_type`) any `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Bash` or `PowerShell` write to a `*.jsonl` under `paths.runs`, by spelling, with a reason that names this requirement; the orchestrating session, another file, and the key off are not touched. | the two hooks, protected-paths | behaviour | D238 |
+| REQ-2095 | The reporter's closed alert set gains `lock`. `alertPoll` reads the store's two newest day files from the offset it keeps per file (`events/<day>.jsonl`), as it reads a run's own event log; a `lock.takeover` or `lock.busy` envelope is one alert line naming the kind, the lock, the pid, dead or alive, the run and the command, behind the outbound guard, sent once. A `lock.wait`, a `lock.release` and a claim event are not alerts. | report | behaviour | D240 |
 | REQ-2098 | `orch events` refuses nothing and alters nothing: it reads the day files and, with `--run <run>`, the run's own log, merged by time; `--kind a,b`, `--since <iso>` and `--max <n>` (default 200, the newest) filter; `--json` prints `{ events, corrupt, unrecognised, cursor }` with relative file names. With no day file the one line says so. A corrupt line is counted, never printed as an event and never an error. | the command | refusal | D240 |
+| REQ-2099 | `orch why <run> <lane> [--max <n>] [--json]` prints one lane's story in one call: its status and stall reason, seat and branch, its timings, its claims, the lock files of the store and of its run with holder and age, the last `max` (20) lines about the lane from the run's own event log and from the day files (those with the run and the lane, or the run and no lane). `--json` carries the same fields. An unknown run or lane exits 2 and names the lanes. Nothing is written. | the command | behaviour | D240 |
 
 ## Acceptance criteria
 
@@ -91,6 +98,11 @@ never loaded and no file is written. The default is decided on EXPERIMENTS §32 
 | AC-2097a | REQ-2097 | assert | the key off (no process flag) | `withLock`, `claim`, `release` and a `require` of the lease module in a child | `event-bus.cjs` is not in `require.cache`; no `events/` folder; `waitForEvents` is still a function |
 | AC-2097b | REQ-2097 | assert | the same `init`, `claim`, `set` sequence with the key off and on | the trees are listed | equal but for `events/<today>.jsonl`; `state.json` equal after the normaliser; the day file holds one `claim.acquire` with `cmd` claim; `orch events` prints it and the summary line; `--run r1 --json` merges the run's 1.0 lines (`run.init` as `v` 0) and names both files in `cursor`; with no day file the summary says so |
 | AC-2097c | REQ-2097 | assert | the kit's own checkout | the registry, the template, FEATURES, EXPERIMENTS, `experiments --check` | the key as registered; the template line; the FEATURES row names `features.eventBus`; the §32 heading carries `` `eventBus` (experimental-off, unmeasured)``; the check exits 0 |
+| AC-2092a | REQ-2092 | assert | the key on, a run folder with a brief | a `Task` dispatch of `module-builder` with `TRACK: ADDITIVE` and `BRIEF-PATH` | the verdict is the 2.3.0 one (`updatedInput` with `run_in_background: false`); one `seat.dispatch` with `seat`, `track`, `brief`, `tool` and `run` the key in the folder's event log; a background dispatch (denied), a timer call, the key off and `seatEvents: false` add nothing |
+| AC-2092b | REQ-2092 | assert | the key on, a `seat.dispatch` of the builder 90 s ago | a SubagentStop with no lines, then with the three lines, then from another seat | `block` with the 2.3.0 reason, then `pass`, then `pass`; three `seat.return` lines with `verdict`, `missing` 3, 0, 0 and `elapsedMs` 90,000, 95,000, null; the key off writes nothing |
+| AC-2092c | REQ-2092 | assert | a fence with no prefixes and the seat-log rule on | `module-tester` writes a run log under the runs folder by `Write`, `Edit`, a `>>` and a `tee -a`; a backslash spelling | each is denied with REQ-2092 and the seat in the reason; `handback.json`, a `.jsonl` outside the runs folder, `cat` of the log, the orchestrating session and the rule off pass; the rule reads `paths.runs` and `features.eventBus.state` from the profile and is null when the key is off |
+| AC-2095b | REQ-2095 | assert | `alertOn: ["lock"]`, a day file with one `lock.release` | the first poll; a `lock.wait` and a `lock.takeover` appended; the next two polls | the first poll sends nothing and records the offset; the second sends one `alert lock: lock.takeover <lock> pid <n> (dead) run <run> by <cmd> (<ts>)`; the third sends nothing; `lock.busy` is `lock`, `lock.wait` and `claim.refused` are null; `validateReporter` accepts `lock` |
+| AC-2099a | REQ-2099 | assert | a run with two lanes, two claims, a STALLED lane and two day-file lines | `orch why r1 l1`, then `--json`, then an unknown lane | the status and stall reason line, `claims: f1.ts`, the lane's `lane.set` line, one store event, nothing of the other lane; the JSON carries `status`, `claims`, `storeEvents`; exit 2 |
 
 ## Expected effect and measurement
 
@@ -121,6 +133,7 @@ No API contract. One new file shape, the day file `<orch root>/events/<YYYY-MM-D
 |---|---|---|---|
 | AM-38 | lock-liveness REQ-2090, `withLock` | with the key on, `withLock` writes `lock.wait` once a wait passes 1 s, `lock.busy` when it gives up, `lock.takeover` with `fromPid`, `pidAlive` and `ageMs`, `lock.release` when a hold passes 1 s, and `lock.acquire` only with `lockEvents: "all"`; the lines carry the command's context and go to the day file; the lock rule itself is unchanged | D237 |
 | AM-39 | lock-liveness REQ-2093, `orch locks` | `orch events [--run] [--kind] [--since] [--max] [--json]` is the second reader; `orch status --json` stays an array of runs | D240 |
+| AM-40 | protected-paths (the fence hook), `decide` | with `features.eventBus` on, a hook input that carries `agent_type` may not write a `*.jsonl` under `paths.runs` by any route the hook judges; the rule is read from the same §16 block as `protected` and is absent when the key is off; the fence's own rules are unchanged | D238 |
 
 ## Open questions
 
@@ -129,3 +142,5 @@ No API contract. One new file shape, the day file `<orch root>/events/<YYYY-MM-D
 | Q-1 | Why does the store read a process flag and not the profile? | REQ-2097 | `orch-store.cjs` is required by capacity, accounts and the credit lane with no settings in hand; one flag set by the command that loaded the profile keeps the store free of the registry and keeps the module unloaded when the key is off. Answered 29 December 2026. |
 | Q-2 | Why no `machine.resume` line? | REQ-2094 | The plan's rule (a gap over two poll intervals between two `withLock` calls) cannot tell a sleeping machine from one long merge in the same process. A wrong line is worse than none. Answered 29 December 2026. |
 | Q-3 | Why is `orch events` here and not held for PR 3 as the plan said? | REQ-2098 | The day file needs one reader on the day it lands, or the first batch is read with `tail`. The command is 20 lines over `read`. The plan's PR 3 question (a `--follow` stream) stays open. Answered 29 December 2026. |
+| Q-4 | Why no `claim.stale` alert? | REQ-2095 | A stale claim is not an event: it is `orch status` reading a claim against a lane's state. The reporter's `stall` and `failed` alerts already fire on the lane state that makes a claim stale, and `orch status` prints the claim. One reading, two prints, no new event. Answered 29 December 2026. |
+| Q-5 | Why does `protected-paths.cjs` carry the deny and not a new hook? | REQ-2092 | It already judges every write route (file tools, `Bash`, `PowerShell`, `mcp__*`) by spelling and by landing, and it is armed on `Bash`. A new hook would repeat its shell parser or miss the shell route, as `reviewer-write-guard.cjs` says it does. Answered 29 December 2026. |

@@ -51,6 +51,7 @@
  *                                     its session stops working (0 DONE · 7 stalled). Run it in the background
  *   usage <run> <account> <pct> | usage-read <run> [<account>|all]
  *   status [run] [--split] [--json] | next <run>
+ *   why <run> <lane> [--json]        one lane's state, claims, locks and its lines from both logs (REQ-2099)
  *   locks [--json]                   every lock file under the store: holder pid, alive or dead, age, what the
  *                                     rule does with it (REQ-2093); status prints the same lines
  *   events [--run <run>] [--kind a,b] [--since <iso>] [--max 200] [--json]
@@ -152,7 +153,7 @@ const die = (code, msg) => {
   process.exit(code);
 };
 const out = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
-const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|locks|events|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
+const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|locks|events|why|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
 if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   console.log(USAGE);
   process.exit(cmd ? 0 : 2);
@@ -960,6 +961,33 @@ try {
       // REQ-2093: who holds what, and whether the holder runs — the question asked over ssh when a run stalls.
       if (flags.json) out(store.listLocks(root()).map(({ file, ...l }) => l));
       else for (const l of store.lockLines(root())) console.log(l);
+      break;
+    }
+    case 'why': {
+      // REQ-2099: one lane's story in one call — its state, its claims, the lock and claim lines about it, its seat lines.
+      const [run, lane] = pos;
+      if (!run || !lane) die(2, 'usage: why <run> <lane> [--max 20] [--json]');
+      const s = state.load(root(), run);
+      const l = s.lanes[lane];
+      if (!l) die(2, `no lane "${lane}" in ${run} (${Object.keys(s.lanes).join(', ')})`);
+      const max = flags.max && flags.max !== true ? Number(flags.max) : 20;
+      const bus = require('./lib/event-bus.cjs');
+      const mine = claims.list(root()).filter((c) => c.runId === run && c.lane === lane);
+      const runLog = bus.read(path.join(store.runDir(root(), run), 'events.jsonl')).events.filter((e) => e.lane === lane || (e.data && e.data.lane === lane)).slice(-max);
+      const dayLog = bus.read(bus.dayFiles(root())).events.filter((e) => e.run === run && (!e.lane || e.lane === lane)).slice(-max);
+      const locks = store.listLocks(root()).filter((k) => k.name.startsWith(`runs/${run}/`) || !k.name.includes('/'));
+      if (flags.json) {
+        out({ run, lane, status: l.status, seat: l.account || l.seat || null, branch: l.branch, stallReason: l.stallReason || null, timings: l.timings || {}, claims: mine, locks, runEvents: runLog, storeEvents: dayLog });
+        break;
+      }
+      console.log(`${run}/${lane}  ${l.status}${l.stallReason ? ` — ${l.stallReason}` : ''}  seat ${l.account || l.seat || '-'}  branch ${l.branch}`);
+      for (const [k, v] of Object.entries(l.timings || {})) console.log(`  ${k}: ${v}`);
+      console.log(mine.length ? `claims: ${mine.map((c) => c.pattern || JSON.stringify(c.owned || c)).join(', ')}` : 'claims: none');
+      for (const k of locks) console.log(`lock: ${k.name} · ${k.holder}${k.pid ? ` pid ${k.pid}` : ''} · ${Math.round(k.ageMs / 1000)} s old`);
+      console.log(`run events (${runLog.length}):`);
+      for (const e of runLog) console.log(`  ${e.ts}  ${e.kind}  ${JSON.stringify(e.data || {})}`);
+      console.log(`store events (${dayLog.length}):`);
+      for (const e of dayLog) console.log(`  ${e.ts}  ${e.kind}  ${e.by ? `${e.by.proc}/${e.by.pid}` : '-'}  ${JSON.stringify(e.data || {})}`);
       break;
     }
     case 'events': {

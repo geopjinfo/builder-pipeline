@@ -191,6 +191,29 @@ function profileProtected(projectDir) {
   }
 }
 
+/**
+ * The seat-log rule (specs/event-channel.spec.md REQ-2092, D238): with `features.eventBus` on, a seat (a hook input that
+ * carries `agent_type`) may not write any `*.jsonl` under `paths.runs` — the run logs and the event logs are written by
+ * code, and the hooks record the seat's dispatch and return on its behalf. Returns `{ runs }` while the key is on,
+ * else null. Read from the same §16 block as `protected`; never throws.
+ */
+function profileSeatLogs(projectDir) {
+  try {
+    const file = path.resolve(projectDir, PROFILE_FILE);
+    const st = fs.statSync(file);
+    if (!st.isFile() || st.size > PROFILE_MAX_BYTES) return null;
+    const blocks = [...fs.readFileSync(file, 'utf8').matchAll(SETTINGS_BLOCK)];
+    if (blocks.length !== 1) return null;
+    const raw = JSON.parse(blocks[0][1]);
+    const state = raw && raw.features && raw.features.eventBus && raw.features.eventBus.state;
+    if (!/^(on|experimental-on)$/.test(String(state || ''))) return null;
+    const runs = fwd(String((raw.paths && raw.paths.runs) || '.pipeline')).replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
+    return runs && !runs.split('/').includes('..') ? { runs } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /** The fence configuration: the filled PROTECTED list plus any BUILDER_PROTECTED additions plus §16 `protected`. */
 function config(env = process.env, cwd = process.cwd()) {
   const extra = String(env.BUILDER_PROTECTED || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -227,6 +250,7 @@ function config(env = process.env, cwd = process.cwd()) {
     profileAt,
     // A built-in entry for the profile keeps its own unlock rule (or none): never loosened by the fence grant.
     profileUnlock: base.includes(PROFILE_FILE) ? null : SELF_UNLOCK,
+    seatLogs: profileSeatLogs(projectDir),
   };
 }
 
@@ -1425,7 +1449,33 @@ function decideMcp(tool, ti, ctx) {
  * The verdict for one tool call: { block, reason }. `ctx` from config(); pure apart from filesystem reads (no
  * writes), so the tests drive it directly.
  */
+/** True when `target` (as spelled, absolute or root-relative) is a `*.jsonl` under the runs folder. */
+function isSeatLog(target, ctx) {
+  if (!ctx.seatLogs) return false;
+  let t = fwd(String(target || '')).replace(/^(?:\.\/)+/, '');
+  const base = fwd(ctx.projectDir || '').replace(/\/+$/, '');
+  if (base && t.toLowerCase().startsWith(`${base.toLowerCase()}/`)) t = t.slice(base.length + 1);
+  const runs = ctx.seatLogs.runs.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|/)${runs}/.+\\.jsonl$`, 'i').test(t);
+}
+
+/** The seat-log rule for one input (REQ-2092): a verdict, or null when the input writes no log. */
+function seatLogDeny(input, seat, ctx) {
+  const ti = (input && input.tool_input) || {};
+  const tool = String((input && input.tool_name) || '');
+  const shell = tool === 'Bash' || /^powershell$/i.test(tool);
+  const targets = shell ? (typeof ti.command === 'string' ? shellWriteTargets(dataStripped(ti.command)) : []) : [ti.file_path || ti.notebook_path || ''];
+  const hit = targets.find((t) => t && isSeatLog(t, ctx));
+  if (!hit) return null;
+  return blocked(`BLOCKED: ${shell ? `this ${tool} command writes ` : ''}${hit}, a log under ${ctx.seatLogs.runs}/ that only code writes (specs/event-channel.spec.md REQ-2092, D238). The hooks record your dispatch and your return; say what you have to say in your hand-back, not in a log line. Seat: ${seat}.`);
+}
+
 function decide(input, ctx = config()) {
+  const seat = input && typeof input.agent_type === 'string' && input.agent_type ? input.agent_type : null;
+  if (seat && ctx.seatLogs) {
+    const r = seatLogDeny(input, seat, ctx);
+    if (r) return r;
+  }
   if (!ctx.prefixes.length) return { block: false };
   const ti = (input && input.tool_input) || {};
   const tool = String((input && input.tool_name) || '');
@@ -1471,7 +1521,7 @@ function verdict(text, deps = {}) {
   }
 }
 
-module.exports = { decide, verdict, config, profileProtected, globPrefix, mentionScope, splitShell, SELF_UNLOCK, linkStatements, statementHead, cdDirsOf, shellWriteTargets, fenceOf, realTarget, resolveTarget };
+module.exports = { decide, verdict, config, profileProtected, profileSeatLogs, isSeatLog, seatLogDeny, globPrefix, mentionScope, splitShell, SELF_UNLOCK, linkStatements, statementHead, cdDirsOf, shellWriteTargets, fenceOf, realTarget, resolveTarget };
 
 if (require.main === module) {
   process.on('uncaughtException', (e) => {

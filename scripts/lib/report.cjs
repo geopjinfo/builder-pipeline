@@ -355,6 +355,8 @@ async function tick(io = {}) {
 /** The alert kind of an event, or null. */
 function alertKind(e) {
   if (!e || typeof e !== 'object') return null;
+  // the event channel's envelope (specs/event-channel.spec.md REQ-2095): a lock taken over or given up on is a fault
+  if (e.v === 1 && /^lock\.(takeover|busy)$/.test(String(e.kind || ''))) return 'lock';
   const t = String(e.type || '');
   if (t === 'lane.set' && e.status === 'STALLED') return 'stall';
   if (/stall/.test(t)) return 'stall';
@@ -414,6 +416,43 @@ async function alertPoll(io = {}) {
       out.sent += 1;
     }
     offsets[id] = lines.length;
+  }
+  // the store's day files (REQ-2095): the same offset rule per file, keyed `events/<day>.jsonl`
+  const daysDir = path.join(root, 'events');
+  const days = fs.existsSync(daysDir) ? fs.readdirSync(daysDir).filter((n) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(n)).sort().slice(-2) : [];
+  for (const name of days) {
+    const key = `events/${name}`;
+    const lines = fs.readFileSync(path.join(daysDir, name), 'utf8').split(/\r?\n/).filter(Boolean);
+    const from = offsets[key] !== undefined ? offsets[key] : lines.length;
+    for (let i = from; i < lines.length; i++) {
+      let e;
+      try {
+        e = JSON.parse(lines[i]);
+      } catch (_) {
+        continue;
+      }
+      out.seen += 1;
+      const kind = alertKind(e);
+      if (!kind || !want.has(kind)) continue;
+      const d = e.data || {};
+      const line = `alert ${kind}: ${e.kind} ${d.lock || ''} pid ${d.fromPid ?? d.heldBy ?? '?'}${d.pidAlive === false ? ' (dead)' : ''}${e.run ? ` run ${e.run}` : ''}${e.cmd ? ` by ${e.cmd}` : ''} (${e.ts})\n`;
+      const guarded = guardText(line, { cwd, config: settings.features && settings.features.outboundGuard });
+      if (guarded.hits.length) {
+        for (const h of guarded.hits) log({ type: 'report.refused', kind: h.kind, line: h.line, alert: kind });
+        continue;
+      }
+      for (const ch of channels) {
+        try {
+          const r = await ch.send({ text: guarded.text, sources: null, digest: null, at: iso(now), file: null, env, cwd, log, timeoutMs: cfg.timeoutMs, maxBytes: cfg.maxBytes, alert: kind });
+          if (!r || r.ok === false) log({ type: 'notify.failed', kind: ch.kind, error: (r && r.error) || 'send failed', alert: kind });
+        } catch (err) {
+          log({ type: 'notify.failed', kind: ch.kind, error: String(err && err.message ? err.message : err).split('\n')[0], alert: kind });
+        }
+      }
+      log({ type: 'alert.sent', alert: kind, run: e.run || null, file: key, offset: i });
+      out.sent += 1;
+    }
+    offsets[key] = lines.length;
   }
   writeAtomic(stateFile, JSON.stringify({ ...st, alertOffset: offsets }, null, 2) + '\n');
   return out;

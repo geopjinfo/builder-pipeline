@@ -10,7 +10,7 @@ const FEATURE = 'reporter';
 const SECTIONS = Object.freeze(['RUNS AND LANES', 'SINCE LAST REPORT', 'NEEDS A PERSON', 'CAPACITY AND ACCOUNTS', 'COST', 'NEXT']);
 const CHANNEL_KINDS = Object.freeze(['stdout', 'file', 'webhook', 'command']);
 const WEBHOOK_FORMATS = Object.freeze(['slack', 'generic']);
-const ALERTS = Object.freeze(['stall', 'failed', 'conflict', 'rate-limit', 'limit', 'run-complete']);
+const ALERTS = Object.freeze(['stall', 'failed', 'conflict', 'rate-limit', 'limit', 'run-complete', 'lock']);
 const DEFAULTS = Object.freeze({ state: 'off', channels: [], intervalMinutes: 30, onlyOnChange: true, heartbeatEvery: 4, alertOn: [], alertPollSeconds: 30, maxBytes: 3500, timeoutMs: 10000, reportsDir: '.pipeline/reports' });
 
 /* ----------------------------------------------------------------- profile rules (REQ-1601) ---- */
