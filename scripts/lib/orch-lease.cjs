@@ -77,21 +77,9 @@ const sizeOf = (file) => {
   }
 };
 
-/** Complete lines appended to `file` after byte `from`, and the offset just past the last one. */
-function newLines(file, from) {
-  const size = sizeOf(file);
-  if (size <= from) return { lines: [], offset: from };
-  const fd = fs.openSync(file, 'r');
-  try {
-    const buf = Buffer.alloc(size - from);
-    fs.readSync(fd, buf, 0, buf.length, from);
-    const end = buf.lastIndexOf(0x0a);
-    if (end < 0) return { lines: [], offset: from }; // a half-written line: wait for the rest
-    return { lines: buf.subarray(0, end).toString('utf8').split(/\r?\n/).filter(Boolean), offset: from + end + 1 };
-  } finally {
-    fs.closeSync(fd);
-  }
-}
+// The byte-offset reader lives in event-bus.cjs (REQ-2089) and is loaded by the first wait, so a store with the
+// channel off never loads the module.
+const newLines = (file, from) => require('./event-bus.cjs').newLines(file, from);
 
 /** Wait for new events of a run. Resolves { timedOut, lines, offset, seconds }. `from` defaults to the current end. */
 async function waitForEvents(root, runId, { timeout, from, pollMs = 200 } = {}) {
@@ -99,13 +87,8 @@ async function waitForEvents(root, runId, { timeout, from, pollMs = 200 } = {}) 
   const file = path.join(runDir(root, runId), 'events.jsonl');
   const seconds = waitSeconds(timeout);
   const start = from === undefined ? sizeOf(file) : Number(from);
-  const deadline = Date.now() + seconds * 1000;
-  for (;;) {
-    const r = newLines(file, start);
-    if (r.lines.length) return { timedOut: false, ...r, seconds };
-    if (Date.now() >= deadline) return { timedOut: true, lines: [], offset: start, seconds };
-    await new Promise((res) => setTimeout(res, Math.min(pollMs, Math.max(1, deadline - Date.now()))));
-  }
+  const r = await require('./event-bus.cjs').waitForLines(file, { seconds, from: start, pollMs });
+  return { ...r, seconds };
 }
 
 module.exports = { take, check, waitSeconds, waitForEvents, newLines, leaseFile, WAIT_MAX_S, DEFAULT_TTL_S };
