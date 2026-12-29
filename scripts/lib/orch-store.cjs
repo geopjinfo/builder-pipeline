@@ -15,10 +15,12 @@
  *   runs/<run>/events.jsonl     append-only log of every transition
  *   runs/<run>/{lanes.json,briefs/,results/,headsups/,logs/,lease.json}
  *
- * WHY atomic writes under a lock with stale takeover: the orchestrating session can be killed at any point (a
+ * WHY atomic writes under a lock with a liveness rule: the orchestrating session can be killed at any point (a
  * crash, a compaction, a closed window). A half-written state file would lose every lane's status; a lock left
  * behind by a dead process would block the next session forever. So every write is tmp + rename under an O_EXCL
- * lock, and a lock older than `staleMs` is taken over.
+ * lock whose body names the holder's pid. A lock whose holder is dead is taken over at once; a lock whose holder
+ * is alive is never taken over, however old (a merge holds its lock through the gates); a lock with no pid in its
+ * body (torn, or written by 2.3.0 and earlier) is taken over after `staleMs` (REQ-2090, AM-37).
  */
 const fs = require('fs');
 const path = require('path');
@@ -58,10 +60,83 @@ function writeJsonAtomic(file, value) {
   fs.renameSync(tmp, file);
 }
 
+const DEFAULT_STALE_MS = Number(process.env.BUILDER_ORCH_STALE_MS) || 60000;
+
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-/** Run `fn` holding `lockFile`. A lock older than `staleMs` is taken over (its holder was killed). */
-function withLock(lockFile, fn, { waitMs = 15000, staleMs = Number(process.env.BUILDER_ORCH_STALE_MS) || 60000 } = {}) {
+/** True when `pid` runs now. EPERM means it exists under another user, which is alive for this rule. */
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+
+/**
+ * What a lock file says about its holder: `{ pid, at }` from the body `<pid> <iso>` this module writes, or from the
+ * JSON `{ pid, at }` the credit runner writes; `pid` null when the body holds neither (torn, or a 2.3.0 lock).
+ */
+function parseLockBody(text) {
+  const t = String(text || '').trim();
+  if (!t) return { pid: null, at: null };
+  if (t[0] === '{') {
+    try {
+      const j = JSON.parse(t);
+      return { pid: Number.isInteger(j.pid) ? j.pid : null, at: typeof j.at === 'string' ? j.at : null };
+    } catch (_) {
+      return { pid: null, at: null };
+    }
+  }
+  const m = /^(\d+)(?:\s+(\S+))?/.exec(t);
+  return m ? { pid: Number(m[1]), at: m[2] || null } : { pid: null, at: null };
+}
+
+/** One lock file as `orch locks` reports it: holder pid, whether it runs, age, and what the rule does with it. */
+function inspectLock(lockFile, { alive = pidAlive, now = Date.now(), staleMs = DEFAULT_STALE_MS } = {}) {
+  let body = '';
+  let mtimeMs = now;
+  try {
+    body = fs.readFileSync(lockFile, 'utf8');
+    mtimeMs = fs.statSync(lockFile).mtimeMs;
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+  const { pid, at } = parseLockBody(body);
+  const ageMs = Math.max(0, Math.round(now - mtimeMs));
+  const holder = pid === null ? 'unknown' : alive(pid) ? 'alive' : 'dead';
+  const takeover = holder === 'dead' || (holder === 'unknown' && ageMs > staleMs);
+  return { file: lockFile, pid, at, holder, ageMs, takeover };
+}
+
+/**
+ * Take a lock file away from a holder that is gone. The rename is the guard: of two waiters that read the same dead
+ * pid, only one rename succeeds, and the other finds the lock gone (or the winner's new lock) on its next try. The
+ * old unlink-then-create let both waiters unlink and both create, so two merges ran at once.
+ */
+function takeOverLock(lockFile) {
+  const aside = `${lockFile}.stale.${process.pid}`;
+  try {
+    fs.renameSync(lockFile, aside);
+  } catch (_) {
+    return false; // released, or another waiter took it over first
+  }
+  try {
+    fs.unlinkSync(aside);
+  } catch (_) {
+    /* best effort; the aside file holds nothing */
+  }
+  return true;
+}
+
+/**
+ * Run `fn` holding `lockFile`. A lock whose holder pid is dead is taken over at once. A lock whose holder is alive is
+ * never taken over: after `waitMs` the caller gets `LOCK_BUSY` naming the pid and the age. A lock with no pid in its
+ * body is taken over after `staleMs`, as before (REQ-2090).
+ */
+function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, alive = pidAlive } = {}) {
   fs.mkdirSync(path.dirname(lockFile), { recursive: true });
   const until = Date.now() + waitMs;
   for (;;) {
@@ -72,23 +147,17 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = Number(process.env.B
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      let age = 0;
-      try {
-        age = Date.now() - fs.statSync(lockFile).mtimeMs;
-      } catch (_) {
-        continue; // released between our open and our stat
-      }
-      if (age > staleMs) {
-        try {
-          fs.unlinkSync(lockFile);
-        } catch (_) {
-          /* another process took it over first */
-        }
+      const held = inspectLock(lockFile, { alive, staleMs });
+      if (!held) continue; // released between our open and our read
+      if (held.takeover) {
+        takeOverLock(lockFile);
         continue;
       }
       if (Date.now() > until) {
-        const err = new Error(`lock busy: ${lockFile}`);
+        const who = held.pid === null ? `no pid in the lock, ${Math.round(held.ageMs / 1000)} s old` : `pid ${held.pid} alive, held ${Math.round(held.ageMs / 1000)} s`;
+        const err = new Error(`lock busy: ${lockFile} (${who})`);
         err.code = 'LOCK_BUSY';
+        err.lock = held;
         throw err;
       }
       sleep(100);
@@ -105,4 +174,44 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = Number(process.env.B
   }
 }
 
-module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, RUN_ID };
+/**
+ * Every lock file under the orchestrator root: `*.lock` and `*.guard` at the root, under `runs/<run>/`, under
+ * `credit-targets/`, plus the `.pipeline` credit queues' `runner.lock` when a run names its worktrees. Sorted by path.
+ */
+function listLocks(root, opts = {}) {
+  const dirs = [root, path.join(root, 'credit-targets')];
+  try {
+    for (const d of fs.readdirSync(path.join(root, 'runs'), { withFileTypes: true })) if (d.isDirectory()) dirs.push(path.join(root, 'runs', d.name));
+  } catch (_) {
+    /* no runs yet */
+  }
+  const found = [];
+  for (const d of dirs) {
+    let names = [];
+    try {
+      names = fs.readdirSync(d);
+    } catch (_) {
+      continue;
+    }
+    for (const n of names) if (/\.(lock|guard)$/.test(n)) found.push(path.join(d, n));
+  }
+  return found
+    .map((f) => inspectLock(f, opts))
+    .filter(Boolean)
+    .map((l) => ({ ...l, name: path.relative(root, l.file).split(path.sep).join('/') }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+/** The `locks:` lines of `orch status`: one per lock file, or one line saying none is held. */
+function lockLines(root, opts = {}) {
+  const locks = listLocks(root, opts);
+  if (!locks.length) return ['locks: none held'];
+  const secs = (ms) => `${Math.round(ms / 1000)} s`;
+  return locks.map((l) => {
+    const who = l.pid === null ? 'no pid in the lock' : `pid ${l.pid} ${l.holder}`;
+    const rule = l.takeover ? 'next taker takes it over' : l.holder === 'alive' ? 'held; never taken over while the pid runs' : `taken over after ${secs(opts.staleMs || DEFAULT_STALE_MS)}`;
+    return `locks: ${l.name} · ${who} · ${secs(l.ageMs)} old${l.at ? ` (since ${l.at})` : ''} · ${rule}`;
+  });
+}
+
+module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, pidAlive, parseLockBody, inspectLock, listLocks, lockLines, DEFAULT_STALE_MS, RUN_ID };
