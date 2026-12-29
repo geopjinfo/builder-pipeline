@@ -53,6 +53,8 @@
  *   status [run] [--split] [--json] | next <run>
  *   locks [--json]                   every lock file under the store: holder pid, alive or dead, age, what the
  *                                     rule does with it (REQ-2093); status prints the same lines
+ *   events [--run <run>] [--kind a,b] [--since <iso>] [--max 200] [--json]
+ *                                     the event channel's day files (features.eventBus), merged by time
  *                                     every command refreshes the readiness assessment of features.accounts when it
  *                                     is older than usageStaleMinutes; status, next, claim and gate-launch always do
  *                                     next also prints ADD-LANES (capacity), SELF-AUDIT <lane> (a WAIT-P4 lane while
@@ -150,7 +152,7 @@ const die = (code, msg) => {
   process.exit(code);
 };
 const out = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
-const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|locks|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
+const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|locks|events|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
 if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   console.log(USAGE);
   process.exit(cmd ? 0 : 2);
@@ -169,6 +171,13 @@ if (!feature.enabled) {
 }
 const cfg = feature.config;
 const settings = loaded.settings;
+// The event channel (specs/event-channel.spec.md REQ-2097): on → every withLock, claim and lease write of this process
+// appends to the store's day file; off → the module is never loaded (the env flag is what orch-store reads).
+const eventBus = profile.feature(settings, 'eventBus');
+if (eventBus.enabled) {
+  process.env.BUILDER_EVENT_BUS_ON = '1';
+  require('./lib/event-bus.cjs').configure({ root: store.orchRoot(), lockEvents: eventBus.config.lockEvents, ctx: { cmd, ...(store.RUN_ID.test(String(pos[0] || '')) ? { run: pos[0] } : {}) } });
+}
 // The 1.0 seat view of features.accounts (secondaryConfigDir, credit): the credit lane still reads it; placement reads
 // the account list itself (M3).
 const legacy = profile.accounts.legacyView(settings);
@@ -374,6 +383,26 @@ function policyGate(s, run, lane, l, account) {
   return { pinFile, roots };
 }
 
+/** The claims nothing live holds: a paused run, a MERGED or FAILED lane, a lane or run that is gone (REQ-2091). */
+function staleClaims() {
+  const stale = [];
+  for (const c of claims.list(root())) {
+    let why = null;
+    try {
+      const s = state.load(root(), c.runId);
+      const l = s.lanes[c.lane];
+      if (s.paused) why = 'run paused';
+      else if (!l) why = 'lane not in its run';
+      else if (['MERGED', 'FAILED'].includes(l.status)) why = `lane ${l.status}`;
+    } catch {
+      why = 'run not found';
+    }
+    if (why) stale.push({ ...c, why });
+  }
+  return stale;
+}
+const staleClaimLines = () => staleClaims().map((c) => `claims: stale ${c.runId}/${c.lane} ${c.pattern}${c.hot ? ' (hot)' : ''} — ${c.why}; orch release-stale --apply once the new lane owns the work`);
+
 function printStatus(runId, { split = false } = {}) {
   const s = state.load(root(), runId);
   const age = (t) => (t ? `${Math.round((Date.now() - Date.parse(t)) / 60000)}m` : '-');
@@ -436,20 +465,7 @@ try {
     case 'release-stale': {
       // A claim held by a PAUSED run, by a lane already MERGED or FAILED, or by a run that no longer exists blocks new
       // claims on the same files. List them; release only with --apply. A live run's claim is never stale.
-      const stale = [];
-      for (const c of claims.list(root())) {
-        let why = null;
-        try {
-          const s = state.load(root(), c.runId);
-          const l = s.lanes[c.lane];
-          if (s.paused) why = 'run paused';
-          else if (!l) why = 'lane not in its run';
-          else if (['MERGED', 'FAILED'].includes(l.status)) why = `lane ${l.status}`;
-        } catch {
-          why = 'run not found';
-        }
-        if (why) stale.push({ ...c, why });
-      }
+      const stale = staleClaims();
       for (const c of stale) console.log(`STALE ${c.runId}/${c.lane} ${c.pattern}${c.hot ? ' (hot)' : ''} — ${c.why}`);
       if (!flags.apply) {
         console.log(`${stale.length} stale claim(s) · dry run (add --apply to release, once the new lane owns the same work)`);
@@ -916,6 +932,7 @@ try {
         console.log(`no runs under ${root()}`);
         for (const l of orchLoop.statusLines(root())) console.log(l);
         for (const l of store.lockLines(root())) console.log(l); // REQ-2093
+        for (const l of staleClaimLines()) console.log(l); // REQ-2091
         console.log(capacityLib.statusLine(root()));
         console.log(require('./lib/report.cjs').statusLine(process.cwd(), settings)); // REQ-1613
         const c = creditLines();
@@ -932,6 +949,7 @@ try {
       }
       for (const l of orchLoop.statusLines(root())) console.log(l);
       for (const l of store.lockLines(root())) console.log(l); // REQ-2093
+      for (const l of staleClaimLines()) console.log(l); // REQ-2091
       console.log(capacityLib.statusLine(root()));
       console.log(require('./lib/report.cjs').statusLine(process.cwd(), settings)); // REQ-1613
       const c = creditLines();
@@ -942,6 +960,21 @@ try {
       // REQ-2093: who holds what, and whether the holder runs — the question asked over ssh when a run stalls.
       if (flags.json) out(store.listLocks(root()).map(({ file, ...l }) => l));
       else for (const l of store.lockLines(root())) console.log(l);
+      break;
+    }
+    case 'events': {
+      // REQ-2093: the channel's reader for a person — the day files and, with --run, the run's own log, merged by time.
+      const bus = require('./lib/event-bus.cjs');
+      const files = [...bus.dayFiles(root())];
+      if (flags.run && flags.run !== true) files.push(path.join(store.runDir(root(), String(flags.run)), 'events.jsonl'));
+      const kinds = flags.kind && flags.kind !== true ? String(flags.kind).split(',') : null;
+      const r = bus.read(files, { kinds, since: flags.since && flags.since !== true ? String(flags.since) : null, max: flags.max && flags.max !== true ? Number(flags.max) : 200 });
+      if (flags.json) {
+        out({ events: r.events, corrupt: r.corrupt, unrecognised: r.unrecognised, cursor: Object.fromEntries(Object.entries(r.cursor).map(([f, o]) => [path.relative(root(), f).split(path.sep).join('/'), o])) });
+        break;
+      }
+      for (const e of r.events) console.log(`${e.ts}  ${e.kind.padEnd(16)} ${e.by ? `${e.by.proc}/${e.by.pid}` : '-'}  ${e.run || '-'}${e.lane ? `/${e.lane}` : ''}  ${JSON.stringify(e.data || {})}`);
+      console.log(`events ${r.events.length} · corrupt ${r.corrupt} · unrecognised ${r.unrecognised}${files.length ? '' : ' · no day file yet'}`);
       break;
     }
     case 'next': {

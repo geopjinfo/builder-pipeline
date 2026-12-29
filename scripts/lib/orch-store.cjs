@@ -138,7 +138,9 @@ function takeOverLock(lockFile) {
  */
 function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, alive = pidAlive } = {}) {
   fs.mkdirSync(path.dirname(lockFile), { recursive: true });
-  const until = Date.now() + waitMs;
+  const t0 = Date.now();
+  const until = t0 + waitMs;
+  let waited = false;
   for (;;) {
     try {
       const fd = fs.openSync(lockFile, 'wx');
@@ -150,11 +152,16 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, al
       const held = inspectLock(lockFile, { alive, staleMs });
       if (!held) continue; // released between our open and our read
       if (held.takeover) {
-        takeOverLock(lockFile);
+        if (takeOverLock(lockFile)) lockEvent('lock.takeover', lockFile, { fromPid: held.pid, pidAlive: held.holder === 'alive', ageMs: held.ageMs });
         continue;
+      }
+      if (!waited && Date.now() - t0 > 1000) {
+        waited = true;
+        lockEvent('lock.wait', lockFile, { heldBy: held.pid, pidAlive: held.holder === 'alive', ageMs: held.ageMs, waitedMs: Date.now() - t0 });
       }
       if (Date.now() > until) {
         const who = held.pid === null ? `no pid in the lock, ${Math.round(held.ageMs / 1000)} s old` : `pid ${held.pid} alive, held ${Math.round(held.ageMs / 1000)} s`;
+        lockEvent('lock.busy', lockFile, { heldBy: held.pid, pidAlive: held.holder === 'alive', ageMs: held.ageMs, waitedMs: Date.now() - t0 });
         const err = new Error(`lock busy: ${lockFile} (${who})`);
         err.code = 'LOCK_BUSY';
         err.lock = held;
@@ -163,6 +170,8 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, al
       sleep(100);
     }
   }
+  const acquiredAt = Date.now();
+  lockEvent('lock.acquire', lockFile, { waitedMs: acquiredAt - t0 });
   try {
     return fn();
   } finally {
@@ -171,6 +180,33 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, al
     } catch (_) {
       /* already gone */
     }
+    const heldMs = Date.now() - acquiredAt;
+    if (heldMs > 1000) lockEvent('lock.release', lockFile, { heldMs });
+  }
+}
+
+/**
+ * One event on the channel (specs/event-channel.spec.md). The bus is loaded only when a command turned it on: with
+ * `features.eventBus` off the module is never required and nothing is written. The channel never stops a write.
+ */
+let bus = null;
+function emitEvent(kind, data, ctx) {
+  if (!process.env.BUILDER_EVENT_BUS_ON) return false;
+  try {
+    bus = bus || require('./event-bus.cjs');
+    return bus.emit(kind, data, ctx ? { ctx } : {});
+  } catch (_) {
+    return false;
+  }
+}
+function lockEvent(kind, lockFile, data) {
+  if (!process.env.BUILDER_EVENT_BUS_ON) return;
+  try {
+    bus = bus || require('./event-bus.cjs');
+    if (!bus.wantsLockEvent(kind)) return;
+    bus.emit(kind, { lock: path.basename(lockFile), ...data });
+  } catch (_) {
+    /* the channel never stops a write */
   }
 }
 
@@ -214,4 +250,4 @@ function lockLines(root, opts = {}) {
   });
 }
 
-module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, pidAlive, parseLockBody, inspectLock, listLocks, lockLines, DEFAULT_STALE_MS, RUN_ID };
+module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, emitEvent, pidAlive, parseLockBody, inspectLock, listLocks, lockLines, DEFAULT_STALE_MS, RUN_ID };

@@ -19,6 +19,17 @@ versions independently of any project it is pasted into.
 - **`orch locks [--json]` (REQ-2093).** Every lock file under the orchestrator store with its holder pid, alive or
   dead, age and what the rule does with it; `orch status` prints the same `locks:` lines. The command never removes a
   file.
+- **The event channel (`specs/event-channel.spec.md` REQ-2089, REQ-2091, REQ-2094, REQ-2096 to REQ-2098; D235 to
+  D242; AM-38, AM-39; EXPERIMENTS §32).** `features.eventBus` (`experimental-off`): one append-only envelope for the
+  orchestrator store's lock and claim events, written to `<orch root>/events/<YYYY-MM-DD>.jsonl` by one `writeSync`
+  on an append descriptor that never throws, never interleaves and never retries a short write (a dropped line is
+  counted and the next line says so). `lockEvents: "faults"` writes waits over 1 s, busy, takeovers and holds over 1 s;
+  `"all"` adds every acquire. `orch events [--run <run>] [--kind a,b] [--since <iso>] [--max <n>] [--json]` reads the
+  day files and the run's own log merged by time, maps the 1.0 `{at, type}` lines, and counts corrupt and
+  unrecognised lines. `orch status` prints a `claims: stale` line per claim nothing live holds. `run-sweep` lists day
+  files older than `keepDays` and moves them to the trash by rename. Off: the module is never loaded and nothing is
+  written (a scripted sequence writes the 2.3.0 tree). No signature: every writer runs as one user on one machine, so a
+  key would prove nothing (D241). Tests: `tests/event-bus.test.mjs` (eight concurrent writers on both CI runners).
 
 ## [2.3.0] — 2026-12-28
 

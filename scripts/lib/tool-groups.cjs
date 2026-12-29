@@ -181,6 +181,7 @@ const LIBS = {
   'decision-index': 'audit',
   personas: 'audit',
   // every scripts/lib/orch-*.cjs is the orchestrator's (groupOf matches the prefix)
+  'event-bus': 'orchestrator', // the event channel (REQ-2089): loaded by orch-store, orch-lease and orch alone
   'orchestrator-check': 'orchestrator',
   'seat-models': 'orchestrator',
   'worktree-sweep': CORE, // the orchestrator's sweep and run-sweep (hygiene) share its tree helpers

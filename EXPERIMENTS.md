@@ -1537,3 +1537,36 @@ batch (REQ-2073, D213): the report gate holds a `HANDBACK: refused` verdict with
 the second stop too, at most twice per run, and the playbooks say the row is literal, not prose. The next batch that
 runs the smart install reads the row in every refused cell. Over the six measurements the smart install went from 46
 of 50 at 1.44 USD (fifth-01) to 50 of 50 at 0.93 USD (tenth-01) on the same bed.
+
+## 32. The event channel — `eventBus` (experimental-off, unmeasured)
+
+**What ships (2026-12-29, `specs/event-channel.spec.md` REQ-2089, REQ-2091, REQ-2094, REQ-2096 to REQ-2098; D235 to
+D242; after `specs/lock-liveness.spec.md` REQ-2090 and REQ-2093, D243).** One append-only envelope for the
+orchestrator store's lock and claim events, written to `<orch root>/events/<YYYY-MM-DD>.jsonl` by one `writeSync` on
+an append descriptor: never a throw, never a lock, never a retry of a short write. `lockEvents: "faults"` (the
+default) writes a wait over 1 s, a busy, a takeover and a hold over 1 s; `"all"` adds every acquire. `orch events`
+reads the day files and the run's own log merged by time; `orch status` prints `claims: stale` lines; `run-sweep`
+moves old day files to the trash by rename. With the key off the module is never loaded and nothing is written.
+
+**Why it is here.** The store's lock moments were written nowhere, so a stalled run was read by opening lock files
+by hand over ssh. The plan weighed a Node daemon and a Rust broker and chose a file log (D235). The lock rule itself
+(a dead holder taken over at once, a live holder never) shipped first with no key, because a defect fix does not wait
+for an experiment (D243). The 29 December lock faults on the Linux machine were the benchmark driver's own files, not
+the store's (the project Library's `incidents-2026-12-29.md`); they showed that nobody could ask the store who held a
+lock.
+
+**The measurement.** The fault bed is `tests/lock-liveness.test.mjs` and `tests/event-bus.test.mjs` on ubuntu-latest
+and windows-latest; the use reading is one public-bed batch on the Linux machine with the key on.
+
+| Reading | Keep rule |
+|---|---|
+| Fault bed in `npm test` (a dead-pid lock, a live lock held 90 s, two waiters on one dead lock, a killed writer, eight concurrent writers) | 20 of 20 runs on each runner; the live lock is never taken over |
+| `withLock` overhead, key on against key off, p95 over 200 no-op calls | under 2 ms |
+| Interleaved, lost or half lines on both runners | 0 |
+| `dropped` and `corrupt` over one real batch, read by `orch events` | 0 and 0 |
+| One real batch with the key on | every takeover and every stale claim has a matching line; nobody reads a lock file by hand |
+
+**Decision (2026-12-29).** not yet measured — no measurement; the code ships with the key `experimental-off`. Every
+bar met makes the key a candidate default for the next release, and George decides. One bar missed keeps it
+experimental-off with the reading here. A lost line, a half line or a live lock taken over is a defect, fixed before
+any re-read.

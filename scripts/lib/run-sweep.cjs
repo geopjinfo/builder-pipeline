@@ -4,8 +4,8 @@
  * with --apply (specs/repo-hygiene.spec.md, M18, REQ-1806; decision D86).
  *
  * Items: every entry directly under a configured root (default `.pipeline` and `logs/backups`), where the
- * orchestrator store `.pipeline/orchestrator` expands to its `runs/<run>` folders (its own files — claims, locks,
- * switches — are never items); the upgrade backups `.builder/backup-*`; and `PIPELINE_PROFILE.md.bak`.
+ * orchestrator store `.pipeline/orchestrator` expands to its `runs/<run>` folders and its `events/<day>.jsonl` day files
+ * (its other files — claims, locks, switches — are never items); the upgrade backups `.builder/backup-*`; and `PIPELINE_PROFILE.md.bak`.
  *
  *   SWEEP  newest file older than `keepDays`
  *   KEEP   younger than `keepDays`, or a run with a lane in LAUNCHED or STALLED (a live worker session)
@@ -76,6 +76,8 @@ function candidates(root, roots) {
     for (const c of children(base)) {
       if (rel(root, c.path) === ORCH_DIR.split(path.sep).join('/')) {
         for (const run of children(path.join(c.path, 'runs'))) if (run.dir) add(run.path, 'run', true);
+        // the event channel's day files (REQ-2094): never trimmed, swept whole by rename like a run folder
+        for (const day of children(path.join(c.path, 'events'))) if (!day.dir && /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(day.name)) add(day.path, 'event log', false);
         continue;
       }
       add(c.path, c.dir ? 'folder' : 'file', c.dir);
