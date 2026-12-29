@@ -152,8 +152,10 @@ describe('AM-38 lock events through withLock', () => {
   test('red: AC-2090f a wait over 1 s writes lock.wait once, a give-up writes lock.busy, a dead holder writes lock.takeover with pidAlive false', async () => {
     const root = tmp('lockev2');
     const lock = join(root, 'merge.lock');
-    const a = holder(root, lock, 1600);
-    await new Promise((r) => setTimeout(r, 400));
+    const a = holder(root, lock, 3000);
+    // b starts only once a holds the lock: a child's start-up on the Windows runner can take longer than the hold
+    for (let i = 0; i < 100 && !existsSync(lock); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(existsSync(lock), 'a took the lock');
     const b = holder(root, lock, 10);
     const [ra, rb] = await Promise.all([done(a), done(b)]);
     assert.equal(ra.out, 'OK');
