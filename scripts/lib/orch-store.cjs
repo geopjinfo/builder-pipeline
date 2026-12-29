@@ -169,8 +169,25 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, al
       fs.closeSync(fd);
       break;
     } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      const held = inspectLock(lockFile, { alive, staleMs });
+      // Windows answers an exclusive create, or a read, of a file another process holds open or is deleting with
+      // EPERM or EBUSY, not EEXIST (CI, 29 December): that is a lock in flight, so look again until the wait ends.
+      if (!['EEXIST', 'EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      let held;
+      try {
+        held = e.code === 'EEXIST' ? inspectLock(lockFile, { alive, staleMs }) : undefined;
+      } catch (e2) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e2.code)) throw e2;
+        held = undefined;
+      }
+      if (held === undefined) {
+        if (Date.now() > until) {
+          const err = new Error(`lock busy: ${lockFile} (${e.code}: the file is held open or being removed by another process)`);
+          err.code = 'LOCK_BUSY';
+          throw err;
+        }
+        sleep(50);
+        continue;
+      }
       if (!held) continue; // released between our open and our read
       if (held.takeover) {
         takeOverLock(lockFile, held, { alive, staleMs });
