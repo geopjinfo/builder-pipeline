@@ -8,8 +8,9 @@ versions independently of any project it is pasted into.
 ### Fixed
 
 - **The orchestrator lock rule reads the holder's pid (`specs/lock-liveness.spec.md` REQ-2090; D243; AM-37).** A lock
-  whose holder was killed is taken over at once, by one waiter (the takeover is one atomic rename, so two waiters can
-  no longer both remove it and both create it). A lock whose holder runs is never taken over, however old the file;
+  whose holder was killed is taken over at once, by one waiter (the takeover runs under `<lock>.guard` and reads the
+  body a second time before it removes the file, so two waiters can no longer both remove it, and a waiter never
+  removes a lock a new holder created while it was reading). A lock whose holder runs is never taken over, however old the file;
   before, any lock older than 60 s (6 h for the merge) was removed, pid or no pid. A body with no pid keeps the age
   rule. `LOCK_BUSY` names the pid and the seconds held. No feature key; nothing else changes. Tests:
   `tests/lock-liveness.test.mjs` (both CI runners).

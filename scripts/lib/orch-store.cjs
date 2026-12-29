@@ -112,23 +112,46 @@ function inspectLock(lockFile, { alive = pidAlive, now = Date.now(), staleMs = D
 }
 
 /**
- * Take a lock file away from a holder that is gone. The rename is the guard: of two waiters that read the same dead
- * pid, only one rename succeeds, and the other finds the lock gone (or the winner's new lock) on its next try. The
- * old unlink-then-create let both waiters unlink and both create, so two merges ran at once.
+ * Take a lock file away from a holder that is gone, under `<lock>.guard`. The guard is an O_EXCL file with this pid:
+ * of two waiters that read the same dead holder, one creates it and the other looks again. Under the guard the lock is
+ * read a second time and removed only if it still names the dead holder that was read before — a rename of the lock
+ * path was not enough (CI, 29 December): the loser of the race renamed the winner's fresh lock away, because a rename
+ * acts on the path, not on the file that was inspected. A guard whose own holder died is removed by the same pid rule.
+ * Returns true when this caller removed the lock; false means look again.
  */
-function takeOverLock(lockFile) {
-  const aside = `${lockFile}.stale.${process.pid}`;
+function takeOverLock(lockFile, held, { alive = pidAlive, staleMs = DEFAULT_STALE_MS } = {}) {
+  const guard = `${lockFile}.guard`;
+  let fd;
   try {
-    fs.renameSync(lockFile, aside);
-  } catch (_) {
-    return false; // released, or another waiter took it over first
+    fd = fs.openSync(guard, 'wx');
+  } catch (e) {
+    if (e.code !== 'EEXIST') return false;
+    const g = inspectLock(guard, { alive, staleMs });
+    if (g && g.takeover) {
+      try {
+        fs.unlinkSync(guard); // a taker-over that died mid-way
+      } catch (_) {
+        /* gone already */
+      }
+    }
+    return false;
   }
   try {
-    fs.unlinkSync(aside);
+    fs.writeSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+    fs.closeSync(fd);
+    const again = inspectLock(lockFile, { alive, staleMs });
+    if (!again || !again.takeover || again.pid !== held.pid) return false; // released, or a new holder since the read
+    fs.unlinkSync(lockFile);
+    return true;
   } catch (_) {
-    /* best effort; the aside file holds nothing */
+    return false;
+  } finally {
+    try {
+      fs.unlinkSync(guard);
+    } catch (_) {
+      /* gone already */
+    }
   }
-  return true;
 }
 
 /**
@@ -150,7 +173,7 @@ function withLock(lockFile, fn, { waitMs = 15000, staleMs = DEFAULT_STALE_MS, al
       const held = inspectLock(lockFile, { alive, staleMs });
       if (!held) continue; // released between our open and our read
       if (held.takeover) {
-        takeOverLock(lockFile);
+        takeOverLock(lockFile, held, { alive, staleMs });
         continue;
       }
       if (Date.now() > until) {
@@ -214,4 +237,4 @@ function lockLines(root, opts = {}) {
   });
 }
 
-module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, pidAlive, parseLockBody, inspectLock, listLocks, lockLines, DEFAULT_STALE_MS, RUN_ID };
+module.exports = { primaryRoot, orchRoot, runDir, readJson, writeJsonAtomic, withLock, takeOverLock, pidAlive, parseLockBody, inspectLock, listLocks, lockLines, DEFAULT_STALE_MS, RUN_ID };
