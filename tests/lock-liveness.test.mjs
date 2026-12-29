@@ -79,7 +79,7 @@ describe('REQ-2090 the lock rule reads the holder pid', () => {
     assert.deepEqual(order, ['in', 'out', 'in', 'out'], `the holds never overlap: ${lines.join(' | ')}`);
     assert.notEqual(lines[0].split(' ')[0], lines[2].split(' ')[0], 'both waiters held it, one after the other');
     assert.equal(existsSync(lock), false, 'released');
-    assert.equal(existsSync(`${lock}.stale.${lines[0].split(' ')[0]}`), false, 'the aside file is removed');
+    assert.equal(existsSync(`${lock}.guard`), false, 'the guard is removed');
   });
 
   test('red: AC-2090c a lock with no pid in its body keeps the age rule: busy under 60 s, taken over after', () => {
@@ -121,6 +121,34 @@ describe('REQ-2090 the lock rule reads the holder pid', () => {
     assert.equal(store.inspectLock(join(dir, 'missing.lock')), null);
     assert.deepEqual(store.parseLockBody('4812 2026-12-29T10:00:00Z'), { pid: 4812, at: '2026-12-29T10:00:00Z' });
     assert.deepEqual(store.parseLockBody('{"pid":"x"}'), { pid: null, at: null });
+  });
+
+  test('red: AC-2090f a takeover reads the body again under the guard: a lock a new live holder created since the first read is left alone; a guard left by a dead taker-over is removed', () => {
+    const dir = tmp('again');
+    const lock = join(dir, 'state.lock');
+    const dead = deadPid();
+    if (store.pidAlive(dead)) return;
+    writeFileSync(lock, `${dead} ${new Date().toISOString()}\n`);
+    const held = store.inspectLock(lock);
+    assert.equal(held.takeover, true);
+    // between the read and the takeover, the winner of the race removed the dead lock and created its own
+    writeFileSync(lock, `${process.pid} ${new Date().toISOString()}\n`);
+    assert.equal(store.takeOverLock(lock, held), false);
+    assert.equal(readFileSync(lock, 'utf8').split(' ')[0], String(process.pid), 'the live lock stays');
+    assert.equal(existsSync(`${lock}.guard`), false);
+    // the plain case: still the dead holder → removed
+    writeFileSync(lock, `${dead} ${new Date().toISOString()}\n`);
+    assert.equal(store.takeOverLock(lock, held), true);
+    assert.equal(existsSync(lock), false);
+    // a guard held by a live process makes the caller look again; one left by a dead process is removed and the caller looks again
+    writeFileSync(lock, `${dead} x\n`);
+    writeFileSync(`${lock}.guard`, `${process.pid} x\n`);
+    assert.equal(store.takeOverLock(lock, held), false);
+    assert.equal(existsSync(`${lock}.guard`), true);
+    writeFileSync(`${lock}.guard`, `${dead} x\n`);
+    assert.equal(store.takeOverLock(lock, held), false);
+    assert.equal(existsSync(`${lock}.guard`), false, 'the dead guard is gone');
+    assert.equal(store.takeOverLock(lock, held), true);
   });
 
   test('red: AC-2090e the merge lock keeps its options: a live holder makes the second merge LOCK_BUSY after its 2 s wait, never a second merge', () => {
