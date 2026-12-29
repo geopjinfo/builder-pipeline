@@ -13,8 +13,10 @@ shared event channel plan on 29 December 2026 at 21:57Z
 Every orchestrator write runs under an O_EXCL lock file. The 2.3.0 rule takes a lock over when its file is older
 than `staleMs` (60 s by default; 6 h for the merge lock). The rule reads no pid. Two things go wrong. A lock whose
 holder was killed blocks the next writer until the age passes, which is 6 h for a merge. Two waiters that read the
-same stale lock both unlink it and both create a new one, so two merges run at once. On 29 December 2026 a stale
-lock, an orphaned waiter and two runners on one lock were each found by reading the lock files by hand over ssh.
+same stale lock both unlink it and both create a new one, so two merges run at once. The rule has not failed in
+a recorded run: the three lock faults of 29 December 2026 (the Library's `incidents-2026-12-29.md`) were the
+benchmark driver's own `flock` files and a Harbor job folder, none under the kit's store. They showed what the kit's
+rule would do in the same case, and that nobody could ask the store who held a lock without reading the files.
 
 The lock body already names the holder's pid. This spec makes the rule read it. A dead holder is taken over at once,
 by one waiter. A live holder is never taken over, however old the lock. A body with no pid keeps the age rule. One
