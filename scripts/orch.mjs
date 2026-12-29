@@ -51,6 +51,8 @@
  *                                     its session stops working (0 DONE · 7 stalled). Run it in the background
  *   usage <run> <account> <pct> | usage-read <run> [<account>|all]
  *   status [run] [--split] [--json] | next <run>
+ *   locks [--json]                   every lock file under the store: holder pid, alive or dead, age, what the
+ *                                     rule does with it (REQ-2093); status prints the same lines
  *                                     every command refreshes the readiness assessment of features.accounts when it
  *                                     is older than usageStaleMinutes; status, next, claim and gate-launch always do
  *                                     next also prints ADD-LANES (capacity), SELF-AUDIT <lane> (a WAIT-P4 lane while
@@ -148,7 +150,7 @@ const die = (code, msg) => {
   process.exit(code);
 };
 const out = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
-const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
+const USAGE = `usage: ${runHint('orch')} <digest|split|init|approve|preflight|claim|release|claims|gate-launch|worktree|brief|link-guard|launch-id|set|notice|watch|usage|usage-read|status|next|wait|lease|pause|stop|resume|ratelimit|locks|snapshots|enqueue|merge|credit|credit-prep|credit-run|credit-review|credit-audit|release-stale> … (header of scripts/orch.mjs)`;
 if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   console.log(USAGE);
   process.exit(cmd ? 0 : 2);
@@ -913,6 +915,7 @@ try {
       if (!ids.length) {
         console.log(`no runs under ${root()}`);
         for (const l of orchLoop.statusLines(root())) console.log(l);
+        for (const l of store.lockLines(root())) console.log(l); // REQ-2093
         console.log(capacityLib.statusLine(root()));
         console.log(require('./lib/report.cjs').statusLine(process.cwd(), settings)); // REQ-1613
         const c = creditLines();
@@ -928,10 +931,17 @@ try {
         console.log('');
       }
       for (const l of orchLoop.statusLines(root())) console.log(l);
+      for (const l of store.lockLines(root())) console.log(l); // REQ-2093
       console.log(capacityLib.statusLine(root()));
       console.log(require('./lib/report.cjs').statusLine(process.cwd(), settings)); // REQ-1613
       const c = creditLines();
       if (c) console.log(c);
+      break;
+    }
+    case 'locks': {
+      // REQ-2093: who holds what, and whether the holder runs — the question asked over ssh when a run stalls.
+      if (flags.json) out(store.listLocks(root()).map(({ file, ...l }) => l));
+      else for (const l of store.lockLines(root())) console.log(l);
       break;
     }
     case 'next': {

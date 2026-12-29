@@ -137,7 +137,7 @@ function mergeNext(root, runId, opts) {
       throw new Error(`refused: lane ${lane} holds credit job(s) not signed off — ${held.join('; ')}; read each diff, then orch credit-review <run> <task> --by <you> [--reject "<why>"] (a REJECTED job's changes must be reverted and marked --reverted)`);
     }
     return opts.integration === false ? mergeDirect(ctx, opts) : mergeIntegration(ctx, opts);
-  }, { waitMs: 2000, staleMs: 6 * 60 * 60 * 1000 });
+  }, { waitMs: 2000, staleMs: 6 * 60 * 60 * 1000 }); // staleMs binds only a lock with no pid in it; a live merge is never taken over, a dead one at once (REQ-2090)
 }
 
 function mergeDirect({ root, runId, lane, l, repo, target }, opts) {

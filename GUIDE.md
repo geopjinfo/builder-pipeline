@@ -174,7 +174,7 @@ flowchart LR
 Lanes never share a file (`orch claim` refuses overlap); each lane gets its own git worktree and branch. A worktree
 separates working files; it does not sandbox processes and it does not prevent merge conflicts. The lane
 count starts at `maxLanes` and rises only with measured evidence that the machine and accounts carried the load.
-Controls: `orch status` · `next` · `preflight` · `pause` · `stop` · `resume`.
+Controls: `orch status` · `next` · `preflight` · `pause` · `stop` · `resume` · `locks` (every lock file, its holder pid, alive or dead; a lock whose holder runs is never taken over).
 
 A remote lane (`features.remoteLanes`, experimental) runs on another machine. It works in its own clone there and exchanges work through the origin both hosts reach. The kit never mounts, copies or syncs a worktree: Git's own FAQ warns against sharing a working tree across systems, because the index and the file times disagree. A person logs the remote machine in once; no credential leaves this machine.
 
