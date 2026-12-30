@@ -5,6 +5,13 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-30
+
+Measured: EXPERIMENTS §33, public-04: 191 of 200 solved, 0.12 USD per run. That batch measured plain Claude Code
+with one short conventions file, the layout this release makes the default; the pipeline, now the assurance mode,
+stands on §31 (tenth-01: 50 of 50, 0.93 USD per run) and on Codex on §33 (codex-02: 50 of 50 against 40 of 50 for
+bare Codex). The plain install itself is the arm `E-plain` of the next third-bed batch (D248).
+
 ### Changed
 
 - **The plain install is the default; the pipeline is the assurance mode (`specs/plain-default.spec.md` REQ-2100 to
