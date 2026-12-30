@@ -40,7 +40,7 @@ function installed({ profile } = {}) {
   const p = project();
   git(p.proj, 'init', '-q');
   writeFileSync(join(p.proj, '.gitignore'), 'node_modules/\n');
-  const u = run(p.cli, p.proj, ['unpack', '--tool', 'claude-code']);
+  const u = run(p.cli, p.proj, ['unpack', '--assurance', '--tool', 'claude-code']);
   assert.equal(u.status, 0, out(u));
   if (profile) writeFileSync(join(p.proj, 'PIPELINE_PROFILE.md'), `# Profile\n\n\`\`\`json pipeline-settings\n${JSON.stringify({ schema: 2, ...profile })}\n\`\`\`\n`);
   git(p.proj, 'add', '-A');
@@ -188,7 +188,7 @@ describe('D3 — the hooks run committed copies beside them, never node_modules'
 
   test('control: the folder layout vendors nothing — the hooks load the project scripts/', () => {
     const c = project('builder');
-    assert.equal(run(c.cli, c.proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(c.cli, c.proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     assert.ok(!existsSync(join(c.proj, ...HOOKS, 'kit')));
     assert.ok(existsSync(join(c.proj, 'scripts', 'lib', 'profile.cjs')));
   });

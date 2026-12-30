@@ -5,6 +5,27 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- **The plain install is the default; the pipeline is the assurance mode (`specs/plain-default.spec.md` REQ-2100 to
+  REQ-2104; D244 to D247; AM-41 to AM-43; EXPERIMENTS §33).** `unpack` writes one conventions block of at most 12
+  lines into the tool's instruction file (run the tests and the typecheck, a test per behaviour, no new dependency,
+  the code style, human authors, where the project facts are, how to install the pipeline), `PIPELINE_PROFILE.md` and
+  the lock, and nothing else. `unpack --assurance` installs the kit as 2.3.0 did. The lock records `install.mode`; a
+  lock from before this release reads as `assurance`, `upgrade` repeats the mode, `upgrade --plain` keeps the kit
+  files as `kept (outside the install mode)` and `--prune` removes them after a backup. `verify` prints the mode and
+  reads SKIP for the pipeline checks on a plain install. `--tools`, `--lean`, `--smart`, `--no-smart`, `--extras`,
+  `--experimental` and `--models` imply `--assurance`; `--plain` beside one of them is a usage error. The install on
+  `--tool codex` says that the kit on Codex measured a solve-rate gain and that `--assurance` installs it. The
+  `builder-init` skill asks for the mode and recommends plain. Why: four batches on a public bed found plain Claude
+  Code with a short conventions file resolving 85 to 96 percent of 257 tasks at one run and no measurable kit gain;
+  the one measured gain is on Codex (50 of 50 against 40 of 50). Install bytes: the assurance mode is unchanged
+  (611,097 measured, cap 625,000); the plain install is under 40,000. Tests: `tests/plain-default.test.mjs`; every
+  earlier install test passes `--assurance`.
+- **EXPERIMENTS §33 and the §27 low-tier row.** The five batches of 28 to 30 December 2026 (public-01 to public-04,
+  codex-02) with their ids, paths, counts, costs and pre-registered rules; `lowTierAuditors` stays `experimental-off`
+  (cost 1.03 of E against the bar 0.87). The README evidence table carries one row per batch.
+
 ### Fixed
 
 - **The orchestrator lock rule reads the holder's pid (`specs/lock-liveness.spec.md` REQ-2090; D243; AM-37).** A lock

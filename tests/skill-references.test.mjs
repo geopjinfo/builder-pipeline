@@ -53,7 +53,7 @@ describe('installed as a package with --tool all, every reference link resolves'
   const kit = join(proj, 'node_modules', 'builder-pipeline');
   mkdirSync(kit, { recursive: true });
   cpSync(PACK, kit, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-  const r = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'all'], { cwd: proj, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'all'], { cwd: proj, encoding: 'utf8' });
 
   const layouts = [
     '.claude/skills/build-module-pipeline/SKILL.md',

@@ -43,7 +43,7 @@ describe('extra personas — native install (claude-code)', () => {
   after(() => rmSync(root, { recursive: true, force: true }));
 
   test('--no-extras installs none of them', () => {
-    const r = unpack(root, '--tool', 'claude-code', '--no-extras');
+    const r = unpack(root, '--assurance', '--tool', 'claude-code', '--no-extras');
     assert.equal(r.status, 0, r.out);
     for (const { skill, file } of EXTRA_AGENTS) {
       assert.ok(!existsSync(join(root, '.claude', 'agents', file)), `${file} installed with --no-extras`);
@@ -55,7 +55,7 @@ describe('extra personas — native install (claude-code)', () => {
     const kept = EXTRA_AGENTS[0];
     mkdirSync(join(root, '.claude', 'agents'), { recursive: true });
     writeFileSync(join(root, '.claude', 'agents', 'unrelated-local.md'), 'mine');
-    const r = unpack(root, '--tool', 'claude-code', '--extras');
+    const r = unpack(root, '--assurance', '--tool', 'claude-code', '--extras');
     assert.equal(r.status, 0, r.out);
     for (const { skill, file } of EXTRA_AGENTS) {
       const installed = readFileSync(join(root, '.claude', 'agents', file), 'utf8');
@@ -72,7 +72,7 @@ describe('extra personas — native install (claude-code)', () => {
     assert.ok(existsSync(join(root, '.claude', 'skills', 'repo-audit', 'audit-workflow.js')));
 
     writeFileSync(join(root, '.claude', 'agents', kept.file), 'local edit');
-    const again = unpack(root, '--tool', 'claude-code', '--extras');
+    const again = unpack(root, '--assurance', '--tool', 'claude-code', '--extras');
     assert.equal(again.status, 0, again.out);
     assert.equal(readFileSync(join(root, '.claude', 'agents', kept.file), 'utf8'), 'local edit', 'copy-if-absent overwrote a persona');
   });
@@ -87,13 +87,13 @@ describe('extra personas — non-native install (opencode)', () => {
   after(() => rmSync(root, { recursive: true, force: true }));
 
   test('--no-extras installs none of them', () => {
-    const r = unpack(root, '--tool', 'opencode', '--no-extras');
+    const r = unpack(root, '--assurance', '--tool', 'opencode', '--no-extras');
     assert.equal(r.status, 0, r.out);
     for (const { file } of EXTRA_AGENTS) assert.ok(!existsSync(join(root, '.builder', 'personas', file)), `${file} installed with --no-extras`);
   });
 
   test('with extras: each lands verbatim in .builder/personas/', () => {
-    const r = unpack(root, '--tool', 'opencode', '--extras');
+    const r = unpack(root, '--assurance', '--tool', 'opencode', '--extras');
     assert.equal(r.status, 0, r.out);
     for (const { skill, file } of EXTRA_AGENTS) {
       const installed = join(root, '.builder', 'personas', file);

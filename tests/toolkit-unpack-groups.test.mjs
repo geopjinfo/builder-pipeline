@@ -65,7 +65,7 @@ describe('REQ-801…802 — the group table covers the real install list', () =>
   test('AC-801: every path unpack --tool all --experimental would install has exactly one group, in both layouts', () => {
     for (const make of [folderProject, packageProject]) {
       const { proj, cli } = make();
-      const r = run(cli, proj, ['unpack', '--tool', 'all', '--experimental', '--dry-run']);
+      const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'all', '--experimental', '--dry-run']);
       assert.equal(r.status, 0, r.stderr);
       const paths = dryList(r.stdout);
       assert.ok(paths.length > 100, `dry run named ${paths.length} files`);
@@ -111,7 +111,7 @@ describe('REQ-801…802 — the group table covers the real install list', () =>
 describe('REQ-803…806 — the filtered install', () => {
   test('AC-803: --tools spec installs the spec group and core, nothing else', () => {
     const { proj, cli } = folderProject();
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'spec']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'spec']);
     assert.equal(r.status, 0, r.stderr);
     for (const f of ['.claude/skills/spec-author/SKILL.md', 'scripts/spec-check.mjs', 'scripts/lib/spec-check.cjs', 'specs/spec.template.md', 'PIPELINE_PROFILE.md', 'CLAUDE.md', 'scripts/lib/profile.cjs']) assert.ok(has(proj, f), `${f} missing`);
     for (const f of ['.claude/agents/module-builder.md', 'scripts/orch.mjs', '.claude/hooks/protected-paths.cjs', 'scripts/claims-check.mjs', '.claude/skills/build-module-pipeline/SKILL.md']) assert.ok(!has(proj, f), `${f} installed`);
@@ -123,7 +123,7 @@ describe('REQ-803…806 — the filtered install', () => {
 
   test('AC-804 + AC-808: --tools audit,orchestrator installs both groups; the lock records them sorted', () => {
     const { proj, cli } = folderProject();
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'orchestrator,audit']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'orchestrator,audit']);
     assert.equal(r.status, 0, r.stderr);
     for (const f of ['.claude/agents/module-reviewer.md', 'scripts/claims-check.mjs', 'scripts/orch.mjs', 'scripts/lib/orch-state.cjs', 'specs/orchestrator-plan.template.md', '.claude/skills/orchestrator/SKILL.md']) assert.ok(has(proj, f), `${f} missing`);
     for (const f of ['.claude/agents/module-builder.md', 'scripts/spec-check.mjs']) assert.ok(!has(proj, f), `${f} installed`);
@@ -132,7 +132,7 @@ describe('REQ-803…806 — the filtered install', () => {
 
   test('AC-805: --tools hooks installs the hooks and the scripts they load', () => {
     const { proj, cli } = folderProject();
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'hooks']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'hooks']);
     assert.equal(r.status, 0, r.stderr);
     for (const f of ['.claude/hooks/protected-paths.cjs', '.claude/hooks/hook-trust.cjs', 'scripts/board-render.mjs', 'scripts/instruction-lint.mjs', 'scripts/lib/bash-cap.cjs', 'scripts/lib/board-parse.cjs']) assert.ok(has(proj, f), `${f} missing`);
     assert.ok(!has(proj, 'scripts/claims-check.mjs'));
@@ -140,7 +140,7 @@ describe('REQ-803…806 — the filtered install', () => {
 
   test('AC-806: an unknown group is refused with the valid list, and nothing is written', () => {
     const { proj, cli } = folderProject();
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'spec,trello']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'spec,trello']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /trello/);
     assert.match(r.stderr, /spec, audit, orchestrator, hooks, evals, pipeline/);
@@ -151,8 +151,8 @@ describe('REQ-803…806 — the filtered install', () => {
   test('AC-807: no --tools and --tools all install the same files, and record no toolGroups', () => {
     const a = folderProject();
     const b = folderProject();
-    assert.equal(run(a.cli, a.proj, ['unpack', '--tool', 'all', '--experimental']).status, 0);
-    assert.equal(run(b.cli, b.proj, ['unpack', '--tool', 'all', '--experimental', '--tools', 'all']).status, 0);
+    assert.equal(run(a.cli, a.proj, ['unpack', '--assurance', '--tool', 'all', '--experimental']).status, 0);
+    assert.equal(run(b.cli, b.proj, ['unpack', '--assurance', '--tool', 'all', '--experimental', '--tools', 'all']).status, 0);
     const la = fileList(a.proj);
     assert.deepEqual(fileList(b.proj), la);
     assert.ok(la.length > 200);
@@ -164,7 +164,7 @@ describe('REQ-803…806 — the filtered install', () => {
 describe('REQ-807…809 — the lock round trip through upgrade', () => {
   test('AC-809 + AC-810: upgrade repeats the recorded groups; --tools given again replaces them', () => {
     const { proj, cli } = folderProject();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'audit,orchestrator']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'audit,orchestrator']).status, 0);
     appendFileSync(join(proj, 'builder', 'agents', 'module-reviewer.md'), '\nkit change in a new release\n');
     let up = run(cli, proj, ['upgrade']);
     assert.equal(up.status, 0, up.stderr);
@@ -180,7 +180,7 @@ describe('REQ-807…809 — the lock round trip through upgrade', () => {
 
   test('AC-811 + AC-812: upgrade --tools over a wider install keeps the files outside the groups; --prune removes them', () => {
     const { proj, cli } = folderProject();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     const up = run(cli, proj, ['upgrade', '--tools', 'spec']);
     assert.equal(up.status, 0, up.stderr);
     assert.match(up.stdout, /kept \(outside the tool groups\):\s+\.claude\/agents\/module-builder\.md/);
@@ -198,22 +198,22 @@ describe('REQ-807…809 — the lock round trip through upgrade', () => {
 describe('REQ-810…811 — verify and dry-run name the groups', () => {
   test('AC-813: verify names the installed groups and skips the checks outside them', () => {
     const { proj, cli } = folderProject();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'spec']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'spec']).status, 0);
     const v = run(cli, proj, ['verify']);
     assert.match(v.stdout, /tool groups: spec \(builder\.lock\.json\)/);
     assert.match(v.stdout, /SKIP\s+personas installed/);
     assert.doesNotMatch(v.stdout, /FAIL\s+personas installed/);
     const audit = folderProject();
-    assert.equal(run(audit.cli, audit.proj, ['unpack', '--tool', 'claude-code', '--tools', 'audit']).status, 0);
+    assert.equal(run(audit.cli, audit.proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'audit']).status, 0);
     assert.match(run(audit.cli, audit.proj, ['verify']).stdout, /PASS\s+personas installed/, 'the reviewer is a persona too');
     const full = folderProject();
-    assert.equal(run(full.cli, full.proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(full.cli, full.proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     assert.match(run(full.cli, full.proj, ['verify']).stdout, /tool groups: all/);
   });
 
   test('AC-814: --dry-run prints the groups and a count per group, and writes nothing', () => {
     const { proj, cli } = folderProject();
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code', '--tools', 'spec', '--dry-run']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--tools', 'spec', '--dry-run']);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /^tool groups: spec$/m);
     assert.match(r.stdout, /spec: \d+ file/);

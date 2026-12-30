@@ -29,7 +29,7 @@ const AGENT = '.claude/agents/module-builder.md';
 describe('builder.lock.json — local edits to kit-owned files survive an upgrade', () => {
   test('red: unpack writes a lock listing kit-owned files with sha256, and no project-owned file', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     const lock = JSON.parse(readFileSync(join(proj, 'builder.lock.json'), 'utf8'));
     assert.match(lock.kit, /^\d+\.\d+\.\d+/);
     assert.match(lock.files[AGENT], /^[0-9a-f]{64}$/);
@@ -38,7 +38,7 @@ describe('builder.lock.json — local edits to kit-owned files survive an upgrad
 
   test('red: a locally edited kit-owned file is kept on upgrade and reported; --force overwrites it', () => {
     const { proj, kit, cli } = project();
-    run(cli, proj, ['unpack', '--tool', 'claude-code']);
+    run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     appendFileSync(join(proj, AGENT), '\nLOCAL NOTE\n');
     appendFileSync(join(kit, 'agents', 'module-builder.md'), '\nkit change in a new release\n');
     const up = run(cli, proj, ['upgrade', '--tool', 'claude-code']);
@@ -54,7 +54,7 @@ describe('builder.lock.json — local edits to kit-owned files survive an upgrad
 
   test('control: an unedited kit-owned file upgrades normally, and an install with no lock upgrades as before', () => {
     const { proj, kit, cli } = project();
-    run(cli, proj, ['unpack', '--tool', 'claude-code']);
+    run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     appendFileSync(join(kit, 'agents', 'module-builder.md'), '\nkit change\n');
     let up = run(cli, proj, ['upgrade', '--tool', 'claude-code']);
     assert.doesNotMatch(up.stdout, /kept \(local edit\)/);
@@ -70,7 +70,7 @@ describe('builder.lock.json — local edits to kit-owned files survive an upgrad
   test('control: --dry-run writes no lock', () => {
     const { proj, cli } = project();
     writeFileSync(join(proj, '.keep'), '');
-    run(cli, proj, ['unpack', '--tool', 'claude-code', '--dry-run']);
+    run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--dry-run']);
     assert.ok(!existsSync(join(proj, 'builder.lock.json')));
   });
 });

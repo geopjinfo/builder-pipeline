@@ -103,7 +103,7 @@ describe('REQ-2028 — the shipped text is pinned', () => {
     const kit = join(proj, 'node_modules', 'builder-pipeline');
     mkdirSync(kit, { recursive: true });
     cpSync(PACK, kit, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
+    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
     assert.equal(u.status, 0, `${u.stdout}${u.stderr}`);
     const r = pin.scan({ root: proj, tracked: walk(proj).filter((p) => !p.startsWith('node_modules/')) });
     assert.ok(r.scanned > 0);

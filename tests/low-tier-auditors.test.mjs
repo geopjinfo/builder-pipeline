@@ -84,7 +84,7 @@ describe('REQ-2080 — the registry key and the template (AC-2080a)', () => {
 describe('REQ-2080 — the Claude Code install with the key on (AC-2080b)', () => {
   test('red: the five seats render at haiku, the planner, builder and reviewer at sonnet, one line printed, personas untouched', () => {
     const p = project({ lowTier: { state: 'on', seats: LOW } });
-    const out = ok(cli(p, ['unpack', '--tool', 'claude-code']));
+    const out = ok(cli(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.match(out, /^low tier \(features\.lowTierAuditors\): standards-auditor, security-auditor, vuln-auditor, invariant-auditor, module-tester \(low=haiku for Claude Code\)$/m);
     for (const s of LOW) assert.equal(model(agent(p, s)), 'haiku', s);
     for (const s of KEPT) assert.equal(model(agent(p, s)), 'sonnet', s);
@@ -97,8 +97,8 @@ describe('REQ-2080 — off or absent, the install is byte-identical (AC-2080c)',
     const none = project();
     const off = project({ lowTier: { state: 'experimental-off', seats: LOW } });
     const on = project({ lowTier: { state: 'on', seats: LOW } });
-    for (const p of [none, off]) assert.doesNotMatch(ok(cli(p, ['unpack', '--tool', 'claude-code'])), /low tier \(features\.lowTierAuditors\)/);
-    ok(cli(on, ['unpack', '--tool', 'claude-code']));
+    for (const p of [none, off]) assert.doesNotMatch(ok(cli(p, ['unpack', '--assurance', '--tool', 'claude-code'])), /low tier \(features\.lowTierAuditors\)/);
+    ok(cli(on, ['unpack', '--assurance', '--tool', 'claude-code']));
     for (const s of [...LOW, ...KEPT]) {
       assert.equal(agent(off, s), agent(none, s), s);
       if (KEPT.includes(s)) assert.equal(agent(on, s), agent(none, s), s);
@@ -110,7 +110,7 @@ describe('REQ-2080 — off or absent, the install is byte-identical (AC-2080c)',
 describe('REQ-2080 — seats and models.low, then seat-models (AC-2080d)', () => {
   test('red: one seat in the list takes models.low; the rest keep --models strong; seat-models is in step and --tiers lists the tiers', () => {
     const p = project({ models: { low: 'claude-haiku-5-5' }, lowTier: { state: 'on', seats: ['vuln-auditor'] } });
-    const out = ok(cli(p, ['unpack', '--tool', 'claude-code', '--models', 'strong=claude-sonnet-5-5']));
+    const out = ok(cli(p, ['unpack', '--assurance', '--tool', 'claude-code', '--models', 'strong=claude-sonnet-5-5']));
     assert.match(out, /^low tier \(features\.lowTierAuditors\): vuln-auditor \(low=claude-haiku-5-5 for Claude Code\)$/m);
     assert.equal(model(agent(p, 'vuln-auditor')), 'claude-haiku-5-5');
     assert.equal(model(agent(p, 'standards-auditor')), 'claude-sonnet-5-5');
@@ -134,7 +134,7 @@ describe('REQ-2080 — seats and models.low, then seat-models (AC-2080d)', () =>
 describe('REQ-2080 — the Codex target (AC-2080e)', () => {
   test('red: the five TOML agents carry the codex low model; the builder carries no model line', () => {
     const p = project({ lowTier: { state: 'on', seats: LOW } });
-    const out = ok(cli(p, ['unpack', '--tool', 'codex', '--models', 'codex.low=gpt-5-mini']));
+    const out = ok(cli(p, ['unpack', '--assurance', '--tool', 'codex', '--models', 'codex.low=gpt-5-mini']));
     assert.match(out, /^low tier \(features\.lowTierAuditors\): .* \(low=haiku for Claude Code, codex low=gpt-5-mini\)$/m);
     const toml = (name) => readFileSync(join(p.proj, '.codex', 'agents', `${name}.toml`), 'utf8');
     for (const s of LOW) assert.match(toml(s), /^model = "gpt-5-mini"$/m, s);
@@ -145,7 +145,7 @@ describe('REQ-2080 — the Codex target (AC-2080e)', () => {
 describe('REQ-2080 — the key turned off after an install reads as drift (AC-2080f)', () => {
   test('red: seat-models exits 1 with one DRIFT line per moved seat; --write puts them back', () => {
     const p = project({ models: { strong: 'claude-sonnet-5-5', mid: 'claude-sonnet-5-5', low: 'claude-haiku-5-5' }, lowTier: { state: 'on', seats: LOW } });
-    ok(cli(p, ['unpack', '--tool', 'claude-code']));
+    ok(cli(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     ok(script(p));
     writeProfile(p, { models: { strong: 'claude-sonnet-5-5', mid: 'claude-sonnet-5-5', low: 'claude-haiku-5-5' }, lowTier: { state: 'experimental-off', seats: LOW } });
     const r = script(p);

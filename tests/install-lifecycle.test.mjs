@@ -47,7 +47,7 @@ const inBackup = (p, rel) => backups(p).some((d) => existsSync(join(p.proj, '.bu
 describe('I1 — upgrade over a release that removed a file', () => {
   test('red: a lock-matched leftover is reported stale; --prune backs it up, deletes it and drops it from the lock', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     const gone = '.claude/agents/docs-maintainer.md';
     assert.ok(lock(p).files[gone]);
     unlinkSync(join(p.kit, 'agents', 'docs-maintainer.md')); // the next release retired this persona
@@ -64,7 +64,7 @@ describe('I1 — upgrade over a release that removed a file', () => {
 
   test('red: a leftover edited since the kit wrote it is kept and named, even with --prune', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     const gone = '.claude/agents/docs-maintainer.md';
     writeFileSync(join(p.proj, ...gone.split('/')), `${read(p, gone)}\nour own note\n`);
     unlinkSync(join(p.kit, 'agents', 'docs-maintainer.md'));
@@ -78,7 +78,7 @@ describe('I2 — folder layout -> package', () => {
   test('red: kit-locked scripts/** copies are reported stale after the move, and --prune removes them', () => {
     const p = project();
     copyKit(join(p.proj, 'builder'));
-    ok(run(p, ['unpack', '--tool', 'claude-code'], join(p.proj, 'builder', 'cli.js')));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code'], join(p.proj, 'builder', 'cli.js')));
     assert.ok(lock(p).files['scripts/lib/profile.cjs'], 'the folder layout locks its scripts/ copies');
     rmSync(join(p.proj, 'builder'), { recursive: true, force: true });
     const up = ok(run(p, ['upgrade', '--tool', 'claude-code']));
@@ -93,7 +93,7 @@ describe('I2 — folder layout -> package', () => {
 describe('I3 — upgrade remembers the install flags', () => {
   test('red: tools, models and --no-extras are stored in the lock and are the upgrade defaults', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code', '--no-extras', '--models', 'strong=haiku']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras', '--models', 'strong=haiku']));
     const install = lock(p).install;
     assert.deepEqual(install.tools, ['claude-code']);
     assert.equal(install.noExtras, true);
@@ -107,7 +107,7 @@ describe('I3 — upgrade remembers the install flags', () => {
 
   test('red: an explicit flag overrides the stored default', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code', '--models', 'strong=haiku']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code', '--models', 'strong=haiku']));
     ok(run(p, ['upgrade', '--models', 'strong=sonnet']));
     assert.match(read(p, '.claude/agents/module-planner.md'), /^model: sonnet$/m);
     assert.equal(lock(p).install.models['claude-code'].strong, 'sonnet');
@@ -115,7 +115,7 @@ describe('I3 — upgrade remembers the install flags', () => {
 
   test('upgrade with no --tool and no tools in the lock still asks for --tool', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     const l = lock(p);
     delete l.install;
     writeFileSync(join(p.proj, 'builder.lock.json'), JSON.stringify(l));
@@ -128,8 +128,8 @@ describe('I3 — upgrade remembers the install flags', () => {
 describe('I4 + I8 — the shared pointer', () => {
   test('red: a second tool keeps the first tool in the shared pointer (unpack and upgrade)', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'codex']));
-    ok(run(p, ['unpack', '--tool', 'antigravity']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'codex']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'antigravity']));
     const text = read(p, SHARED_POINTER);
     assert.match(text, /\.codex\/agents\/` \(Codex\)/);
     assert.match(text, /\.agents\/agents\/` \(Antigravity\)/);
@@ -142,10 +142,10 @@ describe('I4 + I8 — the shared pointer', () => {
   test('red: a pointer appended to a CRLF file is written CRLF, and re-wired CRLF', () => {
     const p = project();
     writeFileSync(join(p.proj, SHARED_POINTER), '# Ours\r\n\r\nOur rules.\r\n');
-    ok(run(p, ['unpack', '--tool', 'codex']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'codex']));
     const lone = (t) => t.replace(/\r\n/g, '').includes('\n');
     assert.ok(!lone(read(p, SHARED_POINTER)), 'no bare LF after unpack');
-    ok(run(p, ['unpack', '--tool', 'antigravity']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'antigravity']));
     assert.ok(!lone(read(p, SHARED_POINTER)), 'no bare LF after the re-wire');
     assert.match(read(p, SHARED_POINTER), /^# Ours\r\n\r\nOur rules\.\r\n/);
   });
@@ -157,7 +157,7 @@ describe('I5 — a "both" choice moved to "kit"', () => {
     mkdirSync(join(p.proj, '.claude', 'skills', 'scaffold-module'), { recursive: true });
     writeFileSync(join(p.proj, '.claude', 'skills', 'scaffold-module', 'SKILL.md'), '---\nname: scaffold-module\ndescription: ours\n---\nOur scaffold.\n');
     ok(run(p, ['choices', 'set', 'skill:scaffold-module', 'both', '--by', 'tester']));
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     const renamed = '.claude/skills/builder-scaffold-module/SKILL.md';
     assert.ok(has(p, renamed));
     ok(run(p, ['choices', 'set', 'skill:scaffold-module', 'kit', '--by', 'tester']));
@@ -173,7 +173,7 @@ describe('I6 — uninstall', () => {
   test('red: --tool removes that tool\'s lock-matched files and its pointer; keeps edited and project-owned files', () => {
     const p = project();
     writeFileSync(join(p.proj, SHARED_POINTER), '# Ours\n\nOur rules.\n');
-    ok(run(p, ['unpack', '--tool', 'claude-code,codex']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code,codex']));
     const edited = '.codex/agents/module-planner.toml';
     writeFileSync(join(p.proj, ...edited.split('/')), `${read(p, edited)}\n# our tweak\n`);
     const dry = ok(run(p, ['uninstall', '--tool', 'codex', '--dry-run']));
@@ -195,7 +195,7 @@ describe('I6 — uninstall', () => {
 
   test('red: --all removes every lock-matched kit file, the vendored hook scripts and the pointer', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     ok(run(p, ['uninstall', '--all']));
     assert.ok(!has(p, '.claude/agents/module-planner.md'));
     assert.ok(!has(p, '.claude/hooks/kit'));
@@ -207,7 +207,7 @@ describe('I6 — uninstall', () => {
 
   test('uninstall with neither --tool nor --all is refused', () => {
     const p = project();
-    ok(run(p, ['unpack', '--tool', 'claude-code']));
+    ok(run(p, ['unpack', '--assurance', '--tool', 'claude-code']));
     const r = run(p, ['uninstall']);
     assert.equal(r.status, 1);
     assert.match(r.out, /--tool <list> or --all/);

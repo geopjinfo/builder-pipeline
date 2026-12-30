@@ -181,7 +181,7 @@ describe('REQ-2053 — the track playbooks', () => {
 describe('REQ-2054 — unpack --smart', () => {
   test('red: AC-2054a the router is the skill, the full playbook sits beside it, the lock says smart', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code', '--smart']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--smart']));
     assert.match(out, /smart: size first/);
     const skill = at(proj, '.claude/skills/build-module-pipeline/SKILL.md');
     assert.match(skill, /size first \(the smart router\)/);
@@ -198,7 +198,7 @@ describe('REQ-2054 — unpack --smart', () => {
   });
   test('red: AC-2054b upgrade repeats the smart install; upgrade --no-smart --force returns the full skill', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--smart']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--smart']));
     const up = ok(cli(proj, ['upgrade', '--tool', 'claude-code']));
     assert.match(up, /smart: size first/);
     assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /size first \(the smart router\)/);
@@ -211,20 +211,20 @@ describe('REQ-2054 — unpack --smart', () => {
   });
   test('red: AC-2054c the dotBuilder layout: the router playbook and full-pipeline.md beside it', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'generic', '--smart']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'generic', '--smart']));
     assert.match(at(proj, '.builder/playbooks/build-module-pipeline.md'), /size first \(the smart router\)/);
     assert.match(at(proj, '.builder/playbooks/full-pipeline.md'), /^## Run it$/m);
     assert.ok(has(proj, '.builder/playbooks/references/track-small.md'));
   });
   test('red: AC-2054d --smart with --tools pipeline and with --lean installs; --no-smart has no companion file (the default is smart since REQ-2071)', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code,generic', '--smart', '--lean', '--tools', 'pipeline']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code,generic', '--smart', '--lean', '--tools', 'pipeline']));
     assert.ok(has(proj, '.claude/skills/build-module-pipeline/full-pipeline.md'));
     assert.ok(has(proj, '.builder/playbooks/full-pipeline.md'));
     assert.equal(toolGroups.groupOf('.claude/skills/build-module-pipeline/full-pipeline.md'), 'pipeline');
     assert.equal(toolGroups.groupOf('.builder/playbooks/full-pipeline.md'), 'pipeline');
     const plain = project();
-    ok(cli(plain, ['unpack', '--tool', 'claude-code', '--no-smart']));
+    ok(cli(plain, ['unpack', '--assurance', '--tool', 'claude-code', '--no-smart']));
     assert.equal(has(plain, '.claude/skills/build-module-pipeline/full-pipeline.md'), false);
     assert.equal(lock(plain).install.smart, false);
     assert.match(at(plain, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
@@ -234,7 +234,7 @@ describe('REQ-2054 — unpack --smart', () => {
 describe('REQ-2055 — prefix-check on a smart install', () => {
   test('red: AC-2055a the prefix is the pointer block and the router; the full playbook is loaded on demand', () => {
     const smart = project();
-    ok(cli(smart, ['unpack', '--tool', 'claude-code', '--smart', '--lean']));
+    ok(cli(smart, ['unpack', '--assurance', '--tool', 'claude-code', '--smart', '--lean']));
     const j = prefix.measure({ root: smart, tool: 'claude-code' });
     assert.equal(j.ok, true);
     assert.equal(j.smart, true);
@@ -243,7 +243,7 @@ describe('REQ-2055 — prefix-check on a smart install', () => {
     assert.ok(j.groups.references.files.some((f) => f.path.endsWith('/track-small.md')));
     assert.match(prefix.render(j).join('\n'), /^smart: the skill is the router/m);
     const full = project();
-    ok(cli(full, ['unpack', '--tool', 'claude-code', '--lean', '--no-smart']));
+    ok(cli(full, ['unpack', '--assurance', '--tool', 'claude-code', '--lean', '--no-smart']));
     const k = prefix.measure({ root: full, tool: 'claude-code' });
     assert.equal(k.smart, false);
     assert.ok(k.prefixBytes > 4 * j.prefixBytes, `full ${k.prefixBytes} against smart ${j.prefixBytes}`);

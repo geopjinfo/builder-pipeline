@@ -192,7 +192,7 @@ describe('every shipped file gives install-neutral commands', () => {
     const kit = join(proj, 'node_modules', 'builder-pipeline');
     mkdirSync(kit, { recursive: true });
     cpSync(PACK, kit, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'all', '--experimental'], { cwd: proj, encoding: 'utf8' });
+    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'all', '--experimental'], { cwd: proj, encoding: 'utf8' });
     assert.equal(u.status, 0, `${u.stdout}${u.stderr}`);
     const hits = [];
     const scanDir = (dir) => {

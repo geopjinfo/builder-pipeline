@@ -33,7 +33,9 @@ That is the whole setup prompt. Everything else is in the `builder-init` skill.
      the kit's renamed `builder-<name>`) with reasons;
    - waits for your confirm, then records each answer with `npx --no-install builder-pipeline choices set …` into
      `builder.choices.json` — so a later `upgrade` never undoes them;
-   - installs (`npx --no-install builder-pipeline unpack`), verifies (`npx --no-install builder-pipeline verify`), and runs the persona detector
+   - asks which install you want: **plain** (the default: one conventions block of at most 12 lines in your
+     instruction file and `PIPELINE_PROFILE.md`) or the **pipeline** (`--assurance`: personas, skills, hooks copied
+     and never armed, ledgers); then installs (`npx --no-install builder-pipeline unpack [--assurance]`), verifies (`npx --no-install builder-pipeline verify`), and runs the persona detector
      (`persona-detect`).
 
    Your own items win by default. Anything that could clash and that you did not decide is **skipped**, not

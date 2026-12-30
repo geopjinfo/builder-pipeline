@@ -42,7 +42,7 @@ describe('an undecided clash is skipped and reported', () => {
   test('red: a same-name project skill is left alone, reported, and not locked; the rest installs', () => {
     const root = project();
     write(root, SKILL, OURS);
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     assert.equal(read(root, SKILL), OURS);
     assert.match(r.out, /skipped \(undecided clash\): skill:orchestrator/);
@@ -55,7 +55,7 @@ describe('an undecided clash is skipped and reported', () => {
     const root = project();
     const planner = read(PACK, 'agents/module-planner.md');
     write(root, '.claude/agents/our-planner.md', planner.replace(/^name: module-planner$/m, 'name: our-planner'));
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /skipped \(undecided clash\): agent:module-planner/);
     assert.ok(!existsSync(join(root, '.claude/agents/module-planner.md')));
@@ -63,7 +63,7 @@ describe('an undecided clash is skipped and reported', () => {
 
   test('red: upgrade skips it too — a clash is not overwritten by the kit\'s authority', () => {
     const root = project();
-    assert.equal(run(root, ['unpack', '--tool', 'claude-code', '--no-extras']).status, 0);
+    assert.equal(run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']).status, 0);
     write(root, '.claude/skills/our-orch/SKILL.md', read(root, SKILL).replace(/^name: orchestrator$/m, 'name: our-orch'));
     const r = run(root, ['upgrade', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
@@ -73,7 +73,7 @@ describe('an undecided clash is skipped and reported', () => {
   test('red: an invalid builder.choices.json stops the install before anything is written', () => {
     const root = project();
     write(root, 'builder.choices.json', '{ "version": 9 }');
-    const r = run(root, ['unpack', '--tool', 'claude-code']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 1);
     assert.match(r.out, /builder\.choices\.json is invalid/);
     assert.deepEqual(readdirSync(root).sort(), ['builder', 'builder.choices.json']);
@@ -85,7 +85,7 @@ describe('a recorded choice is applied', () => {
     const root = project();
     write(root, SKILL, OURS);
     choose(root, 'skill:orchestrator', 'keep');
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.match(r.out, /kept project's \(tester, .*\): skill:orchestrator not installed/);
     assert.equal(read(root, SKILL), OURS);
     assert.doesNotMatch(r.out, /undecided clashes/);
@@ -95,7 +95,7 @@ describe('a recorded choice is applied', () => {
     const root = project();
     write(root, SKILL, OURS);
     choose(root, 'skill:orchestrator', 'kit');
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     assert.equal(read(root, SKILL), read(PACK, 'skills/orchestrator.md'));
     const backups = readdirSync(join(root, '.builder')).filter((d) => d.startsWith('backup-'));
@@ -108,7 +108,7 @@ describe('a recorded choice is applied', () => {
     const root = project();
     write(root, SKILL, OURS);
     choose(root, 'skill:orchestrator', 'both');
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     assert.equal(read(root, SKILL), OURS);
     const renamed = read(root, '.claude/skills/builder-orchestrator/SKILL.md');
@@ -121,7 +121,7 @@ describe('a recorded choice is applied', () => {
     const root = project();
     write(root, '.codex/agents/repo-auditor.toml', 'name = "repo-auditor"\ndescription = "ours"\ndeveloper_instructions = "ours"\n');
     choose(root, 'agent:repo-auditor', 'both');
-    const r = run(root, ['unpack', '--tool', 'codex', '--extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'codex', '--extras']);
     assert.equal(r.status, 0, r.out);
     assert.match(read(root, '.codex/agents/builder-repo-auditor.toml'), /^name = "builder-repo-auditor"$/m);
     assert.match(read(root, '.codex/agents/repo-auditor.toml'), /description = "ours"/);
@@ -130,7 +130,7 @@ describe('a recorded choice is applied', () => {
   test('a skipped pipeline skill takes its references with it — nothing lands in the project\'s folder', () => {
     const root = project();
     write(root, '.claude/skills/build-module-pipeline/SKILL.md', '---\nname: build-module-pipeline\ndescription: ours\n---\n');
-    assert.equal(run(root, ['unpack', '--tool', 'claude-code', '--no-extras']).status, 0);
+    assert.equal(run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']).status, 0);
     assert.ok(!existsSync(join(root, '.claude/skills/build-module-pipeline/references')));
   });
 });

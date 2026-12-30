@@ -346,7 +346,7 @@ describe('the key file is never in a lock or an upgrade backup (REQ-1004)', () =
     const home = join(proj, '.accounts-home');
     const env = { ...process.env, BUILDER_NO_BASH_CAP: '1', BUILDER_ACCOUNTS_HOME: home };
     const cli = (args, input) => spawnSync(process.execPath, [join(kit, 'cli.js'), ...args], { cwd: proj, encoding: 'utf8', env, input });
-    assert.equal(cli(['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(cli(['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     assert.equal(cli(['accounts', 'add', 'alpha', '--worker', 'claude-code', '--pays', 'api-key']).status, 0);
     const value = fakeKey('hotel');
     assert.equal(cli(['accounts', 'key', 'alpha'], value).status, 0);

@@ -249,13 +249,13 @@ describe('REQ-2017 — the report template', () => {
     const kit = join(proj, 'node_modules', 'builder-pipeline');
     mkdirSync(kit, { recursive: true });
     cpSync(PACK, kit, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-    const r = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const installed = join(proj, 'specs', 'module-report.template.md');
     assert.ok(existsSync(installed), 'specs/module-report.template.md was not installed');
     assert.match(readFileSync(installed, 'utf8'), /^Track: /);
     writeFileSync(installed, 'Track: mine\nPhases: mine\n');
-    const again = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
+    const again = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
     assert.equal(again.status, 0, again.stdout + again.stderr);
     assert.equal(readFileSync(installed, 'utf8'), 'Track: mine\nPhases: mine\n', 'a project-owned template was rewritten');
   });

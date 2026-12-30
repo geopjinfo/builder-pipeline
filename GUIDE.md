@@ -105,7 +105,9 @@ flowchart LR
     ADD -->|"new bounded context"| FULL["FULL"]
 ```
 
-**Size first (smart mode, the default install since 27 December 2026; EXPERIMENTS §31):** the installed skill is a short router. It runs
+**Size first (smart mode, the assurance mode's default since 27 December 2026; EXPERIMENTS §31):** since 2.4.0 the pipeline
+installs with `unpack --assurance`; the plain install, one conventions block and the profile, is the default (EXPERIMENTS §33).
+In the assurance mode the installed skill is a short router. It runs
 `npx --no-install builder-pipeline run size-task --brief <file>` on the brief, which prints `SIZE: <track> — <reason>` and the one playbook to
 read: `references/track-small.md` (SOLO, SMALL), `references/track-medium.md` (MEDIUM), `references/track-fix.md` (FIX: a
 verified finding list), `references/track-additive.md` (ADDITIVE: the planner only for an open decision, one auditor) or

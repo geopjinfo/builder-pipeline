@@ -32,7 +32,7 @@ function installed(extra = []) {
   const root = mkdtempSync(join(tmpdir(), 'adapters-'));
   temps.push(root);
   cpSync(PACK, join(root, 'builder'), { recursive: true, filter: (src) => !/[\\/](?:\.git|node_modules)(?:[\\/]|$)/.test(src) });
-  const r = spawnSync(process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', '--no-extras', ...extra], {
+  const r = spawnSync(process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code', '--no-extras', ...extra], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, BUILDER_NO_BASH_CAP: '1' },

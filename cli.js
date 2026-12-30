@@ -156,6 +156,17 @@ let LEAN = false;
  */
 let SMART = true;
 const FULL_PLAYBOOK = 'full-pipeline.md';
+/**
+ * The install mode (specs/plain-default.spec.md REQ-2100, D244). `plain` (the default since 2.4.0): one conventions
+ * block of at most 12 lines in the tool's instruction file, PIPELINE_PROFILE.md for the project facts, the lock, and
+ * nothing else. `assurance` (`--assurance`): the kit as 2.3.0 installed it — the router, the personas, the hooks
+ * (copied, never armed), the ledgers, the templates. Recorded in the lock as `install.mode`; a lock without it reads
+ * as assurance (REQ-2102: no install loses a file without a flag). `--tools`, `--lean`, `--smart`, `--no-smart`,
+ * `--extras`, `--experimental` and `--models` imply assurance.
+ */
+let PLAIN = true;
+const PLAIN_MAX_LINES = 12;
+const PLAIN_MAX_BYTES = 1200;
 /** `--tools`: the sorted tool groups to install, or null for every group (no filter: the install is unchanged). */
 let TOOL_GROUPS = null;
 /** `--scan` (REQ-2078): run the skill scanners on PATH after the install — 'advisory' (exit 0), 'strict' (exit 1 on a finding), or null. Never recorded in the lock. */
@@ -192,7 +203,7 @@ const log = (tag, p) => console.log(`${tag.padEnd(15)}${p}`);
  * the set unpack installs.
  */
 let MODE = 'unpack';
-const UPGRADE = { stamp: null, seen: new Set(), counts: { updated: 0, added: 0, unchanged: 0, 'kept-project-owned': 0, 'kept (by hand)': 0, 'kept (local edit)': 0, 'stale (removed from the kit)': 0, 'kept (outside the tool groups)': 0, pruned: 0, 'removed (choice is no longer both)': 0 } };
+const UPGRADE = { stamp: null, seen: new Set(), counts: { updated: 0, added: 0, unchanged: 0, 'kept-project-owned': 0, 'kept (by hand)': 0, 'kept (local edit)': 0, 'stale (removed from the kit)': 0, 'kept (outside the tool groups)': 0, 'kept (outside the install mode)': 0, pruned: 0, 'removed (choice is no longer both)': 0 } };
 /** --prune: an upgrade backs up and deletes the lock-matched files the kit no longer installs (leftovers() below). */
 let PRUNE = false;
 /**
@@ -232,7 +243,7 @@ const lockKey = (dst) => posixPath(dst);
  * the lock does not list into a "foreign" clash (legacyInstall). The first unpack/upgrade drops the mark.
  */
 /**
- * `install` records how the project installed the kit — { tools, models (the --models overrides), noExtras,
+ * `install` records how the project installed the kit — { tools, mode (plain or assurance), models (the --models overrides), noExtras,
  * experimental, lean, toolGroups (the --tools groups; absent = all) } — so `upgrade` repeats the same install without the flags being typed again (explicit flags still
  * override), and a pointer file several tools share speaks for every tool installed, not only the latest command's.
  * A write that names no record (bootstrap) keeps the one already there.
@@ -251,7 +262,7 @@ function writeLock({ bootstrap = false, install = null } = {}) {
 }
 function installRecord() {
   const models = Object.fromEntries(Object.entries(MODEL_OVERRIDES).filter(([, m]) => Object.keys(m).length));
-  const record = { tools: [...POINTER_TOOLS].sort(), models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL, lean: LEAN, smart: SMART };
+  const record = { tools: [...POINTER_TOOLS].sort(), mode: PLAIN ? 'plain' : 'assurance', models, noExtras: NO_EXTRAS, experimental: EXPERIMENTAL, lean: LEAN, smart: SMART };
   // Absent = every group, so a lock from before --tools reads as the full install it was.
   if (TOOL_GROUPS) record.toolGroups = TOOL_GROUPS.slice();
   return record;
@@ -347,6 +358,16 @@ function leftovers(tools) {
       continue;
     }
     if (MODE !== 'upgrade') continue;
+    // Narrowing to the plain mode (REQ-2102): every kit file the lock lists is outside it; --prune alone deletes.
+    if (PLAIN) {
+      if (!matches) say('kept (local edit)', key, 'outside the plain install, and changed since the kit wrote it — delete it by hand if unwanted');
+      else if (PRUNE) {
+        removeKitFile(key);
+        LOCK.drop.add(key);
+        say('pruned', key, 'outside the plain install; backed up first');
+      } else say('kept (outside the install mode)', key, 'not in the plain install — re-run with --prune to back it up and delete it, or upgrade --assurance to keep the kit');
+      continue;
+    }
     // Narrowing with --tools (DL-8): a locked file outside the selected groups is a deletion only --prune performs.
     if (TOOL_GROUPS && !inToolGroups(key)) {
       if (!matches) say('kept (local edit)', key, 'outside the selected tool groups, and changed since the kit wrote it — delete it by hand if unwanted');
@@ -787,6 +808,38 @@ ${MARKER_END}`;
   return pointerFrame(tool, kitPaths(body));
 }
 
+/**
+ * The plain block (REQ-2101, D244): the conventions file a developer keeps, and nothing of the pipeline. The public
+ * bed measured plain Claude Code with such a file at 85 to 96 percent of tasks resolved at one run; the kit adds the
+ * plan, the tests, the audit and the record at 1.2 to 1.4 times the cost, so the block names where that is and
+ * stops. At most PLAIN_MAX_LINES lines between the markers and PLAIN_MAX_BYTES bytes. `upgrade` renders it again from
+ * the profile, so a typecheck command filled in later reaches the block.
+ */
+function plainBlock(tool) {
+  let typecheck = null;
+  try {
+    const t = profileLib().load(CWD).settings?.commands?.typecheck;
+    if (typeof t === 'string' && t.trim()) typecheck = t.trim();
+  } catch (_) {
+    /* no profile yet: the rule stands in words */
+  }
+  const tests = typecheck ? `Run the project's tests and \`${typecheck}\` before you finish.` : "Run the project's tests and its typecheck before you finish.";
+  const body = `${MARKER}
+## Conventions (builder kit, plain install)
+- ${tests}
+- Write a test for every behaviour you add or fix. Weaken no existing test to make it pass.
+- Add no dependency.
+- Keep the existing code style: small functions, no comments that restate the code, no TODO markers.
+- Commits and PRs carry human authors only: no \`Co-Authored-By:\` trailer for an AI agent, no "Generated with" line.
+- Project facts are in \`PIPELINE_PROFILE.md\` (repo root).
+- A change that needs a plan, tests first, an audit and a record: \`node builder/cli.js upgrade --assurance\` installs the pipeline.
+${MARKER_END}`;
+  const block = kitPaths(body);
+  const inner = block.slice(block.indexOf(MARKER) + MARKER.length, block.indexOf(MARKER_END)).split('\n').filter((l) => l.trim()).length;
+  if (inner > PLAIN_MAX_LINES || Buffer.byteLength(block) > PLAIN_MAX_BYTES) die(`plain block over its cap: ${inner} lines, ${Buffer.byteLength(block)} bytes (REQ-2101)`);
+  return pointerFrame(tool, block);
+}
+
 function pointerFrame(tool, body) {
   if (TOOLS[tool].mdc) {
     return `---
@@ -803,6 +856,14 @@ ${body}`;
 function installTool(tool) {
   const t = TOOLS[tool];
   console.log(`\n[${tool}] ${t.label}`);
+  if (PLAIN) {
+    // REQ-2100: the plain mode writes the block and nothing else for the tool; the kit's files stay in the package.
+    console.log('mode: plain — one conventions block in the instruction file, PIPELINE_PROFILE.md for the project facts, nothing else (--assurance installs the pipeline)');
+    if (tool === 'codex') console.log('codex: the kit on Codex measured a solve-rate gain over bare Codex (builder/EXPERIMENTS.md §33); --assurance installs it');
+    wirePointer(t.pointer, plainBlock(tool), Boolean(t.mdc));
+    return;
+  }
+  console.log('mode: assurance — the pipeline: personas, skills, hooks (copied, never armed), ledgers and templates');
   const references = filesUnder(path.join('skills', 'references'));
   if (t.style === 'native') {
     const a = ADAPTERS[tool];
@@ -881,6 +942,12 @@ function installTool(tool) {
 }
 
 function installCommon(tools = []) {
+  if (PLAIN) {
+    // REQ-2100: the project facts file alone; no ledger, no template, no script copy, no .gitignore line.
+    console.log('\n[common] profile');
+    copyIfAbsent(path.join(KIT, 'PIPELINE_PROFILE.template.md'), 'PIPELINE_PROFILE.md', 'project');
+    return;
+  }
   console.log('\n[common] ledgers + profile');
   /**
    * The installer honours §16 `paths` like every other reader — it was the last one that did not.
@@ -1051,7 +1118,15 @@ function cmdUnpack(tools) {
     choicesLib.write(CWD, choicesLib.empty());
     log('wrote:', `${choicesLib.FILE} (no clashes to decide)`);
   }
-  if (DRY || TOOL_GROUPS) for (const line of groupTallyLines()) console.log(line);
+  if (!PLAIN && (DRY || TOOL_GROUPS)) for (const line of groupTallyLines()) console.log(line);
+  if (PLAIN) {
+    console.log(kitPaths(`\n${DRY ? 'Dry run — nothing written.' : 'Unpacked (plain).'} Next steps:
+  1. Open builder/DISCOVERY.md in your AI agent → it fills PIPELINE_PROFILE.md (incl. §16 commands) from
+     THIS project's docs; the block's typecheck line reads §16 on the next upgrade.
+  2. node builder/cli.js verify
+  3. For a change that needs a plan, tests first, an audit and a record: node builder/cli.js upgrade --assurance`));
+    return scanInstall(tools);
+  }
   console.log(`\n${DRY ? 'Dry run — nothing written.' : 'Unpacked.'}${EXPERIMENTAL ? ' Experimental files included.' : ''} Next steps:
   1. Open builder/DISCOVERY.md in your AI agent → it fills PIPELINE_PROFILE.md (incl. §16 settings) from
      THIS project's docs (not the kit's source project).
@@ -1106,9 +1181,10 @@ function cmdUpgrade(tools) {
   const backups = path.join('.builder', `backup-${UPGRADE.stamp}`);
   const stale = c['stale (removed from the kit)'];
   const outside = c['kept (outside the tool groups)'];
+  const outsideMode = c['kept (outside the install mode)'];
   const removed = c.pruned + c['removed (choice is no longer both)'];
-  console.log(`\n${DRY ? 'Dry run — nothing written. Would be: ' : 'Upgraded: '}${c.updated} updated, ${c.added} added, ${c.unchanged} unchanged, ${c['kept-project-owned']} kept-project-owned${c['kept (by hand)'] ? `, ${c['kept (by hand)']} to re-wire by hand` : ''}${c['kept (local edit)'] ? `, ${c['kept (local edit)']} kept (local edit — see above; --force overwrites)` : ''}${stale ? `, ${stale} stale (removed from the kit — --prune deletes them)` : ''}${outside ? `, ${outside} kept outside the tool groups (--prune deletes them)` : ''}${removed ? `, ${removed} removed` : ''}.`);
-  if (DRY || TOOL_GROUPS) for (const line of groupTallyLines()) console.log(line);
+  console.log(`\n${DRY ? 'Dry run — nothing written. Would be: ' : 'Upgraded: '}${c.updated} updated, ${c.added} added, ${c.unchanged} unchanged, ${c['kept-project-owned']} kept-project-owned${c['kept (by hand)'] ? `, ${c['kept (by hand)']} to re-wire by hand` : ''}${c['kept (local edit)'] ? `, ${c['kept (local edit)']} kept (local edit — see above; --force overwrites)` : ''}${stale ? `, ${stale} stale (removed from the kit — --prune deletes them)` : ''}${outside ? `, ${outside} kept outside the tool groups (--prune deletes them)` : ''}${outsideMode ? `, ${outsideMode} kept outside the plain install (--prune deletes them; upgrade --assurance keeps the kit)` : ''}${removed ? `, ${removed} removed` : ''}.`);
+  if (!PLAIN && (DRY || TOOL_GROUPS)) for (const line of groupTallyLines()) console.log(line);
   if (c.updated > 0 || removed > 0) console.log(DRY ? `Each updated file would be backed up first under ${backups}/.` : `Every overwritten file was backed up first under ${backups}/ (same relative path) — delete it once satisfied; it is not ignored by git.`);
   console.log(`Next steps:
   1. Read builder/CHANGELOG.md for what changed since your last release, and diff your project-owned files
@@ -1268,8 +1344,11 @@ function cmdVerify() {
    * install has no personas by design. `groups` names the group(s) a check's files belong to; none = always checked.
    */
   const installed = lockMeta().install && Array.isArray(lockMeta().install.toolGroups) ? lockMeta().install.toolGroups : null;
+  // REQ-2102: a plain install has the profile and the block alone; the pipeline checks are SKIP there, not FAIL.
+  const plain = Boolean(lockMeta().install) && lockMeta().install.mode === 'plain';
   const inGroups = (...gs) => !installed || gs.some((x) => x === toolGroups.CORE || installed.includes(x));
   const check = (ok, msg, ...gs) => {
+    if (plain && gs.length) return console.log(`  SKIP  ${msg} (plain install)`);
     if (gs.length && !inGroups(...gs)) return console.log(`  SKIP  ${msg} (not in the tool groups: ${installed.join(', ')})`);
     console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${msg}`);
     if (!ok) fail++;
@@ -1283,10 +1362,13 @@ function cmdVerify() {
   const { boards: boardsDir, registry: registryFile, decisions: decisionsFile } = ledgerPaths();
 
   console.log('Install:');
+  console.log(`  info  mode: ${lockMeta().install ? (plain ? 'plain' : 'assurance') : 'assurance (no mode in the lock)'}`);
   console.log(`  info  tool groups: ${installed ? `${installed.join(', ')} (${LOCK_FILE})` : 'all'}`);
+  // The ledgers, the scripts and .gitignore are the assurance mode's (the `ledgers` group is a label for SKIP alone).
+  const L = toolGroups.CORE;
   check(fs.existsSync(profileAbs), 'PIPELINE_PROFILE.md exists at repo root');
-  check(fs.existsSync(path.join(CWD, boardsDir, 'README.md')), `${boardsDir}/README.md (board rules) exists (paths.boards)`);
-  check(fs.existsSync(path.join(CWD, registryFile)), `${registryFile} exists (paths.registry)`);
+  check(fs.existsSync(path.join(CWD, boardsDir, 'README.md')), `${boardsDir}/README.md (board rules) exists (paths.boards)`, L);
+  check(fs.existsSync(path.join(CWD, registryFile)), `${registryFile} exists (paths.registry)`, L);
   /**
    * A ledger has exactly one home, and the checkers cannot see the other one.
    *
@@ -1311,6 +1393,7 @@ function cmdVerify() {
     twins.length === 0
       ? 'no ledger left at a default path that §16 moved'
       : `left at a default path that §16 moved: ${twins.map(([, file, configured, key]) => `${file} (${key} says "${configured}")`).join(', ')} — a second, unreconciled ledger the checkers cannot see; move any content into the §16 copy, then delete it`,
+    L,
   );
   // Where the scripts are for this layout: the package's scripts/ or the project's copies (labels name it).
   const sh = posixPath(path.relative(CWD, SCRIPTS_HOME)) || 'scripts';
@@ -1331,9 +1414,9 @@ function cmdVerify() {
   const checkers = ['features.mjs', 'claims-check.mjs', 'output-check.mjs', 'handoff-pack.mjs', 'handoff-check.mjs', 'ledger-row.mjs', path.join('lib', 'profile.cjs')]
     .filter((s) => inGroups(toolGroups.groupOf(`scripts/${posixPath(s)}`)));
   const missing = checkers.filter((s) => !fs.existsSync(path.join(SCRIPTS_HOME, s)));
-  check(missing.length === 0, `checkers installed (${sh}/{${checkers.map(posixPath).join(',')}})${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
+  check(missing.length === 0, `checkers installed (${sh}/{${checkers.map(posixPath).join(',')}})${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`, L);
   const gi = path.join(CWD, '.gitignore');
-  check(fs.existsSync(gi) && /^\.pipeline\/?$/m.test(fs.readFileSync(gi, 'utf8')), '.pipeline/ gitignored');
+  check(fs.existsSync(gi) && /^\.pipeline\/?$/m.test(fs.readFileSync(gi, 'utf8')), '.pipeline/ gitignored', L);
   // REQ-1108: gateway policy drift, advisory only (the diff `accounts policy dry-run` would print, read from the applied
   // marker, no network, nothing written). The exit code is unchanged by it.
   try {
@@ -1809,6 +1892,11 @@ function main() {
                                         models.strong / models.mid, else sonnet for both seat tiers, unless --models says otherwise)
       [--tools <group list|all>]        one tool group or several: spec, audit, orchestrator, hooks, evals, pipeline, hygiene (default all;
                                         the core files come with any group; upgrade repeats what builder.lock.json recorded)
+      [--assurance|--plain]             plain (the default): one conventions block of at most 12 lines in the tool's instruction file,
+                                        PIPELINE_PROFILE.md and the lock, nothing else; --assurance installs the pipeline (personas,
+                                        skills, hooks copied and never armed, ledgers, templates); recorded in builder.lock.json,
+                                        upgrade repeats it (a lock from before 2.4.0 reads as assurance); --tools, --lean, --smart,
+                                        --extras, --experimental and --models imply --assurance; upgrade --plain --prune removes the kit files
       [--lean|--no-lean]                the pipeline group with a short pointer block (at most 12 lines) in place of the full one;
                                         recorded in builder.lock.json, upgrade repeats it; --tools beside it names the groups
       [--smart|--no-smart]              size first (the default): a short router skill that runs size-task on the brief and loads one track
@@ -1840,7 +1928,8 @@ function main() {
   other
     run [<script> [args]] | targets | --version
 
-  e.g. node builder/cli.js unpack --tool claude-code,codex
+  e.g. node builder/cli.js unpack --tool claude-code,codex            (plain: the conventions block and the profile)
+       node builder/cli.js unpack --tool claude-code --assurance       (the pipeline)
        node builder/cli.js unpack --tool claude-code --tools audit   (the review and audit gates alone)
        node builder/cli.js upgrade --dry-run   (repeats the --tool/--tools/--models/--extras/--experimental builder.lock.json recorded)`);
     process.exit(cmd ? 1 : 0);
@@ -1861,6 +1950,14 @@ function main() {
   if (argv.includes('--smart')) SMART = true;
   else if (argv.includes('--no-smart')) SMART = false;
   else if (cmd === 'upgrade' && recorded) SMART = recorded.smart === true;
+  // --assurance / --plain (REQ-2100, REQ-2102): typed, it wins; upgrade without it repeats the lock (a lock without
+  // `mode` is an assurance install); unpack is plain. A flag that only the kit install reads implies --assurance.
+  const implying = ['--tools', '--lean', '--smart', '--no-smart', '--extras', '--experimental', '--models'].filter((f) => argv.includes(f));
+  if (argv.includes('--plain') && implying.length) die(`--plain installs no tool group, skill or persona: drop --plain or ${implying.join(', ')}`);
+  if (argv.includes('--assurance') || implying.length) PLAIN = false;
+  else if (argv.includes('--plain')) PLAIN = true;
+  // An upgrade target is a kit install unless its lock says plain (an install from before the lock has no record).
+  else if (cmd === 'upgrade') PLAIN = Boolean(recorded) && recorded.mode === 'plain';
   // --scan (REQ-2078): typed on this command only; nothing is recorded, upgrade without it scans nothing.
   try {
     SCAN = require('./cli/scan.cjs').modeOf(argv);

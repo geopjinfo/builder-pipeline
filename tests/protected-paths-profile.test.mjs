@@ -167,7 +167,7 @@ describe('package mode: the installed hook reads §16 with node_modules gone', (
     const kit = join(proj, 'node_modules', 'builder-pipeline');
     mkdirSync(kit, { recursive: true });
     cpSync(PACK, kit, { recursive: true, filter: (src) => !/[\\/](?:\.git|tests|node_modules)(?:[\\/]|$)/.test(`/${relative(PACK, src)}`) });
-    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
+    const u = spawnSync(process.execPath, [join(kit, 'cli.js'), 'unpack', '--assurance', '--tool', 'claude-code'], { cwd: proj, encoding: 'utf8' });
     assert.equal(u.status, 0, `${u.stdout}${u.stderr}`);
     const installed = join(proj, '.claude', 'hooks', 'protected-paths.cjs');
     assert.ok(existsSync(installed));

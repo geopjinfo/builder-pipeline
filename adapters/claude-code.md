@@ -12,7 +12,8 @@ say, line by line, what each item becomes without this harness.
 
 ## File placement
 
-`npx --no-install builder-pipeline unpack --tool claude-code --dry-run` prints every destination. It is the
+`npx --no-install builder-pipeline unpack --tool claude-code --assurance --dry-run` prints every destination (the
+plain default writes the conventions block of REQ-2101 and `PIPELINE_PROFILE.md` alone). It is the
 authority if this table and the CLI ever disagree.
 
 | Kit file | Target |
@@ -54,7 +55,8 @@ but without the frontmatter transform.
 3. **Skills routing.** Agents reference skills by name; Claude Code resolves them once installed.
    Optionally add `skills: [scaffold-module]` to `module-builder.md` and
    `skills: [module-readiness-check]` to `module-reviewer.md` so they preload.
-4. **CLAUDE.md** — done by `unpack`: it appends the pointer block between the `builder-kit:pipeline`
+4. **CLAUDE.md** — done by `unpack`: it appends the pointer block (the plain conventions block, or with
+   `--assurance` the pipeline block) between the `builder-kit:pipeline`
    markers and leaves the rest of the file byte for byte. Check it is there; do not paste a second copy.
 5. **.gitignore** — done by `unpack`: it appends `.pipeline/` and `<paths.logs>/bash/` (the output cap's
    logs) when they are not listed yet. Add the rest of your `paths.logs` directory by hand if it should

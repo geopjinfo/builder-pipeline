@@ -96,7 +96,7 @@ describe('adopter dogfood — a Python service with every optional feature off',
   after(() => rmSync(root, { recursive: true, force: true }));
 
   test('unpack installs the checkers, the libs they require and the oracle adapters — and no experimental file', () => {
-    const r = run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']);
+    const r = run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     for (const f of ['scripts/features.mjs', 'scripts/claims-check.mjs', 'scripts/output-check.mjs', 'scripts/handoff-pack.mjs', 'scripts/lib/profile.cjs', 'scripts/lib/session-usage.cjs', 'scripts/lib/page-docs.cjs', 'scripts/oracles/openapi3.cjs', '.agents/skills/build-module-pipeline/references/review-template.md']) {
       assert.ok(existsSync(join(root, f)), `not installed: ${f}`);
@@ -185,7 +185,7 @@ describe('adopter dogfood — a Python service with every optional feature off',
     try {
       copyPack(cc);
       writeFileSync(join(cc, 'PIPELINE_PROFILE.md'), readFileSync(SAMPLE_PROFILE, 'utf8'));
-      const r = run(cc, ['builder/cli.js', 'unpack', '--tool', 'claude-code', '--no-extras', '--experimental']);
+      const r = run(cc, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code', '--no-extras', '--experimental']);
       assert.equal(r.status, 0, r.out);
       const agent = (name) => readFileSync(join(cc, '.claude', 'agents', `${name}.md`), 'utf8');
       assert.match(agent('module-reviewer'), /^tools: Read, Grep, Glob, Bash, Write$/m);
@@ -222,7 +222,7 @@ describe('adopter dogfood — a host that declares "type": "module"', () => {
   after(() => rmSync(esm, { recursive: true, force: true }));
 
   test('the CLI runs and installs the hooks as .cjs', () => {
-    const r = run(esm, ['builder/cli.js', 'unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(esm, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     assert.doesNotMatch(r.out, /require is not defined/);
     for (const hook of HOOKS) assert.ok(existsSync(join(esm, '.claude', 'hooks', hook)), hook);
@@ -276,7 +276,7 @@ describe('ledgers follow §16 paths, and an empty board set is not a pass', () =
       .replace('"decisions": "DECISIONS.md"', `"decisions": "${DECISIONS}"`);
     assert.notEqual(profile, readFileSync(SAMPLE_PROFILE, 'utf8'), 'the sample profile no longer carries the default paths this test rewrites');
     writeFileSync(join(root, 'PIPELINE_PROFILE.md'), profile);
-    const r = run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']);
+    const r = run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']);
     assert.equal(r.status, 0, r.out);
   });
   after(() => rmSync(root, { recursive: true, force: true }));
@@ -300,7 +300,7 @@ describe('ledgers follow §16 paths, and an empty board set is not a pass', () =
    * unreconciled truth that every checker read past, because the checkers read §16.
    */
   test('re-running unpack (the upgrade path) does not re-create the ledgers at the defaults', () => {
-    const again = run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']);
+    const again = run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']);
     assert.equal(again.status, 0, again.out);
     assert.ok(!existsSync(join(root, 'tasks', 'README.md')), 'unpack re-created the default boards dir beside the §16 one');
     assert.ok(!existsSync(join(root, 'DEFERRED_TASKS.md')), 'unpack re-created a blank registry at the root beside the §16 one');
@@ -347,7 +347,7 @@ describe('ledgers follow §16 paths, and an empty board set is not a pass', () =
     try {
       copyPack(plain);
       writeFileSync(join(plain, 'PIPELINE_PROFILE.md'), readFileSync(SAMPLE_PROFILE, 'utf8'));
-      assert.equal(run(plain, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']).status, 0);
+      assert.equal(run(plain, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']).status, 0);
       const r = run(plain, ['builder/cli.js', 'verify']);
       assert.ok(existsSync(join(plain, 'tasks', 'README.md')), 'the default install did not put the board rules at the default');
       assert.match(r.out, /PASS {2}no ledger left at a default path that §16 moved/);
@@ -404,7 +404,7 @@ describe('board tooling follows §16 paths', () => {
     writeFileSync(join(root, 'PIPELINE_PROFILE.md'), readFileSync(SAMPLE_PROFILE, 'utf8')
       .replace('"boards": "tasks"', `"boards": "${BOARDS}"`)
       .replace('"registry": "DEFERRED_TASKS.md"', '"registry": "docs/history/DEFERRED_TASKS.md"'));
-    const r = run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']);
+    const r = run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     mkdirSync(join(root, BOARDS), { recursive: true });
     rmSync(join(root, 'tasks'), { recursive: true, force: true });
@@ -478,7 +478,7 @@ ${rows}
   before(() => {
     root = mkdtempSync(join(tmpdir(), 'builder-ledger-cols-'));
     copyPack(root);
-    const r = run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']);
+    const r = run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']);
     assert.equal(r.status, 0, r.out);
   });
   after(() => rmSync(root, { recursive: true, force: true }));
@@ -620,7 +620,7 @@ describe('check-ledgers reads the status a cell claims, not its markup', () => {
   before(() => {
     root = mkdtempSync(join(tmpdir(), 'builder-status-'));
     copyPack(root);
-    assert.equal(run(root, ['builder/cli.js', 'unpack', '--tool', 'codex', '--no-extras']).status, 0);
+    assert.equal(run(root, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'codex', '--no-extras']).status, 0);
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 

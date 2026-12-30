@@ -68,7 +68,7 @@ describe('upgrade — an older install brought level with the pack', () => {
   before(() => {
     root = mkdtempSync(join(tmpdir(), 'builder-upgrade-'));
     copyPack(root);
-    const r = run(root, ['unpack', '--tool', 'claude-code', '--no-extras']);
+    const r = run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     // An older release wrote no builder.lock.json (lock.test.mjs covers an install that has one).
     unlinkSync(join(root, 'builder.lock.json'));
@@ -155,7 +155,7 @@ describe('upgrade — the edges', () => {
     const root = mkdtempSync(join(tmpdir(), 'builder-upgrade-odd-'));
     try {
       copyPack(root);
-      assert.equal(run(root, ['unpack', '--tool', 'claude-code', '--no-extras']).status, 0);
+      assert.equal(run(root, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']).status, 0);
       const odd = `# Ours\n\n${MARKER}\nsomeone rewrote this by hand\n\n## Ours again\n`;
       writeFileSync(join(root, 'CLAUDE.md'), odd);
       const r = run(root, ['upgrade', '--tool', 'claude-code', '--no-extras']);
@@ -185,7 +185,7 @@ describe('upgrade — the edges', () => {
     try {
       copyPack(root);
       writeFileSync(join(root, 'PIPELINE_PROFILE.md'), readFileSync(join(PACK, 'tests/fixtures/profile/python-service.PIPELINE_PROFILE.md'), 'utf8'));
-      assert.equal(run(root, ['unpack', '--tool', 'codex', '--no-extras']).status, 0);
+      assert.equal(run(root, ['unpack', '--assurance', '--tool', 'codex', '--no-extras']).status, 0);
       const before = snapshot(root);
       const r = run(root, ['upgrade', '--tool', 'codex', '--no-extras']);
       assert.equal(r.status, 0, r.out);

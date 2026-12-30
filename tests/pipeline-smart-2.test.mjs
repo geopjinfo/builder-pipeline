@@ -197,7 +197,7 @@ describe('REQ-2058 — the FIX playbook', () => {
     assert.equal(sizer.size('Track: ADDITIVE').exit, 1);
     const proj = tmp('kit-smart2-');
     copyKit(join(proj, 'builder'));
-    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', '--smart']);
+    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code', '--smart']);
     assert.equal(r.status, 0, r.out);
     assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-fix.md')));
     assert.ok(existsSync(join(proj, '.claude/hooks/report-gate.cjs')), 'the report gate is copied with the other hooks');
@@ -300,7 +300,7 @@ describe('REQ-2060 — the report gate (Stop, experimental-off)', () => {
   test('red: AC-2060e as a process in an installed project: blocks with the key on, passes with it off; the settings block, the adapter doc, hooks/README and FEATURES carry the Stop entry', () => {
     const proj = tmp('kit-smart2-hook-');
     copyKit(join(proj, 'builder'));
-    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
+    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
     writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"reportGate":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/, '"reportGate": { "state": "on", "openHours": 12, "scope": "project" }'));
