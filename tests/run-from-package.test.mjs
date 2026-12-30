@@ -27,7 +27,7 @@ const run = (cli, cwd, args) => spawnSync(process.execPath, [cli, ...args], { cw
 
 describe('builder run — kit scripts run from the package', () => {
   const { proj, cli } = project('node_modules/builder-pipeline');
-  const unpacked = run(cli, proj, ['unpack', '--tool', 'claude-code']);
+  const unpacked = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
 
   test('red: a package install copies no kit script and the installed prose says npx builder-pipeline run', () => {
     assert.equal(unpacked.status, 0, unpacked.stderr);
@@ -66,7 +66,7 @@ describe('builder run — kit scripts run from the package', () => {
 
   test('control: a kit copied in as builder/ still copies its scripts into scripts/', () => {
     const c = project('builder');
-    const r = run(c.cli, c.proj, ['unpack', '--tool', 'claude-code']);
+    const r = run(c.cli, c.proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.stderr);
     assert.ok(existsSync(join(c.proj, 'scripts', 'board-check-all.mjs')));
     assert.match(readFileSync(join(c.proj, 'CLAUDE.md'), 'utf8'), /node scripts\/features\.mjs/);

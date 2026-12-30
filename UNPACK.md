@@ -55,13 +55,16 @@ project around it. A red suite means a damaged archive or an old Node: stop ther
 **The normal manual path is the CLI** — from the target repo root:
 
 ```
-node builder/cli.js unpack --tool <your-agent>
+node builder/cli.js unpack --tool <your-agent>               # plain: one conventions block + PIPELINE_PROFILE.md
+node builder/cli.js unpack --tool <your-agent> --assurance   # the pipeline
 ```
 
 `<your-agent>` is one of claude-code, codex, gemini, cursor, copilot, windsurf, cline, aider,
 opencode, generic — comma-separated, or `all`.
 
-It places personas/skills for each chosen tool, wires a marker-guarded pointer block into that
+**Plain** (the default since 2.4.0, EXPERIMENTS §33) writes one conventions block of at most 12 lines into
+the tool's instruction file, a blank `PIPELINE_PROFILE.md` and the lock, and nothing else. **Assurance**
+(`--assurance`) places personas/skills for each chosen tool, wires a marker-guarded pointer block into that
 tool's instruction file (`CLAUDE.md` / `AGENTS.md` / `GEMINI.md` / `.cursor/rules/` / …), installs
 the ledgers, the scripts and a blank `PIPELINE_PROFILE.md`; the optional utility skills install
 only with `--extras`. It never overwrites existing files (to take a newer release over an older
@@ -133,7 +136,7 @@ The kit is a set of tools. A project that runs its own orchestrator can install 
 gates alone; a team that writes specs can install the spec stage alone. `--tools` names the groups:
 
 ```
-node builder/cli.js unpack --tool claude-code --tools audit
+node builder/cli.js unpack --tool claude-code --tools audit                 # --tools implies --assurance
 node builder/cli.js unpack --tool claude-code --tools spec,orchestrator --dry-run
 node builder/cli.js unpack --tool claude-code --lean          # the pipeline group + a pointer block of at most 12 lines
 node builder/cli.js unpack --tool claude-code --lean --smart  # size first: a router skill, size-task, one track playbook per run (small, medium, fix or the full pipeline; EXPERIMENTS §31)
@@ -290,7 +293,8 @@ Then:
 - Merge the settings a person approves — spawn depth 1, and the hook entries for the features
   switched on — from [`adapters/claude-code.md`](adapters/claude-code.md) § Settings.
 - Or run the mechanical copy: `builder/scripts/unpack.sh claude-code` (POSIX) /
-  `builder/scripts/unpack.ps1 claude-code` (Windows), then do the bullet points above.
+  `builder/scripts/unpack.ps1 claude-code` (Windows), then do the bullet points above. The two
+  fallbacks copy the kit (the assurance mode) and have no plain mode.
   Note: the script fallback copies personas **without** the frontmatter transform — they still
   work (harness defaults apply); prefer the CLI when Node is available.
 

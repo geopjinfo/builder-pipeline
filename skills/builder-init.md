@@ -137,9 +137,20 @@ records that the confirm gate ran; with a clash left undecided it writes none. T
 
 ## Step 6 — install
 
+Ask the human which install they want, in one line, and recommend the plain one:
+
+- **plain** (recommended, the default): one conventions block of at most 12 lines in the instruction file and
+  `PIPELINE_PROFILE.md`; nothing else. Measured: plain Claude Code with such a file resolved 85 to 96 percent of a
+  public bed's tasks, and the pipeline showed no solve-rate gain there (EXPERIMENTS §33).
+- **the pipeline** (`--assurance`): personas, skills, hooks (copied, never armed), ledgers and templates; for a change
+  that needs a plan, tests first, an audit and a record, and on Codex, where the kit measured 50 of 50 against 40 of 50.
+
 ```
-npx --no-install builder-pipeline unpack --tool <the tool(s) in use> [--models strong=<model>,mid=<model>]
+npx --no-install builder-pipeline unpack --tool <the tool(s) in use> [--assurance] [--models strong=<model>,mid=<model>]
 ```
+
+Add `--assurance` only on their yes. A plain install skips Step 3b's hook lines and Step 8 (nothing is installed
+for them); `verify` prints `mode: plain` and SKIP for the pipeline checks.
 
 (re-run: `npx --no-install builder-pipeline upgrade --tool …`, `--dry-run` first and show it). The installer reads `builder.choices.json`:
 it prints `skipped (undecided clash)` for every clash without a choice, `kept project's` for every **keep**, and the

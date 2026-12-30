@@ -62,7 +62,7 @@ describe('D7 — the docs the install points at are install-neutral', () => {
 
 describe('D8 — installed files name paths that exist in the package layout', () => {
   const { proj, cli } = project();
-  const u = run(cli, proj, ['unpack', '--tool', 'claude-code,codex,antigravity']);
+  const u = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code,codex,antigravity']);
 
   test('red: no installed Markdown names a scripts/ file, a node builder/cli.js, or a bare skills/ path', () => {
     assert.equal(u.status, 0, out(u));
@@ -92,7 +92,7 @@ describe('D8 — installed files name paths that exist in the package layout', (
 
   test('control: the folder layout keeps its node scripts/ forms in the installed board rules', () => {
     const c = project('builder');
-    assert.equal(run(c.cli, c.proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(c.cli, c.proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     assert.match(readFileSync(join(c.proj, 'tasks', 'README.md'), 'utf8'), /node scripts\/board-check-all\.mjs/);
   });
 });

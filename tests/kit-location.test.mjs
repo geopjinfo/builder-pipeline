@@ -43,7 +43,7 @@ describe('the kit names itself where it is installed', () => {
   test('red: installed as a package, every installed Markdown file and the next steps say npx builder-pipeline and the package path', () => {
     const { proj, cli } = project('node_modules/builder-pipeline');
     // opencode is a dotBuilder tool (codex installs natively now; tests/native-tools.test.mjs covers it in package mode).
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code,opencode']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code,opencode']);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /npx --no-install builder-pipeline verify/);
     assert.doesNotMatch(r.stdout, /node builder\/cli\.js/);
@@ -60,7 +60,7 @@ describe('the kit names itself where it is installed', () => {
     const at = 'node_modules/builder-pipeline';
     const { proj, cli } = project(at);
     for (const extra of ['tests', '.git']) rmSync(join(proj, ...at.split('/'), extra), { recursive: true, force: true });
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code,opencode,codex']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code,opencode,codex']);
     assert.equal(r.status, 0, r.stderr);
     const missing = [];
     for (const f of mdFiles(proj)) {
@@ -73,7 +73,7 @@ describe('the kit names itself where it is installed', () => {
 
   test('control: copied in as builder/, the text is unchanged — node builder/cli.js and builder/DISCOVERY.md', () => {
     const { proj, cli } = project('builder');
-    const r = run(cli, proj, ['unpack', '--tool', 'claude-code']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /node builder\/cli\.js verify/);
     assert.match(readFileSync(join(proj, 'CLAUDE.md'), 'utf8'), /`builder\/DISCOVERY\.md`/);

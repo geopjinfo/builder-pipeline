@@ -103,7 +103,7 @@ function setup(s, { mode, decide = () => {} }) {
   assert.equal(inv.mode.mode, mode, JSON.stringify(inv.mode.evidence));
   decide(inv);
 
-  s.ok('unpack', '--tool', TOOLS);
+  s.ok('unpack', '--assurance', '--tool', TOOLS);
   for (const p of ['.claude/agents/module-planner.md', '.codex/agents/module-planner.toml', '.agents/agents/module-planner.md', '.agents/skills/build-module-pipeline/SKILL.md', '.claude/skills/build-module-pipeline/SKILL.md']) {
     assert.ok(existsSync(join(s.proj, p)), `installed: ${p}`);
   }
@@ -146,7 +146,7 @@ function setup(s, { mode, decide = () => {} }) {
 
   // a re-run is a no-op: nothing installed, nothing written
   s.ok('bootstrap');
-  const again = s.ok('unpack', '--tool', TOOLS);
+  const again = s.ok('unpack', '--assurance', '--tool', TOOLS);
   assert.doesNotMatch(again.out, /^(installed|wrote|appended|updated):/m, again.out);
   assert.deepEqual(snapshot(s.proj), now, 'the re-run changed a file');
   assert.match(s.ok('upgrade', '--tool', TOOLS, '--dry-run').out, /Would be: 0 updated, 0 added, \d+ unchanged/);

@@ -44,7 +44,7 @@ const copyKit = (to) => cpSync(PACK, to, { recursive: true, filter: (src) => !/[
 function install(tool) {
   const root = tmp('kit-codex-');
   copyKit(join(root, 'builder'));
-  const r = sh(root, process.execPath, [join(root, 'builder', 'cli.js'), 'unpack', '--tool', tool]);
+  const r = sh(root, process.execPath, [join(root, 'builder', 'cli.js'), 'unpack', '--assurance', '--tool', tool]);
   assert.equal(r.status, 0, r.out);
   return { root, out: r.out };
 }

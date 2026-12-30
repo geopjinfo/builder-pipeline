@@ -236,7 +236,7 @@ describe('REQ-2078 — unpack --scan', () => {
   test('red: AC-2078a with both fake scanners on PATH, --scan prints one row per finding and exits 0; the lock records no scan', () => {
     const proj = project();
     const bin = fakeBin({ claudeOut: CLAUDE_REPORT, spectorOut: SPECTOR_REPORT, status: 1 });
-    const r = cli(proj, ['unpack', '--tool', 'claude-code', '--scan'], pathWith(bin));
+    const r = cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--scan'], pathWith(bin));
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /^scan: claude plugin validate — error — \.claude\/skills\/x\/SKILL\.md — name must be kebab-case$/m);
     assert.match(r.out, /^scan: skillspector — high — SKILL\.md:5 — EA1: Pipe from the network to a shell$/m);
@@ -248,33 +248,33 @@ describe('REQ-2078 — unpack --scan', () => {
   test('red: AC-2078b --scan=strict exits 1 on a finding; --scan=loud is a usage error; a clean strict run exits 0', () => {
     const proj = project();
     const bin = fakeBin({ claudeOut: CLAUDE_REPORT, spectorOut: SPECTOR_REPORT, status: 1 });
-    const strict = cli(proj, ['unpack', '--tool', 'claude-code', '--scan=strict'], pathWith(bin));
+    const strict = cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--scan=strict'], pathWith(bin));
     assert.equal(strict.status, 1, strict.out);
     assert.match(strict.out, /^scan: 2 findings from 2 scanners .* — strict$/m);
     assert.ok(existsSync(join(proj, '.claude', 'skills', 'build-module-pipeline', 'SKILL.md')), 'the install itself is done before the scan');
-    const loud = cli(project(), ['unpack', '--tool', 'claude-code', '--scan=loud'], pathWith(bin));
+    const loud = cli(project(), ['unpack', '--assurance', '--tool', 'claude-code', '--scan=loud'], pathWith(bin));
     assert.equal(loud.status, 1);
     assert.match(loud.out, /--scan takes no value or =strict/);
     const clean = fakeBin({ claudeOut: JSON.stringify({ success: true, contents: [] }), spectorOut: JSON.stringify({ skills: [{ issues: [] }] }), status: 0 });
-    const ok = cli(project(), ['unpack', '--tool', 'claude-code', '--scan=strict'], pathWith(clean));
+    const ok = cli(project(), ['unpack', '--assurance', '--tool', 'claude-code', '--scan=strict'], pathWith(clean));
     assert.equal(ok.status, 0, ok.out);
     assert.match(ok.out, /^scan: 0 findings from 2 scanners/m);
   });
   test('red: AC-2078c with no scanner on PATH --scan says so and exits 0, strict exits 1; without the flag nothing is printed; --dry-run scans nothing', () => {
     const none = pathWith(null);
     const proj = project();
-    const r = cli(proj, ['unpack', '--tool', 'claude-code', '--scan'], none);
+    const r = cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--scan'], none);
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /^scan: claude plugin validate not on PATH — not run$/m);
     assert.match(r.out, /^scan: skillspector not on PATH — not run$/m);
     assert.match(r.out, /^scan: 0 findings from 0 scanners — advisory$/m);
-    const strict = cli(project(), ['unpack', '--tool', 'claude-code', '--scan=strict'], none);
+    const strict = cli(project(), ['unpack', '--assurance', '--tool', 'claude-code', '--scan=strict'], none);
     assert.equal(strict.status, 1);
     assert.match(strict.out, /no scanner ran/);
-    const quiet = cli(project(), ['unpack', '--tool', 'claude-code'], none);
+    const quiet = cli(project(), ['unpack', '--assurance', '--tool', 'claude-code'], none);
     assert.equal(quiet.status, 0);
     assert.doesNotMatch(quiet.out, /^scan:/m);
-    const dry = cli(project(), ['unpack', '--tool', 'claude-code', '--scan=strict', '--dry-run'], none);
+    const dry = cli(project(), ['unpack', '--assurance', '--tool', 'claude-code', '--scan=strict', '--dry-run'], none);
     assert.equal(dry.status, 0, dry.out);
     assert.doesNotMatch(dry.out, /^scan:/m);
     const up = cli(proj, ['upgrade', '--tool', 'claude-code'], none);

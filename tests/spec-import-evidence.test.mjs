@@ -262,9 +262,10 @@ describe('REQ-2084 — README evidence table and CI badge', () => {
   const section = readme.slice(readme.indexOf('## 📏 Evidence'), readme.indexOf('## 🛠️ Working on the kit itself'));
   const table = section.split('\n').filter((l) => /^\| [a-z]+-\d+ \|/.test(l));
 
-  test('AC-2084a: one row per measured batch, third-01 to tenth-01, with a date, a bed, solved of total, USD per run and the EXPERIMENTS section', () => {
+  test('AC-2084a: one row per measured batch, third-01 to codex-02, with a date, a bed, solved of total, USD per run and the EXPERIMENTS section', () => {
     const names = table.map((l) => l.split('|')[1].trim());
-    assert.deepEqual(names, ['third-01', 'fourth-01', 'fifth-01', 'sixth-01', 'seventh-01', 'eighth-01', 'ninth-01', 'tenth-01']);
+    // REQ-2104: the public bed and the Codex bed rows (EXPERIMENTS §33) follow the third-bed rows.
+    assert.deepEqual(names, ['third-01', 'fourth-01', 'fifth-01', 'sixth-01', 'seventh-01', 'eighth-01', 'ninth-01', 'tenth-01', 'public-01', 'public-02', 'public-03', 'public-04', 'codex-02']);
     assert.match(section, /^\| Batch \| Date \| Bed \| Arm: solved of total \| USD per run \| Where \|$/m);
     for (const row of table) {
       const cells = row.split('|').map((c) => c.trim());

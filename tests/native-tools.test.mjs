@@ -36,7 +36,7 @@ const persona = (f) => readFileSync(join(PACK, 'agents', f), 'utf8');
 
 describe('codex — native install', () => {
   const { proj, cli } = project();
-  const r = run(cli, proj, ['unpack', '--tool', 'codex', '--no-extras']);
+  const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'codex', '--no-extras']);
 
   test('red: personas are .codex/agents/*.toml rendered by the adapter, skills in .agents/skills, pointer in AGENTS.md', () => {
     assert.equal(r.status, 0, r.out);
@@ -65,7 +65,7 @@ describe('codex — native install', () => {
 
 describe('antigravity — native install', () => {
   const { proj, cli } = project();
-  const r = run(cli, proj, ['unpack', '--tool', 'antigravity', '--no-extras']);
+  const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'antigravity', '--no-extras']);
 
   test('red: personas in .agents/agents, skills in .agents/skills, pointer AGENTS.md, no hooks written', () => {
     assert.equal(r.status, 0, r.out);
@@ -80,7 +80,7 @@ describe('antigravity — native install', () => {
 describe('codex + antigravity together', () => {
   test('red: .agents/skills is written once, and both persona sets land', () => {
     const { proj, cli } = project();
-    const r = run(cli, proj, ['unpack', '--tool', 'codex,antigravity', '--no-extras']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'codex,antigravity', '--no-extras']);
     assert.equal(r.status, 0, r.out);
     const lines = r.out.split('\n').filter((l) => /\.agents[\\/]skills[\\/]build-module-pipeline[\\/]SKILL\.md/.test(l));
     assert.equal(lines.length, 1, lines.join('\n'));
@@ -91,7 +91,7 @@ describe('codex + antigravity together', () => {
 
   test('a second unpack and an upgrade find nothing to change', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'codex,antigravity']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'codex,antigravity']).status, 0);
     const up = run(cli, proj, ['upgrade', '--tool', 'codex,antigravity']);
     assert.equal(up.status, 0, up.out);
     assert.match(up.out, /Upgraded: 0 updated, 0 added, /);
@@ -100,7 +100,7 @@ describe('codex + antigravity together', () => {
 
 test('extras: skill folders land in .agents/skills and their personas render natively', () => {
   const { proj, cli } = project();
-  const r = run(cli, proj, ['unpack', '--tool', 'codex', '--extras']);
+  const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'codex', '--extras']);
   assert.equal(r.status, 0, r.out);
   const extras = readdirSync(join(PACK, 'skills-extra'), { withFileTypes: true }).filter((e) => e.isDirectory());
   for (const e of extras) assert.ok(existsSync(join(proj, '.agents/skills', e.name, 'SKILL.md')), e.name);
@@ -116,7 +116,7 @@ test('extras: skill folders land in .agents/skills and their personas render nat
 describe('--tool all and package mode', () => {
   test('red: --tool all includes antigravity', () => {
     const { proj, cli } = project();
-    const r = run(cli, proj, ['unpack', '--tool', 'all', '--no-extras', '--dry-run']);
+    const r = run(cli, proj, ['unpack', '--assurance', '--tool', 'all', '--no-extras', '--dry-run']);
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /^\[antigravity\]/m);
     assert.match(run(cli, proj, ['targets']).out, /^ {2}antigravity\s/m);
@@ -124,7 +124,7 @@ describe('--tool all and package mode', () => {
 
   test('red: installed as a package, the native texts go through kitPaths (no builder/ folder named)', () => {
     const { proj, cli } = project('node_modules/builder-pipeline');
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'codex,antigravity', '--no-extras']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'codex,antigravity', '--no-extras']).status, 0);
     for (const rel of ['.agents/skills/build-module-pipeline/SKILL.md', '.codex/agents/module-builder.toml', '.agents/agents/module-builder.md']) {
       assert.doesNotMatch(read(proj, rel), /node builder\/cli\.js|node scripts\/features\.mjs/, rel);
     }
@@ -134,7 +134,7 @@ describe('--tool all and package mode', () => {
 
 test('control: claude-code output is unchanged — every persona equals the claude adapter render', () => {
   const { proj, cli } = project();
-  assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code', '--no-extras']).status, 0);
+  assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--no-extras']).status, 0);
   for (const f of readdirSync(join(PACK, 'agents')).filter((x) => x.endsWith('.md'))) {
     assert.equal(read(proj, `.claude/agents/${f}`), lib['claude-code'].renderAgent(persona(f), { file: f }).content, f);
   }

@@ -66,7 +66,10 @@ and the experimental files are not installed for this target — see the table a
 ## AGENTS.md wiring
 
 `unpack --tool codex` writes the pointer block into the repo's `AGENTS.md` itself, between the
-`builder-kit:pipeline` markers, and leaves the rest of the file byte for byte. The block names the
+`builder-kit:pipeline` markers, and leaves the rest of the file byte for byte. The plain default writes the
+conventions block of at most 12 lines and `PIPELINE_PROFILE.md` alone; the install line says that the kit on Codex
+measured a solve-rate gain over bare Codex (EXPERIMENTS §33) and that `--assurance` installs it. With `--assurance`
+the block names the
 `build-module-pipeline` skill under `.agents/skills/`, the custom agents under `.codex/agents/`
 (spawned by name), and the post-phase `git status --porcelain` check. Do not paste a second copy.
 When Antigravity or an `AGENTS.md`-reading dotBuilder tool is installed in the same command, the one

@@ -61,7 +61,7 @@ const withFeatures = (features) => profile.merge(profile.DEFAULTS, { features })
 
 describe('REQ-2040 — prefix-check measures what a session loads', () => {
   const proj = project();
-  ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+  ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
   test('red: AC-2040a four groups and one PREFIX line with bytes and ~tokens, exit 0', () => {
     const r = run(proj, 'prefix-check', []);
     assert.equal(r.status, 0, r.out);
@@ -98,7 +98,7 @@ describe('REQ-2040 — prefix-check measures what a session loads', () => {
 describe('REQ-2041, REQ-2042 — the lean install', () => {
   test('red: AC-2041a unpack --lean: the pipeline group, lean: true, the lean block', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code', '--lean']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--lean']));
     assert.match(out, /lean: pipeline group \+ short pointer block/);
     assert.equal(lock(proj).install.lean, true);
     assert.deepEqual(lock(proj).install.toolGroups, ['pipeline']);
@@ -113,7 +113,7 @@ describe('REQ-2041, REQ-2042 — the lean install', () => {
   });
   test('red: AC-2041b upgrade repeats the lean install without the flag', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--lean']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--lean']));
     const out = ok(cli(proj, ['upgrade', '--tool', 'claude-code']));
     assert.match(out, /lean: pipeline group \+ short pointer block/);
     assert.ok(blockLines(proj).length <= 12);
@@ -121,7 +121,7 @@ describe('REQ-2041, REQ-2042 — the lean install', () => {
   });
   test('red: AC-2041c upgrade --no-lean --force returns to the full block', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--lean']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--lean']));
     const out = ok(cli(proj, ['upgrade', '--tool', 'claude-code', '--no-lean', '--force']));
     assert.doesNotMatch(out, /lean: pipeline group/);
     assert.ok(blockLines(proj).length > 12);
@@ -129,7 +129,7 @@ describe('REQ-2041, REQ-2042 — the lean install', () => {
   });
   test('red: AC-2041d --lean beside --tools: the named groups, the short block', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--lean', '--tools', 'pipeline,audit']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--lean', '--tools', 'pipeline,audit']));
     assert.deepEqual(lock(proj).install.toolGroups, ['audit', 'pipeline']);
     assert.equal(lock(proj).install.lean, true);
     assert.equal(has(proj, '.claude/agents/module-reviewer.md'), true);
@@ -137,13 +137,13 @@ describe('REQ-2041, REQ-2042 — the lean install', () => {
   });
   test('red: AC-2041 the dry run prints the lean line and writes nothing', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code', '--lean', '--dry-run']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--lean', '--dry-run']));
     assert.match(out, /lean: pipeline group \+ short pointer block/);
     assert.equal(has(proj, 'CLAUDE.md'), false);
   });
   test('red: AC-2042b the full install keeps the full block, which names the utility skills', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     const lines = blockLines(proj);
     assert.ok(lines.length > 12);
     assert.match(lines.join('\n'), /status-and-next/);
@@ -201,10 +201,10 @@ describe('REQ-2044 — explorers (experimental-off)', () => {
   });
   test('red: AC-2044c the persona installs with --experimental only, on the low tier model', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.equal(has(proj, '.claude/agents/module-explorer.md'), false);
     const exp = project();
-    ok(cli(exp, ['unpack', '--tool', 'claude-code', '--experimental']));
+    ok(cli(exp, ['unpack', '--assurance', '--tool', 'claude-code', '--experimental']));
     assert.equal(has(exp, '.claude/agents/module-explorer.md'), true);
     assert.match(readFileSync(join(exp, '.claude/agents/module-explorer.md'), 'utf8'), /^model: haiku$/m);
   });
@@ -280,7 +280,7 @@ describe('REQ-2045 — the hand-back gate (SubagentStop, experimental-off)', () 
   test('red: the hook as a process: block is a JSON decision on stdout, exit 0; a pass prints nothing', () => {
     const root = tmp('kit-cost5-hook-');
     copyKit(join(root, 'builder'));
-    ok(cli(root, ['unpack', '--tool', 'claude-code']));
+    ok(cli(root, ['unpack', '--assurance', '--tool', 'claude-code']));
     const settings = readFileSync(join(root, 'PIPELINE_PROFILE.md'), 'utf8');
     writeFileSync(join(root, 'PIPELINE_PROFILE.md'), settings.replace(/"handbackGate":\s*\{ "state": "on"/, '"handbackGate": { "state": "experimental-on"'));
     sh(root, 'git', ['init', '-q']);

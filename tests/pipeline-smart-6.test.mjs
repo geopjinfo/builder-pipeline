@@ -43,7 +43,7 @@ const lock = (proj) => JSON.parse(readFileSync(join(proj, 'builder.lock.json'), 
 describe('REQ-2071 — unpack installs the smart layout by default', () => {
   test('red: AC-2071a the router is the pipeline skill, the companion file beside it, the lock says smart', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.match(out, /^smart: size first/m);
     assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /size first \(the smart router\)/);
     assert.ok(has(proj, '.claude/skills/build-module-pipeline/full-pipeline.md'));
@@ -52,7 +52,7 @@ describe('REQ-2071 — unpack installs the smart layout by default', () => {
   });
   test('red: AC-2071b --no-smart installs the full skill as the pipeline skill, no companion file', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code', '--no-smart']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--no-smart']));
     assert.match(out, /^smart: off \(--no-smart\)/m);
     assert.doesNotMatch(out, /^smart: size first/m);
     assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
@@ -61,7 +61,7 @@ describe('REQ-2071 — unpack installs the smart layout by default', () => {
   });
   test('red: AC-2071c upgrade repeats a full-skill lock; upgrade --smart --force switches to the router', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--no-smart']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--no-smart']));
     const up = ok(cli(proj, ['upgrade', '--tool', 'claude-code']));
     assert.match(up, /^smart: off/m);
     assert.match(at(proj, '.claude/skills/build-module-pipeline/SKILL.md'), /^## Run it$/m);
@@ -91,12 +91,12 @@ describe('REQ-2072 — the four keys are on by default; hooks stay copied, never
   });
   test('red: AC-2072b the Claude Code install names the four keys and the settings block, and writes no settings file', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.match(out, /^hooks: foregroundGuard, taskCapture, handbackGate and reportGate are on in §16; merge the Settings block of adapters\/claude-code\.md/m);
     assert.equal(has(proj, '.claude/settings.json'), false, 'hooks are copied, never armed (rule 10)');
     assert.ok(has(proj, '.claude/hooks/report-gate.cjs'));
     const generic = project();
-    assert.doesNotMatch(ok(cli(generic, ['unpack', '--tool', 'generic'])), /^hooks: foregroundGuard/m, 'the note is for the tool with hooks');
+    assert.doesNotMatch(ok(cli(generic, ['unpack', '--assurance', '--tool', 'generic'])), /^hooks: foregroundGuard/m, 'the note is for the tool with hooks');
   });
 });
 
@@ -164,6 +164,6 @@ describe('REQ-2073 — a refused verdict without its row is held on the second s
       assert.ok(Buffer.byteLength(t) < 10240, `${p} ${Buffer.byteLength(t)} bytes`);
     }
     assert.match(read('FEATURES.md'), /REQ-2073/);
-    assert.match(read('GUIDE.md'), /the default install since 27 December 2026/);
+    assert.match(read('GUIDE.md'), /the assurance mode's default since 27 December 2026/);
   });
 });

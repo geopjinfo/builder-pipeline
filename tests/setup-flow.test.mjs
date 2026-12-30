@@ -59,7 +59,7 @@ describe('D1 — greenfield is greenfield after the kit installs itself', () => 
     let inv = inventory(cli, proj);
     assert.equal(inv.mode.mode, 'greenfield', JSON.stringify(inv.mode.evidence));
     assert.equal(inv.mode.evidence.existingItems, 0);
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     inv = inventory(cli, proj);
     assert.equal(inv.mode.mode, 'greenfield', `a re-run after unpack: ${JSON.stringify(inv.mode.evidence)}`);
     assert.deepEqual(inv.items, []);
@@ -67,7 +67,7 @@ describe('D1 — greenfield is greenfield after the kit installs itself', () => 
 
   test('red: the folder layout too — the kit scripts copied into scripts/ are not source code', () => {
     const { proj, cli } = project('builder');
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     const inv = inventory(cli, proj);
     assert.equal(inv.mode.mode, 'greenfield', JSON.stringify(inv.mode.evidence));
     assert.equal(inv.mode.evidence.codeFiles, 0);
@@ -132,7 +132,7 @@ describe('D4/D5 — choices name real kit items; pipeline seats cannot be "both"
     write(proj, '.claude/agents/module-reviewer.md', '---\nname: module-reviewer\ndescription: ours\n---\nours\n');
     write(proj, 'builder.choices.json', JSON.stringify({ version: 1, items: { 'agent:module-reviewer': { decision: 'both', decidedAt: '2026-01-01T00:00:00Z', by: 't' } } }));
     assert.equal(run(cli, proj, ['choices', 'check']).status, 1);
-    const u = run(cli, proj, ['unpack', '--tool', 'claude-code']);
+    const u = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(u.status, 1, u.out);
     assert.match(u.out, /pipeline seat/);
     assert.ok(!existsSync(join(proj, '.claude', 'agents', 'builder-module-reviewer.md')));
@@ -143,7 +143,7 @@ describe('D4/D5 — choices name real kit items; pipeline seats cannot be "both"
     const { proj, cli } = project();
     write(proj, '.claude/agents/module-reviewer.md', '---\nname: module-reviewer\ndescription: ours\n---\nours\n');
     assert.equal(run(cli, proj, ['choices', 'set', 'agent:module-reviewer', 'keep', '--by', 't']).status, 0);
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     let v = run(cli, proj, ['verify']);
     assert.match(v.out, /FAIL.*pipeline seats.*module-reviewer/);
     unlinkSync(join(proj, '.claude', 'agents', 'module-planner.md'));
@@ -153,7 +153,7 @@ describe('D4/D5 — choices name real kit items; pipeline seats cannot be "both"
 
   test('control: a plain install passes the seat check', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code,codex,antigravity']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code,codex,antigravity']).status, 0);
     assert.match(run(cli, proj, ['verify']).out, /PASS.*pipeline seats/);
   });
 });
@@ -200,7 +200,7 @@ describe('D9 — bootstrap is stable across re-runs and its lock does not pass f
 
   test('red: bootstrap over an install from before the lock leaves it a legacy install', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     unlinkSync(join(proj, 'builder.lock.json')); // an install from before the lock existed
     assert.equal(run(cli, proj, ['bootstrap']).status, 0);
     const lock = JSON.parse(read(proj, 'builder.lock.json'));
@@ -215,9 +215,9 @@ describe('D9 — bootstrap is stable across re-runs and its lock does not pass f
 describe('D10 — a setup with nothing to decide still leaves its record', () => {
   test('red: unpack with no clashes writes an empty, valid builder.choices.json', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code', '--dry-run']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--dry-run']).status, 0);
     assert.ok(!existsSync(join(proj, 'builder.choices.json')), 'a dry run writes nothing');
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     assert.deepEqual(JSON.parse(read(proj, 'builder.choices.json')), { version: 1, items: {} });
     assert.match(run(cli, proj, ['choices', 'check']).out, /valid, 0 choice\(s\)/);
   });
@@ -225,7 +225,7 @@ describe('D10 — a setup with nothing to decide still leaves its record', () =>
   test('control: an undecided clash leaves no empty choices file to read as "decided"', () => {
     const { proj, cli } = project();
     write(proj, '.claude/agents/module-reviewer.md', '---\nname: module-reviewer\ndescription: ours\n---\nours\n');
-    const u = run(cli, proj, ['unpack', '--tool', 'claude-code']);
+    const u = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']);
     assert.match(u.out, /undecided clash/);
     assert.ok(!existsSync(join(proj, 'builder.choices.json')));
   });

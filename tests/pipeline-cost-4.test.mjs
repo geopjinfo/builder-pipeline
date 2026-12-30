@@ -226,7 +226,7 @@ describe('REQ-2036 — the builder\'s patch and test rules, carried by the hand-
 describe('REQ-2037 — the extras install only with --extras', () => {
   test('red: AC-2037a a plain unpack installs no extra skill and no extra persona; the lock says noExtras', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.ok(!has(proj, '.claude/skills/caveman'), 'caveman installed by default');
     assert.ok(!has(proj, '.claude/agents/repo-auditor.md'), 'repo-auditor installed by default');
     assert.ok(has(proj, '.claude/agents/module-builder.md'));
@@ -235,14 +235,14 @@ describe('REQ-2037 — the extras install only with --extras', () => {
   });
   test('red: AC-2037b --extras installs them and the lock records it', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--extras']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--extras']));
     assert.ok(has(proj, '.claude/skills/caveman/SKILL.md'));
     assert.ok(has(proj, '.claude/agents/repo-auditor.md'));
     assert.equal(lock(proj).install.noExtras, false);
   });
   test('red: AC-2037c an older lock with noExtras false keeps its extras on upgrade', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code', '--extras']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code', '--extras']));
     rmSync(join(proj, '.claude', 'skills', 'caveman'), { recursive: true });
     const l = lock(proj);
     assert.equal(l.install.noExtras, false);
@@ -251,7 +251,7 @@ describe('REQ-2037 — the extras install only with --extras', () => {
   });
   test('red: AC-2037d the default Claude Code install stays under the budget the harness measures', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     // The benchmark's `instructionBytes`: every installed file under .claude/ plus every .md/.json/.txt/.yml file.
     let bytes = 0;
     const walk = (dir) => {
@@ -288,7 +288,7 @@ describe('REQ-2038 — Sonnet is the strong tier default for Claude Code', () =>
   const cc = require('../adapters/lib/claude-code.cjs');
   test('red: AC-2038a a template profile leaves the defaults in place: strong agents on sonnet, and the output names them', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.match(readFileSync(join(proj, '.claude', 'agents', 'module-planner.md'), 'utf8'), /^model: sonnet$/m);
     assert.match(readFileSync(join(proj, '.claude', 'agents', 'vuln-auditor.md'), 'utf8'), /^model: sonnet$/m);
     assert.match(out, /models: tier defaults strong=sonnet, mid=sonnet/);
@@ -301,7 +301,7 @@ describe('REQ-2038 — Sonnet is the strong tier default for Claude Code', () =>
     const proj = project();
     const template = read('PIPELINE_PROFILE.template.md');
     writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), template.replace(/"models":\s*\{[^}]*\}/, '"models": { "orchestrator": null, "strong": "claude-opus-5-5", "mid": null }'));
-    ok(cli(proj, ['unpack', '--tool', 'claude-code']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code']));
     assert.match(readFileSync(join(proj, '.claude', 'agents', 'module-planner.md'), 'utf8'), /^model: claude-opus-5-5$/m);
   });
   test('red: AC-2038d the adapter note and the profile template name sonnet as the strong default', () => {
@@ -314,17 +314,17 @@ describe('REQ-2038 — Sonnet is the strong tier default for Claude Code', () =>
 describe('REQ-2039 (amended by codex-target AM-34) — the Codex target installs as a native target', () => {
   test('AC-2039a unpack --tool codex installs and prints no legacy line (AM-34)', () => {
     const proj = project();
-    const out = ok(cli(proj, ['unpack', '--tool', 'codex']));
+    const out = ok(cli(proj, ['unpack', '--assurance', '--tool', 'codex']));
     assert.doesNotMatch(out, /legacy target|next major release/);
     assert.ok(has(proj, '.codex/agents/module-planner.toml'));
   });
   test('AC-2039a2 the Claude Code install prints no such line', () => {
     const proj = project();
-    assert.doesNotMatch(ok(cli(proj, ['unpack', '--tool', 'claude-code'])), /legacy target/);
+    assert.doesNotMatch(ok(cli(proj, ['unpack', '--assurance', '--tool', 'claude-code'])), /legacy target/);
   });
   test('AC-2039b doctor --tool codex prints the rows and no status line (AM-34)', () => {
     const proj = project();
-    ok(cli(proj, ['unpack', '--tool', 'codex']));
+    ok(cli(proj, ['unpack', '--assurance', '--tool', 'codex']));
     const out = ok(cli(proj, ['doctor', '--tool', 'codex']));
     assert.doesNotMatch(out, /legacy target/);
     assert.ok(out.includes('personas'), out);

@@ -50,7 +50,7 @@ function files(root, from = root) {
 
 describe('D2 — board-check-all runs from the package', () => {
   const { proj, cli } = project();
-  assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+  assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
   copyFileSync(BOARD, join(proj, 'tasks', 'rooms.md'));
 
   test('red: a fresh board passes; the sibling scripts are found beside the script, not in the project', () => {
@@ -101,7 +101,7 @@ describe('D2 — board-check-all runs from the package', () => {
 
   test('control: in the folder layout the advice keeps the node scripts/ form', () => {
     const c = project('builder');
-    assert.equal(run(c.cli, c.proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(c.cli, c.proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     copyFileSync(BOARD, join(c.proj, 'tasks', 'rooms.md'));
     const board = join(c.proj, 'tasks', 'rooms.md');
     writeFileSync(board, readFileSync(board, 'utf8').replace(/\*\*TOTAL\*\* \| `[^`]*` \*\*\d+%\*\*/, '**TOTAL** | `░░░░░░░░░░░░░░░░░░░░` **0%**'));

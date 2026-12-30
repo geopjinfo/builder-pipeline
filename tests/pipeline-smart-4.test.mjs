@@ -107,7 +107,7 @@ describe('AM-26 — the foreground guard sets run_in_background: false on every 
   test('red: AC-AM26b the hook as a process prints hookSpecificOutput.updatedInput and exits 0; the deny case stays exit 2', () => {
     const proj = tmp('kit-smart4-guardproc-');
     copyKit(join(proj, 'builder'));
-    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
+    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
     writeFileSync(join(proj, 'PIPELINE_PROFILE.md'), settings.replace(/"foregroundGuard":\s*\{ "state": "on", "openHours": 12, "scope": "run" \}/, '"foregroundGuard": { "state": "on", "openHours": 12, "scope": "project" }'));
@@ -253,7 +253,7 @@ describe('REQ-2065 — the task file', () => {
     assert.ok(!existsSync(join(root, 'logs')));
     const proj = tmp('kit-smart4-taskproc-');
     copyKit(join(proj, 'builder'));
-    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code']);
+    const r = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code']);
     assert.equal(r.status, 0, r.out);
     const settings = readFileSync(join(proj, 'PIPELINE_PROFILE.md'), 'utf8');
     assert.match(settings, /"taskCapture":\s*\{ "state": "on" \}/, 'the template carries the key, on since D212');

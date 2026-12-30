@@ -1046,7 +1046,7 @@ tiers (`specs/pipeline-cost-4.spec.md` REQ-2038). The Opus kit solved two cells 
 forbidden-file touches; whether Opus seats under a delegating session would do better is open (E+ did not delegate)
 and is the benchmark arm's question, not a reason to keep Opus as the default a fresh install pays for.
 
-### Low tier for the auditors and the tester — `lowTierAuditors` (experimental-off, unmeasured)
+### Low tier for the auditors and the tester — `lowTierAuditors` (experimental-off, measured 2026-12-29: the cost bar missed)
 
 **What ships (2026-12-28, `specs/low-tier-auditors.spec.md` REQ-2080, D219, D221).** With `features.lowTierAuditors`
 on, `unpack` and `upgrade` render the seats its `seats` list names (`standards-auditor`, `security-auditor`,
@@ -1071,6 +1071,8 @@ cost, the model of every seat message, the auditor findings count and how many t
 | Date | Kit commit | Bed | Arms | Solved | Weak per run | Cost per run (USD) | Note |
 |---|---|---|---|---|---|---|---|
 | 2026-12-28 | (before) | third bed per-seat scan (benchmark D170) | E | 49 of 50 | 2.82 | 1.15 | before row: auditors and tester one to two dispatches each in fifty runs, all on the strong tier |
+| 2026-12-29 | ea719e5 (2.3.0) | the public bed, batch public-02 (benchmark D243 to D247, `results/public-02/`): 30 tasks × 1 seed, 60 cells | E | 27 of 30 | not read | 6.09 | the low tier's model was the same family's cheap model; one group on the subscription lane, two on the credit lane (lane deviation recorded in the pre-registration) |
+| 2026-12-29 | ea719e5 (2.3.0) | the same | E-low | 26 of 30 | not read | 6.26 | PT39 solved difference −0.033 [−0.100, 0]; PT40 cost ratio 1.03 [0.93, 1.16] against the bar 0.87 |
 
 **Keep rule.** Keep (and make the key the default, D216) when `E-low` solves at least as many cells as `E`, its weak
 assertions per run are at most `E` + 0.1 and its cost per run is at most 0.87 of `E`. Any miss leaves the key
@@ -1080,7 +1082,10 @@ assertions per run are at most `E` + 0.1 and its cost per run is at most 0.87 of
 stand behind the auditors, and the keep rule reads solved and weak, not the auditors' own output. A project that
 wants one auditor strong keeps it out of `seats`.
 
-**Decision (2026-12-28).** not yet measured — the code ships with the key off; lane L3 decides on the rule above.
+**Decision (2026-12-29).** drop — as a default (benchmark D246, read here 2026-12-30): the cost bar was missed,
+`E-low` cost 1.03 of `E` (interval 0.93 to 1.16, bar 0.87) and solved one cell fewer. The auditors' dispatches are a
+small share of a public-bed run's cost, so a cheaper tier there moves nothing the rule can see. The key stays
+`experimental-off`; a later read needs a bed where the auditor seats are a larger share of the cost.
 
 
 ## 28. The third-01 keep, fix and cut list — `bite-check`, the background dispatch guard, the extras and the defaults (free checks / defaults, measured 2026-12-23)
@@ -1279,7 +1284,7 @@ near its limit, the key on, the status line armed through `accounts install`, a 
 keep rules above decide; a drop removes the composed status line and the reader and leaves the governor's rules as
 REQ-1504 to REQ-1509 state them.
 
-## 31. Smart mode — size first, then load one playbook (the default install since 2026-12-27, D212; `size-task`; measured 2026-12-24 to 2026-12-27)
+## 31. Smart mode — size first, then load one playbook (the assurance mode's default since 2026-12-27, D212; the plain install is the kit's default since 2.4.0, D244, §33; `size-task`; measured 2026-12-24 to 2026-12-27)
 
 **What ships (2026-12-23, `specs/pipeline-smart.spec.md` REQ-2051 to REQ-2055, D175 to D179).** `size-task`, a free
 check: the track a brief supports before its diff exists, from the brief's `Track:` or `Size hint:` line, its phrases
@@ -1570,3 +1575,52 @@ and windows-latest; the use reading is one public-bed batch on the Linux machine
 bar met makes the key a candidate default for the next release, and George decides. One bar missed keeps it
 experimental-off with the reading here. A lost line, a half line or a live lock taken over is a defect, fixed before
 any re-read.
+
+## 33. The public bed and the Codex bed — the plain install is the default, the pipeline is the assurance mode (measured 2026-12-28 to 2026-12-30; D244 to D247)
+
+**What ships (2026-12-30, `specs/plain-default.spec.md` REQ-2100 to REQ-2104, D244 to D247; AM-41 to AM-43).**
+`unpack` installs the plain layout by default: one conventions block of at most 12 lines in the tool's instruction
+file (run the tests and the typecheck, a test per behaviour, no new dependency, the code style, human authors, where
+the project facts are, how to install the pipeline), `PIPELINE_PROFILE.md` and the lock, nothing else. `--assurance`
+installs the kit as 2.3.0 did (the smart router of §31, the personas, the hooks copied and never armed, the ledgers,
+the templates). The lock records `install.mode`; a lock from before 2.4.0 reads as assurance, `upgrade` repeats the
+mode, `upgrade --plain --prune` removes the kit files after a backup. The Codex target stays (REQ-2074).
+
+**Why it is here.** The version 3 plan (28 December 2026) made the hard public bed the gate for every default: the
+kit's own bed is saturated (§31: 50 of 50 for the kit, 48 of 50 for a plain conventions file), so a solve-rate gain
+could be shown only where plain Claude Code fails. Four batches on SWE-Bench Pro V2 (public benchmark repository,
+`batches/public-0*.prereg.md`, decisions D234 to D262 there) and one Codex batch (`batches/codex-02.prereg.md`, D248
+to D252 there) ran on George's Linux machine between 28 and 30 December. The B arm is Claude Code with one
+conventions file of eight lines; E is the 2.3.0 default install; every bed is graded by the bed's own hidden tests.
+
+**The readings.**
+
+| Batch | Date | Bed and sample | Arms and cells | Solved | Cost | Read against the rule |
+|---|---|---|---|---|---|---|
+| public-01 (D234 to D242, `results/public-01/`) | 2026-12-29 | SWE-Bench Pro V2, 30 random js/ts/python tasks with at most 12 files, seed 1 | B 27 graded of 30; E group 1, 14 graded, then stopped | B 25 of 27 (0.93); E 13 of 14 | B about 0.12 USD per task | D240: bed valid only if B ≤ 21 of 30; B 25 → **saturated, no kit reading**; E's group 1 read PT39 −0.071 [−0.214, 0], PT40 0.98 |
+| public-02 (D243 to D247, `results/public-02/`) | 2026-12-29 | the same sample, 30 tasks × 1 seed | E 30 · E-low 30 | E 27 · E-low 26 of 30 | E 6.09 · E-low 6.26 USD per run | REQ-2080's rule (§27): PT39 −0.033 [−0.100, 0] no evidence either way; PT40 1.03 [0.93, 1.16] against 0.87 → **missed**; `lowTierAuditors` stays off |
+| public-03 (D253 to D257, `results/public-03/`) | 2026-12-29 | the HARD-51 subset, 31 js/ts/python tasks, seed 1 | B 26 graded of 31 | B 22 of 26 (0.85) | B about 0.20 USD per task | the same validity rule → **saturated, no kit cells** |
+| public-04 (D258 to D262, `results/public-04/`) | 2026-12-30 | a screen of the 331 js/ts/python V2 tasks without one repository, frozen seeded order, stopped at the 200-task maximum | B 200, seed 0 | B 191 of 200 (0.955); 9 failures | 23.12 USD (about 0.12 USD per task) | D259: a sample needs 15 plain failures; 9 → **no sample, no kit cells**; PT39 to PT41 not applicable |
+| codex-02 (D248 to D252, `results/codex-02/`) | 2026-12-30 | the third bed (§26) on Codex CLI 0.167.0, served model `gpt-6.3-astra`, 10 tasks × 5 seeds | A bare Codex 50 · E the kit at ea719e5 `--tool codex` 50 | A 40 of 50 (0.80 [0.62, 0.96]) · E 50 of 50 | USD unmeasured (a plan account); tokens per run A 1.79 M · E 2.49 M; wall time A 5.3 · E 11.4 min | PT1 E − A +0.200 [0.040, 0.380]; PT4 bed valid (A 0.80); PT43 solved gap +10 (≥ 0) **met**; PT44 turns 1.18 of A (bar 1.3) **met**; PT45 tokens 1.39 of A (bar 1.5) **met**; pass^5 kit 100 %, bare 60 %; test tampering A 10 runs, E 0 |
+
+Every path is on the main branch of the benchmark repository (ec124c7, 30 December 2026) and in its public copy. The public batches spent about 45 USD of the 150 approved. The batch manifests' model field reads `PIN_AT_LAUNCH`;
+the served model of each run is in its `RUN.md` and run records.
+
+**What the readings say.** Across public-01, public-03 and public-04 (257 distinct tasks) one Sonnet-class model
+with a conventions file of eight lines resolves 85 to 96 percent of SWE-Bench Pro V2 js, ts and python tasks at one
+run. A bed where plain Claude Code fails one task in twenty cannot show a solve-rate difference for a harness at a
+sample size anyone pays for, and the screen of 200 could not even form the failure sample the pre-registration asked
+for. On the kit's own bed the pipeline costs 1.2 to 1.4 of the plain file (§31). What the pipeline adds, measured,
+is the record (the judge's audit-trail score, §24), the tests (§31: 0.40 weak assertions per run against 1.74) and,
+on Codex, ten more runs solved of fifty with no test tampering against ten. That is a high-assurance mode, not a
+default.
+
+**Decision (2026-12-30).** keep — the plain install is the default (D244; George's "go as recommended" of 30 December 2026): plain
+Claude Code resolved 191 of 200 screened tasks and the pipeline 50 of 50 on Codex against 40 of 50. The pipeline is the assurance mode, `--assurance` (D245). A lock without a mode is an assurance
+install, so no existing install loses a file without a flag (D246). The Codex target stays, and the install line on
+`--tool codex` carries the reading (D247). `lowTierAuditors` stays `experimental-off` (§27).
+
+**The next measurement.** The plain install is arm `E-plain` of the next third-bed batch, beside B and E: keep when it
+solves at least what B solves and costs at most 1.1 of B. The assurance mode's own keep rules are §31's. A kit
+solve-rate claim on Claude Code needs a bed where plain Claude Code fails at least one task in four at one run; none
+of the public beds tried is one.

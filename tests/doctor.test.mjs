@@ -65,7 +65,7 @@ describe('builder doctor', () => {
     const none = run(fresh, ['doctor']);
     assert.equal(none.status, 0);
     assert.match(none.out, /no kit install detected/);
-    assert.equal(run(fresh, ['unpack', '--tool', 'codex', '--no-extras']).status, 0);
+    assert.equal(run(fresh, ['unpack', '--assurance', '--tool', 'codex', '--no-extras']).status, 0);
     const r = run(fresh, ['doctor']);
     assert.match(r.out, /^\[codex\]/m);
     assert.doesNotMatch(r.out, /^\[claude-code\]/m);

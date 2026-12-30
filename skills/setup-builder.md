@@ -71,7 +71,7 @@ batch whether they want the **experimental** items (default: no).
 ## Phase 2 — unpack (with the confirmed models)
 
 ```
-node builder/cli.js unpack --tool <confirmed-list> --models strong=<model>,mid=<model>
+node builder/cli.js unpack --tool <confirmed-list> --assurance --models strong=<model>,mid=<model>
 ```
 
 `--models` applies to native-format targets (currently claude-code — baked into the installed

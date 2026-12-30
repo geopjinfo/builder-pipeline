@@ -131,7 +131,7 @@ describe('REQ-2063 — the ADDITIVE playbook on the smart install', () => {
     for (const flag of [['--smart'], ['--no-smart']]) {
       const proj = tmp('kit-smart3-install-');
       copyKit(join(proj, 'builder'));
-      const u = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--tool', 'claude-code', ...flag]);
+      const u = sh(proj, process.execPath, ['builder/cli.js', 'unpack', '--assurance', '--tool', 'claude-code', ...flag]);
       assert.equal(u.status, 0, u.out);
       assert.ok(existsSync(join(proj, '.claude/skills/build-module-pipeline/references/track-additive.md')), `${flag.join(' ') || 'default'}: the playbook installs`);
       const skill = readFileSync(join(proj, '.claude/skills/build-module-pipeline/SKILL.md'), 'utf8');

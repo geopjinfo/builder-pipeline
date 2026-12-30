@@ -50,7 +50,7 @@ describe('builder inventory', () => {
 
   test('red: the kit\'s own earlier install is not a project item, so a re-run raises no clash for it', () => {
     const { proj, cli } = project();
-    assert.equal(run(cli, proj, ['unpack', '--tool', 'claude-code']).status, 0);
+    assert.equal(run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code']).status, 0);
     const j = JSON.parse(run(cli, proj, ['inventory', '--json']).stdout);
     assert.ok(j.kitInstalled.includes('.claude/agents/module-planner.md'));
     assert.ok(!j.items.some((it) => it.path === '.claude/agents/module-planner.md'));
@@ -142,7 +142,7 @@ test('red: the usage text, the README command list and the next steps name every
   const readme = readFileSync(join(PACK, 'README.md'), 'utf8');
   for (const c of COMMANDS) assert.match(readme, new RegExp(`\`${c}[\\s\`]`), `README: ${c}`);
   assert.match(readme, /`antigravity`/);
-  const next = run(cli, proj, ['unpack', '--tool', 'claude-code', '--dry-run']).out;
+  const next = run(cli, proj, ['unpack', '--assurance', '--tool', 'claude-code', '--dry-run']).out;
   assert.match(next, /cli\.js doctor/);
 });
 
