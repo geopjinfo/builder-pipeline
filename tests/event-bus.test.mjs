@@ -269,7 +269,7 @@ describe('REQ-2091, REQ-2097 the orchestrator with the key on and off', () => {
       walk(root, '');
       return { dir, root, tree };
     };
-    const off = run({});
+    const off = run({ eventBus: { state: 'experimental-off' } });
     const on = run(ON);
     const dayName = `events/${today()}.jsonl`;
     assert.deepEqual(on.tree.filter((f) => f !== dayName), off.tree, 'the key changes nothing but the day file');
@@ -291,13 +291,13 @@ describe('REQ-2091, REQ-2097 the orchestrator with the key on and off', () => {
     assert.match(none.stdout, /events 0 · corrupt 0 · unrecognised 0 · no day file yet/);
   });
 
-  test('red: AC-2097c the key is registered experimental-off with lockEvents faults, in the registry and the template; features prints the §32 line', () => {
+  test('red: AC-2097c the key is registered on with lockEvents faults, in the registry and the template; features prints the line', () => {
     const profile = require(join(PACK, 'scripts', 'lib', 'profile.cjs'));
-    assert.deepEqual(profile.FEATURES.eventBus, { defaults: { state: 'experimental-off', lockEvents: 'faults', seatEvents: true }, requires: [], experiment: '§32' });
-    assert.match(read(join(PACK, 'PIPELINE_PROFILE.template.md')), /"eventBus":\s*\{ "state": "experimental-off", "lockEvents": "faults", "seatEvents": true \}/);
-    assert.equal(profile.feature(profile.DEFAULTS, 'eventBus').line, 'eventBus: experimental-off — not enabled; its measurement is EXPERIMENTS.md §32');
+    assert.deepEqual(profile.FEATURES.eventBus, { defaults: { state: 'on', lockEvents: 'faults', seatEvents: true }, requires: [], experiment: '§32' });
+    assert.match(read(join(PACK, 'PIPELINE_PROFILE.template.md')), /"eventBus":\s*\{ "state": "on", "lockEvents": "faults", "seatEvents": true \}/);
+    assert.equal(profile.feature(profile.DEFAULTS, 'eventBus').line, 'eventBus: on');
     assert.match(read(join(PACK, 'FEATURES.md')), /features\.eventBus/);
-    assert.match(read(join(PACK, 'EXPERIMENTS.md')), /^## 32\. .*`eventBus` \(experimental-off, measured\)$/m);
+    assert.match(read(join(PACK, 'EXPERIMENTS.md')), /^## 32\. .*`eventBus` \(on since 2026-12-31, D249\)$/m);
     const check = spawnSync(process.execPath, [join(PACK, 'scripts', 'experiments.mjs'), '--check'], { cwd: PACK, encoding: 'utf8' });
     assert.equal(check.status, 0, check.stdout + check.stderr);
   });

@@ -1543,7 +1543,7 @@ the second stop too, at most twice per run, and the playbooks say the row is lit
 runs the smart install reads the row in every refused cell. Over the six measurements the smart install went from 46
 of 50 at 1.44 USD (fifth-01) to 50 of 50 at 0.93 USD (tenth-01) on the same bed.
 
-## 32. The event channel — `eventBus` (experimental-off, measured)
+## 32. The event channel — `eventBus` (on since 2026-12-31, D249)
 
 **What ships (2026-12-29, `specs/event-channel.spec.md` REQ-2089, REQ-2091, REQ-2094, REQ-2096 to REQ-2098; D235 to
 D242; after `specs/lock-liveness.spec.md` REQ-2090 and REQ-2093, D243).** One append-only envelope for the
@@ -1598,6 +1598,11 @@ read is `withLock` on a probe lock, 200 calls after 20 warm-ups, three passes. T
 decides. This change keeps it `experimental-off`. What the reading does not cover: the stale-claim half of the last
 bar had nothing to match, and the use reading is one run of two lanes, not a batch, because the bed cannot exercise
 the channel. The Windows fault bed met its bar only after the age tolerance fix to the test.
+
+**Decision (2026-12-31, George: "yes do all as recommended").** keep, as the default — `features.eventBus` reads `on`
+in the registry and the template (D249), `lockEvents: "faults"` and `seatEvents: true` unchanged. Every install from
+the next release writes the store's lock and claim faults and the seats' dispatch and return lines; an install that
+set the key by hand keeps its value. The channel costs 0.06 ms per acquire at most and never stops a write.
 
 ## 33. The public bed and the Codex bed — the plain install is the default, the pipeline is the assurance mode (measured 2026-12-28 to 2026-12-30; D244 to D247)
 
