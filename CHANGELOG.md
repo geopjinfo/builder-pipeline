@@ -5,6 +5,11 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- `package.json` carries `keywords`, `homepage` and `bugs`, so the npm page lists the search terms, the project page and
+  the issue tracker. No code change. Test: `tests/package.test.mjs`.
+
 ### Fixed
 
 - `tests/accounts-usage-2.test.mjs` AC-2050d: the parked-runner test raised the capacity record 600 ms after the test
