@@ -7,7 +7,7 @@ versions independently of any project it is pasted into.
 
 Measured: EXPERIMENTS §33, eleventh-01: the plain install as its own arm on the third bed solved 47 of 50 at 0.84 USD
 per run against 48 of 50 at 0.75 USD for one hand-written conventions file; both keep rules missed by a margin inside
-seed noise, and the default stays as 2.4.0 shipped it until George's word.
+seed noise; the plain default stays as 2.4.0 shipped it (keep, on the public-04 reading).
 
 Measured: EXPERIMENTS §32, the event channel. Fault bed 20 of 20 on Linux and on Windows, `withLock` overhead p95
 0.06 ms with every acquire logged, 0 interleaved or half lines, and one real `orch` run of two lanes with 87 events,

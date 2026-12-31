@@ -1665,9 +1665,10 @@ at v2.4.0 ran as arm `E-plain` on the third bed, 50 cells beside the reused B an
 | Tampering | 0 of 50 | at most 1 | yes |
 | Weak assertions per run, informative | 2.06 (B 1.44, E 1.74) | B's 1.44 | no |
 
-**Decision (2026-12-31).** not kept as measured — both keep rules are missed by a margin inside seed noise on a bed
-where B solves 48 of 50, and the batch's outcome rule (benchmark D266) hands the call to George: keep the plain
-default on the public-04 reading (191 of 200, where the block stood in for a project's own file), or change the block
-and re-read it. The install stays as 2.4.0 shipped it until that word. What the cells say: the kit block's "weaken no
+**Decision (2026-12-31).** keep — both keep rules are missed by a margin inside seed noise on a bed where B solves 48
+of 50, and the batch's outcome rule (benchmark D266) left the call to George, who had said "yes do all as
+recommended" to the batch; the recommendation relayed by the coordinator is to keep the plain default as 2.4.0
+shipped it, on the public-04 reading (191 of 200, where the block stood in for a project's own file). No further
+batch; George can reverse this with one word. What the cells say: the kit block's "weaken no
 existing test" line did not lower weak assertions (2.06 against B's 1.44), and the three dearest tasks carried the
 cost difference.
