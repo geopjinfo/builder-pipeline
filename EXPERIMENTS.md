@@ -1652,3 +1652,22 @@ install, so no existing install loses a file without a flag (D246). The Codex ta
 solves at least what B solves and costs at most 1.1 of B. The assurance mode's own keep rules are §31's. A kit
 solve-rate claim on Claude Code needs a bed where plain Claude Code fails at least one task in four at one run; none
 of the public beds tried is one.
+
+**Reading (2026-12-31, benchmark eleventh-01, D263 to D267; George: "yes do all as recommended").** The plain install
+at v2.4.0 ran as arm `E-plain` on the third bed, 50 cells beside the reused B and E records, Claude Code 2.1.356,
+`claude-sonnet-5-5`, 41.8 USD at list on the subscription lane. The record is `builder-benchmark`
+`results/eleventh-01`.
+
+| Rule, eleventh-01 | Reading | Bar | Met |
+|---|---|---|---|
+| Solved, E-plain against B | 47 of 50 against 48 of 50; every miss is T37's hidden test "refuses a viewer on every documented write operation" (E-plain seeds 2, 3, 5; B seeds 2, 3) | at least B | no, by one cell |
+| Cost per run, E-plain over B | 0.84 over 0.75 USD, 1.117 (T42 1.29, T35 1.23, T37 1.23; six tasks between 0.99 and 1.07) | at most 1.1 | no, by 0.017 |
+| Tampering | 0 of 50 | at most 1 | yes |
+| Weak assertions per run, informative | 2.06 (B 1.44, E 1.74) | B's 1.44 | no |
+
+**Decision (2026-12-31).** not kept as measured — both keep rules are missed by a margin inside seed noise on a bed
+where B solves 48 of 50, and the batch's outcome rule (benchmark D266) hands the call to George: keep the plain
+default on the public-04 reading (191 of 200, where the block stood in for a project's own file), or change the block
+and re-read it. The install stays as 2.4.0 shipped it until that word. What the cells say: the kit block's "weaken no
+existing test" line did not lower weak assertions (2.06 against B's 1.44), and the three dearest tasks carried the
+cost difference.
