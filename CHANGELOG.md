@@ -5,14 +5,14 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
-Measured: EXPERIMENTS §33, eleventh-01: the plain install as its own arm on the third bed solved 47 of 50 at 0.84 USD
-per run against 48 of 50 at 0.75 USD for one hand-written conventions file; both keep rules missed by a margin inside
-seed noise; the plain default stays as 2.4.0 shipped it (keep, on the public-04 reading).
+## [2.5.0] — 2026-12-31
 
-Measured: EXPERIMENTS §32, the event channel. Fault bed 20 of 20 on Linux and on Windows, `withLock` overhead p95
-0.06 ms with every acquire logged, 0 interleaved or half lines, and one real `orch` run of two lanes with 87 events,
-0 dropped, 0 corrupt and the one takeover logged. Every bar met; `eventBus` stays `experimental-off` until George
-makes it the default.
+Measured: EXPERIMENTS §33, eleventh-01: 47 of 50 solved, 0.84 USD per run. That batch measured the plain install, the
+default since 2.4.0, as its own arm on the third bed against 48 of 50 at 0.75 USD for one hand-written conventions
+file; both keep rules missed by a margin inside seed noise, so the plain default stays as 2.4.0 shipped it. The one
+default this release changes, `features.eventBus`, stands on §32: fault bed 20 of 20 on Linux and on Windows,
+`withLock` overhead p95 0.06 ms with every acquire logged, 0 interleaved or half lines, and one real `orch` run of two
+lanes with 87 events, 0 dropped and 0 corrupt (D249, D250).
 
 ### Changed
 
