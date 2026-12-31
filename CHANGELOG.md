@@ -10,6 +10,14 @@ Measured: EXPERIMENTS §32, the event channel. Fault bed 20 of 20 on Linux and o
 0 dropped, 0 corrupt and the one takeover logged. Every bar met; `eventBus` stays `experimental-off` until George
 makes it the default.
 
+### Changed
+
+- **The event channel is on by default (`specs/event-channel.spec.md` REQ-2097; D249; EXPERIMENTS §32).**
+  `features.eventBus` reads `on` in the registry and the template, `lockEvents: "faults"` and `seatEvents: true` as
+  before: every install writes the store's lock and claim faults to `<orch root>/events/<day>.jsonl` and the seats'
+  dispatch and return lines to the run's own log. An install that set the key keeps its value. Measured on §32: fault
+  bed 20 of 20 on both runners, 0.06 ms per acquire at most, 0 dropped and 0 corrupt over a real run.
+
 ### Fixed
 
 - **`tests/lock-liveness.test.mjs` AC-2093a accepts an age of 21 s.** The test ages a lock file 20 s and the `orch
