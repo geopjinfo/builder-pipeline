@@ -5,6 +5,17 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+Measured: EXPERIMENTS §32, the event channel. Fault bed 20 of 20 on Linux and on Windows, `withLock` overhead p95
+0.06 ms with every acquire logged, 0 interleaved or half lines, and one real `orch` run of two lanes with 87 events,
+0 dropped, 0 corrupt and the one takeover logged. Every bar met; `eventBus` stays `experimental-off` until George
+makes it the default.
+
+### Fixed
+
+- **`tests/lock-liveness.test.mjs` AC-2093a accepts an age of 21 s.** The test ages a lock file 20 s and the `orch
+  locks` spawn can take over a second on Windows, so two of twenty Windows runs read `21 s old` and failed. Test only;
+  no kit code changes.
+
 ## [2.4.0] — 2026-12-30
 
 Measured: EXPERIMENTS §33, public-04: 191 of 200 solved, 0.12 USD per run. That batch measured plain Claude Code
