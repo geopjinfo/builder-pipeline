@@ -5,6 +5,11 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- `package.json` carries `keywords`, `homepage` and `bugs`, so the npm page lists the search terms, the project page and
+  the issue tracker. No code change. Test: `tests/package.test.mjs`.
+
 ## [2.5.0] — 2026-12-31
 
 Measured: EXPERIMENTS §33, eleventh-01: 47 of 50 solved, 0.84 USD per run. That batch measured the plain install, the
