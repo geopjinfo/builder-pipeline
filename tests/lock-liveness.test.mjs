@@ -191,7 +191,8 @@ describe('REQ-2093 orch locks and the status lines', () => {
     assert.equal(r.status, 0, r.out);
     const lines = r.stdout.trim().split('\n');
     assert.deepEqual(lines.map((l) => l.split(' · ')[0]), ['locks: claims.lock', 'locks: credit-targets/abc.lock', 'locks: credit-targets/abc.lock.guard', 'locks: merge.lock', 'locks: runs/r1/state.lock']);
-    assert.match(lines[0], /^locks: claims\.lock · no pid in the lock · 20 s old · taken over after 60 s$/);
+    // the file is aged 20 s and the command spawn can take over a second on Windows, so the age reads 20 or 21 s
+    assert.match(lines[0], /^locks: claims\.lock · no pid in the lock · 2[01] s old · taken over after 60 s$/);
     assert.match(lines[3], new RegExp(`^locks: merge\\.lock · pid ${process.pid} alive · \\d+ s old \\(since 2026-12-29T11:02:00\\.000Z\\) · held; never taken over while the pid runs$`));
     assert.match(lines[1], new RegExp(`^locks: credit-targets/abc\\.lock · pid ${pid} dead · \\d+ s old \\(since 2026-12-29T12:00:00\\.000Z\\) · next taker takes it over$`));
     assert.match(lines[4], new RegExp(`^locks: runs/r1/state\\.lock · pid ${pid} dead`));

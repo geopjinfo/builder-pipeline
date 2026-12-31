@@ -1543,7 +1543,7 @@ the second stop too, at most twice per run, and the playbooks say the row is lit
 runs the smart install reads the row in every refused cell. Over the six measurements the smart install went from 46
 of 50 at 1.44 USD (fifth-01) to 50 of 50 at 0.93 USD (tenth-01) on the same bed.
 
-## 32. The event channel — `eventBus` (experimental-off, unmeasured)
+## 32. The event channel — `eventBus` (experimental-off, measured)
 
 **What ships (2026-12-29, `specs/event-channel.spec.md` REQ-2089, REQ-2091, REQ-2094, REQ-2096 to REQ-2098; D235 to
 D242; after `specs/lock-liveness.spec.md` REQ-2090 and REQ-2093, D243).** One append-only envelope for the
@@ -1575,6 +1575,29 @@ and windows-latest; the use reading is one public-bed batch on the Linux machine
 bar met makes the key a candidate default for the next release, and George decides. One bar missed keeps it
 experimental-off with the reading here. A lost line, a half line or a live lock taken over is a defect, fixed before
 any re-read.
+
+**Readings (2026-12-31; kit 61eec64, whose channel, store and claim code is the code of 2.4.0; George: "launch the
+lanes with the allow list").** The bed reading was replaced. A Harbor cell never runs `orch`, so a public-bed batch
+with the key on writes zero events; the batch was not run (0 USD). The use reading is one real `orch` run, `eb-01` in
+the polyglot testbed on the Linux machine: two lanes (T5 pig-latin, T6 robot-name) on the gateway account with
+`lockEvents: "all"`, one dead-pid lock written into the store before launch. Both lanes solved their exercise, both
+merged through the queue (l2 after a board conflict, refreshed from main in its own worktree), the gate is green on
+main; 2.16 USD. The fault bed ran 20 times on the Linux machine and 20 times on a Windows 11 laptop; the overhead
+read is `withLock` on a probe lock, 200 calls after 20 warm-ups, three passes. The record is `builder-benchmark`
+`results/event-channel-01`.
+
+| Rule | Reading | Bar | Met |
+|---|---|---|---|
+| Fault bed, 20 runs per runner; live lock never taken over | Linux 20 of 20. Windows 18 of 20 before this change, 20 of 20 after: the two misses were AC-2093a reading `21 s old` for a lock aged 20 s, because the `orch locks` spawn took over a second (a test tolerance, fixed here). The live lock was never taken over in any of the 80 runs | 20 of 20 each; never | yes, after the test fix |
+| `withLock` overhead, p95 over 200 no-op calls | key off 0.018 ms; key on, faults 0.019 ms; key on, all 0.061 ms (max 0.7 ms) | under 2 ms | yes |
+| Interleaved, lost or half lines | 0 on both runners (AC-2096a in every run); the run's 87 lines all parse and end in LF | 0 | yes |
+| `dropped` and `corrupt` over the run, by `orch events` | 0 and 0 (87 events from 66 writer processes: 82 `lock.acquire`, 2 `claim.acquire`, 2 `claim.release`, 1 `lock.takeover`; longest wait 1 ms) | 0 and 0 | yes |
+| Every takeover and every stale claim has a line; no lock file read by hand | 1 takeover (`accounts-readiness.lock`, dead pid, 108 ms old) and 1 `lock.takeover` line; 0 stale claims occurred, so that half is not exercised; lock files were read only through `orch locks` and `orch events` | all; none | yes |
+
+**Decision (2026-12-31).** measured — every bar met; the key is a candidate default for the next release, and George
+decides. This change keeps it `experimental-off`. What the reading does not cover: the stale-claim half of the last
+bar had nothing to match, and the use reading is one run of two lanes, not a batch, because the bed cannot exercise
+the channel. The Windows fault bed met its bar only after the age tolerance fix to the test.
 
 ## 33. The public bed and the Codex bed — the plain install is the default, the pipeline is the assurance mode (measured 2026-12-28 to 2026-12-30; D244 to D247)
 

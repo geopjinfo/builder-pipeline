@@ -297,7 +297,7 @@ describe('REQ-2091, REQ-2097 the orchestrator with the key on and off', () => {
     assert.match(read(join(PACK, 'PIPELINE_PROFILE.template.md')), /"eventBus":\s*\{ "state": "experimental-off", "lockEvents": "faults", "seatEvents": true \}/);
     assert.equal(profile.feature(profile.DEFAULTS, 'eventBus').line, 'eventBus: experimental-off — not enabled; its measurement is EXPERIMENTS.md §32');
     assert.match(read(join(PACK, 'FEATURES.md')), /features\.eventBus/);
-    assert.match(read(join(PACK, 'EXPERIMENTS.md')), /^## 32\. .*`eventBus` \(experimental-off, unmeasured\)$/m);
+    assert.match(read(join(PACK, 'EXPERIMENTS.md')), /^## 32\. .*`eventBus` \(experimental-off, measured\)$/m);
     const check = spawnSync(process.execPath, [join(PACK, 'scripts', 'experiments.mjs'), '--check'], { cwd: PACK, encoding: 'utf8' });
     assert.equal(check.status, 0, check.stdout + check.stderr);
   });
