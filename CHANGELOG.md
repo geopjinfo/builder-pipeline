@@ -5,6 +5,13 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tests/accounts-usage-2.test.mjs` AC-2050d: the parked-runner test raised the capacity record 600 ms after the test
+  started, and on a loaded Windows runner the loop runner took longer than that to start, so its first read saw one lane
+  and the pass ran with no hold (CI on v2.5.0, node 18 / windows-latest). The test now watches the runner's output and
+  raises the record when the runner says it is parked, with `resumeAt` a minute ahead. No shipped code changes.
+
 ## [2.5.0] — 2026-12-31
 
 Measured: EXPERIMENTS §33, eleventh-01: 47 of 50 solved, 0.84 USD per run. That batch measured the plain install, the
