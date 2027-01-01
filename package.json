@@ -1,6 +1,6 @@
 {
   "name": "builder-pipeline",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Multi-agent builder pipeline for software projects: personas, skills, hooks and ledger checks for Claude Code, Codex, Antigravity and other agent tools.",
   "keywords": [
     "claude-code",
