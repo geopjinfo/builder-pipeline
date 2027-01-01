@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -293,24 +293,51 @@ function loopRig(extraFeatures) {
     const r = spawnSync(process.execPath, [BOARD_LOOP, 'alpha', 'tasks/demo.md'], { cwd: repo, encoding: 'utf8', env: { ...env, ...extra }, timeout: 120000 });
     return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
   };
+  // the same run, with the output watched as it arrives: onOutput(text so far) runs on every chunk
+  const runAsync = (extra, onOutput) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [BOARD_LOOP, 'alpha', 'tasks/demo.md'], { cwd: repo, env: { ...env, ...extra } });
+    let out = '';
+    const timer = setTimeout(() => child.kill(), 120000);
+    const take = (chunk) => { out += chunk; onOutput(out); };
+    child.stdout.setEncoding('utf8').on('data', take);
+    child.stderr.setEncoding('utf8').on('data', take);
+    child.on('close', (status) => { clearTimeout(timer); resolve({ status, out }); });
+  });
   const log = () => (existsSync(join(repo, '.pipeline', 'loop', 'demo.jsonl')) ? readFileSync(join(repo, '.pipeline', 'loop', 'demo.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
-  return { dir, repo, run, log };
+  return { dir, repo, run, runAsync, log };
 }
 const record = (root, lanes, resumeAt) => {
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, 'capacity.json'), JSON.stringify({ lanes, plannedMax: 2, binding: 'accounts', heldBinding: 'accounts', caps: {}, reasons: [], at: new Date().toISOString(), ttlSeconds: 600, tick: 1, resumeAt }));
 };
+// raise the record to one lane, through a rename so the runner never reads a half-written file; Windows refuses the
+// rename while the runner holds the file open, so it is retried
+const raise = (root) => {
+  const p = join(root, 'capacity.json');
+  const j = JSON.parse(readFileSync(p, 'utf8'));
+  j.lanes = 1;
+  j.at = new Date().toISOString();
+  writeFileSync(`${p}.tmp`, JSON.stringify(j));
+  for (let i = 0; i < 50; i++) {
+    try { renameSync(`${p}.tmp`, p); return; } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); }
+  }
+  renameSync(`${p}.tmp`, p);
+};
 
 describe('REQ-2050 — the loop runner parks until resumeAt', () => {
   const features = (windows) => ({ capacity: { state: 'on', perLaneMb: 1500, intervalSeconds: 1, holdMaxMinutes: 1 }, ...(windows ? { usageWindows: { state: 'experimental-on', resumeHoldMaxMinutes: 300 } } : {}) });
-  test('red: AC-2050d past holdMaxMinutes with a resumeAt ahead and the key on: the runner keeps holding, the raised record lets the pass run, the hold row carries resumeAt', () => {
+  test('red: AC-2050d past holdMaxMinutes with a resumeAt ahead and the key on: the runner keeps holding, the raised record lets the pass run, the hold row carries resumeAt', async () => {
     const r = loopRig(features(true));
     const root = join(r.dir, 'orch');
-    const resumeAt = new Date(Date.now() + 2000).toISOString();
+    // a minute ahead: a slow start (a loaded Windows runner) must not carry the first read past resumeAt
+    const resumeAt = new Date(Date.now() + 60000).toISOString();
     record(root, 0, resumeAt);
-    const raiser = spawn(process.execPath, ['-e', `setTimeout(() => { const f = require('node:fs'); const p = ${JSON.stringify(join(root, 'capacity.json'))}; const j = JSON.parse(f.readFileSync(p, 'utf8')); j.lanes = 1; j.at = new Date().toISOString(); f.writeFileSync(p + '.tmp', JSON.stringify(j)); for (let i = 0; i < 50; i++) { try { f.renameSync(p + '.tmp', p); break; } catch (e) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } } }, 600)`], { stdio: 'ignore', detached: true });
-    raiser.unref();
-    const out = r.run({ BUILDER_ORCH_DIR: root, BUILDER_LOOP_STUB_CAPACITY_POLL_MS: '100', BUILDER_LOOP_STUB_HOLD_START_MS: String(Date.now() - 61000) });
+    // the record is raised once the runner says it is parked, not after a fixed delay: a delay shorter than the
+    // runner's start let the first read see one lane, and the pass ran with no hold at all
+    let raised = false;
+    const out = await r.runAsync({ BUILDER_ORCH_DIR: root, BUILDER_LOOP_STUB_CAPACITY_POLL_MS: '100', BUILDER_LOOP_STUB_HOLD_START_MS: String(Date.now() - 61000) }, (text) => {
+      if (!raised && /parked until/.test(text)) { raised = true; raise(root); }
+    });
     assert.equal(out.status, 0, out.out);
     assert.match(out.out, /accounts.*parked until/);
     const holds = r.log().filter((e) => e.kind === 'capacity.hold');
