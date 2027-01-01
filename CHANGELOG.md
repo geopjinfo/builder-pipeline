@@ -5,6 +5,13 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+### Changed
+
+- EXPERIMENTS §33 and the README evidence table carry batch deepswe-01 (1 January 2027): on DeepSWE v1.1, the first
+  public bed where plain Claude Code is not saturated (5 of 15), the 2.5.0 assurance install resolved 4 of 15 at 1.16
+  of plain Claude Code's cost and the plain default 7 of 15; no measured solve-rate benefit on this bed, cost within
+  bound. No code change.
+
 ## [2.5.1] — 2027-01-01
 
 Measured: none — package metadata and two test timing fixes; no shipped code changes, so no batch was run.

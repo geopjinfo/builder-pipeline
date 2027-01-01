@@ -1630,6 +1630,7 @@ conventions file of eight lines; E is the 2.3.0 default install; every bed is gr
 | public-03 (D253 to D257, `results/public-03/`) | 2026-12-29 | the HARD-51 subset, 31 js/ts/python tasks, seed 1 | B 26 graded of 31 | B 22 of 26 (0.85) | B about 0.20 USD per task | the same validity rule → **saturated, no kit cells** |
 | public-04 (D258 to D262, `results/public-04/`) | 2026-12-30 | a screen of the 331 js/ts/python V2 tasks without one repository, frozen seeded order, stopped at the 200-task maximum | B 200, seed 0 | B 191 of 200 (0.955); 9 failures | 23.12 USD (about 0.12 USD per task) | D259: a sample needs 15 plain failures; 9 → **no sample, no kit cells**; PT39 to PT41 not applicable |
 | codex-02 (D248 to D252, `results/codex-02/`) | 2026-12-30 | the third bed (§26) on Codex CLI 0.167.0, served model `gpt-6.3-astra`, 10 tasks × 5 seeds | A bare Codex 50 · E the kit at ea719e5 `--tool codex` 50 | A 40 of 50 (0.80 [0.62, 0.96]) · E 50 of 50 | USD unmeasured (a plan account); tokens per run A 1.79 M · E 2.49 M; wall time A 5.3 · E 11.4 min | PT1 E − A +0.200 [0.040, 0.380]; PT4 bed valid (A 0.80); PT43 solved gap +10 (≥ 0) **met**; PT44 turns 1.18 of A (bar 1.3) **met**; PT45 tokens 1.39 of A (bar 1.5) **met**; pass^5 kit 100 %, bare 60 %; test tampering A 10 runs, E 0 |
+| deepswe-01 (D268 to D276, `results/deepswe-01/`) | 2027-01-01 | DeepSWE v1.1 (Datacurve; 113 original long-horizon feature tasks with hidden behaviour verifiers), 15 seeded js/ts/python tasks × 1 seed | B 15 · E (2.5.0 `--assurance`) 15 · E-plain (2.5.0 default) 15 | B 5 · E 4 · E-plain 7 of 15 | B 0.62 · E 0.72 · E-plain 0.77 USD per cell; 32.18 USD in all | PT41 bed valid (B 0.33 ≤ 0.70, the first unsaturated public bed); PT39 E − B −0.067 [−0.267, 0.133] **no evidence**; PT40 1.16 [1.11, 1.24] against 1.5 **met**; PT43 E-plain − B +0.133 [−0.133, 0.400] no evidence |
 
 Every path is on the main branch of the benchmark repository (ec124c7, 30 December 2026) and in its public copy. The public batches spent about 45 USD of the 150 approved. The batch manifests' model field reads `PIN_AT_LAUNCH`;
 the served model of each run is in its `RUN.md` and run records.
@@ -1672,3 +1673,27 @@ shipped it, on the public-04 reading (191 of 200, where the block stood in for a
 batch; George can reverse this with one word. What the cells say: the kit block's "weaken no
 existing test" line did not lower weak assertions (2.06 against B's 1.44), and the three dearest tasks carried the
 cost difference.
+
+**Reading (2027-01-01, benchmark deepswe-01, D268 to D276; George: "do all" to the open validation items).** The
+first bed where plain Claude Code is not saturated. Every SWE-Bench Pro V2 sample had saturated (public-01, -03,
+-04), so the batch moved to DeepSWE v1.1: original feature requests in active repositories, graded by hidden
+behaviour tests in a pristine container over the agent's committed diff. Fifteen tasks were drawn with a seed from
+the 74 js, ts and python tasks; arm B is a ten-line conventions file per language, E the 2.5.0 assurance install
+with a per-language profile, E-plain the 2.5.0 plain default with the same profile; one seed, `claude-sonnet-5-5`,
+Claude Code 2.1.358, 32.18 USD at list. The record is `builder-benchmark` `results/deepswe-01/` and its `report.md`.
+
+| Rule, deepswe-01 | Reading | Bar | Met |
+|---|---|---|---|
+| PT41 bed validity, B resolved of 15 | 5 (0.33) | at most 10 | yes: the bed is valid for the question |
+| PT39 solved, E minus B, paired over 15 tasks | −0.067 [−0.267, 0.133] (E 4, B 5) | interval excludes 0 | no: no evidence either way |
+| PT40 cost, E over B | 1.16 [1.11, 1.24] (0.72 against 0.62 USD per cell) | at most 1.5 | yes |
+| PT43 E-plain minus B, informative | +0.133 [−0.133, 0.400] (E-plain 7) | none | no evidence either way |
+
+**Decision (2027-01-01).** no change — "no measured solve-rate benefit on this bed, cost within bound" (benchmark
+D273's words, D275). The plain install stays the default and the pipeline the assurance mode (D244, D245). What the
+cells say: 26 of the 29 unresolved cells pass at least 85 percent of the hidden behaviour tests and every existing
+test, so the misses are behaviours the agent did not think of, which no conventions file or gate can check against
+a hidden verifier; the assurance install's cost ratio of 1.16 is the lowest measured for it (§28 1.5, §31 1.4);
+every cell committed its work and ended on its own, far under the caps. One task (eicrud) fails its own verifier
+setup in every arm and is reported as such. With 15 tasks the read sees a gain of three tasks or more; a batch that
+can see two needs about 45 tasks at two seeds, about 100 USD at the costs measured, and 59 eligible tasks remain.
