@@ -1,7 +1,7 @@
 # SETUP_PROMPT — set up the builder kit from your AI tool
 
 Open your AI tool (Claude Code, Codex or Antigravity) at the root of the project, and paste this one line,
-with `<version>` replaced by the release you want (for example `2.5.0`):
+with `<version>` replaced by the release you want (for example `2.5.1`):
 
 ```
 Set up builder in this project: run `npx builder-pipeline@<version> bootstrap`, then follow the builder-init skill.

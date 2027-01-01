@@ -5,6 +5,10 @@ versions independently of any project it is pasted into.
 
 ## [Unreleased]
 
+## [2.5.1] — 2027-01-01
+
+Measured: none — package metadata and two test timing fixes; no shipped code changes, so no batch was run.
+
 ### Changed
 
 - `package.json` carries `keywords`, `homepage` and `bugs`, so the npm page lists the search terms, the project page and
