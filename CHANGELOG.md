@@ -16,6 +16,9 @@ versions independently of any project it is pasted into.
   started, and on a loaded Windows runner the loop runner took longer than that to start, so its first read saw one lane
   and the pass ran with no hold (CI on v2.5.0, node 18 / windows-latest). The test now watches the runner's output and
   raises the record when the runner says it is parked, with `resumeAt` a minute ahead. No shipped code changes.
+- `tests/event-bus.test.mjs` AC-2090f: the lock holder held for a fixed 3 s from its own start, and on a loaded ubuntu
+  runner the waiter's start-up ate most of it, so the waiter waited under 1 s and wrote no `lock.wait`. The holder now
+  counts its 1.5 s hold from the moment the waiter says it is about to wait. No shipped code changes.
 
 ## [2.5.0] — 2026-12-31
 

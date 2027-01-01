@@ -106,12 +106,17 @@ function project(features = {}) {
 const ON = { eventBus: { state: 'experimental-on' } };
 const dayFile = (root) => join(root, 'events', `${today()}.jsonl`);
 
-/** A child that takes `lock` through withLock with the channel on, holding `holdMs`. */
-function holder(root, lock, holdMs, extra = '') {
+/**
+ * A child that takes `lock` through withLock with the channel on, holding `holdMs`. With `afterFile`, the hold is
+ * counted from the moment that file appears (at most 8 s of waiting for it): the waiter's start-up on a loaded
+ * runner can take longer than a fixed hold, and the wait it measures must not depend on it.
+ */
+function holder(root, lock, holdMs, extra = '', afterFile = null) {
+  const gate = afterFile ? `const gate = Date.now() + 8000; while (!require('node:fs').existsSync(${JSON.stringify(afterFile)}) && Date.now() < gate) {}` : '';
   const code = `const s = require(${JSON.stringify(STORE)}); const b = require(${JSON.stringify(BUS)});
     b.configure({ root: ${JSON.stringify(root)}, lockEvents: process.env.LOCK_EVENTS || 'faults', ctx: { cmd: 'test' } });
     ${extra}
-    try { s.withLock(${JSON.stringify(lock)}, () => { const end = Date.now() + ${holdMs}; while (Date.now() < end) {} }, { waitMs: 4000 }); process.stdout.write('OK'); }
+    try { s.withLock(${JSON.stringify(lock)}, () => { ${gate} const end = Date.now() + ${holdMs}; while (Date.now() < end) {} }, { waitMs: 4000 }); process.stdout.write('OK'); }
     catch (e) { process.stdout.write(e.code || 'ERR'); process.exit(3); }`;
   return spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, BUILDER_EVENT_BUS_ON: '1' } });
 }
@@ -152,11 +157,14 @@ describe('AM-38 lock events through withLock', () => {
   test('red: AC-2090f a wait over 1 s writes lock.wait once, a give-up writes lock.busy, a dead holder writes lock.takeover with pidAlive false', async () => {
     const root = tmp('lockev2');
     const lock = join(root, 'merge.lock');
-    const a = holder(root, lock, 3000);
+    // a holds for 1.5 s counted from the moment b says it is about to wait, so b's wait is over 1 s whatever b's
+    // start-up took (a fixed 3 s hold lost that race on a loaded ubuntu runner, CI 1 January)
+    const started = join(root, 'b-started');
+    const a = holder(root, lock, 1500, '', started);
     // b starts only once a holds the lock: a child's start-up on the Windows runner can take longer than the hold
     for (let i = 0; i < 100 && !existsSync(lock); i++) await new Promise((r) => setTimeout(r, 50));
     assert.ok(existsSync(lock), 'a took the lock');
-    const b = holder(root, lock, 10);
+    const b = holder(root, lock, 10, `require('node:fs').writeFileSync(${JSON.stringify(started)}, '');`);
     const [ra, rb] = await Promise.all([done(a), done(b)]);
     assert.equal(ra.out, 'OK');
     assert.equal(rb.out, 'OK');
