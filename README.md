@@ -337,6 +337,7 @@ are in the public benchmark repository, `results/<batch>/`.
 | public-03 | 2026-12-29 | the public bed, 31 hard-subset tasks × 1 seed | B 22 of 26 graded (saturated, no kit cells) | B 0.20 per task | [§33](EXPERIMENTS.md) |
 | public-04 | 2026-12-30 | the public bed, a screen of 200 tasks for plain failures | B 191 of 200 (9 failures, under the 15 a sample needs; no kit cells) | B 0.12 per task | [§33](EXPERIMENTS.md) |
 | codex-02 | 2026-12-30 | the third bed on Codex, 10 tasks × 5 seeds | A (bare Codex) 40 · E (the kit on Codex) 50 of 50 | unmeasured (plan account); tokens A 1.79 M · E 2.49 M per run | [§33](EXPERIMENTS.md) |
+| deepswe-01 | 2027-01-01 | DeepSWE v1.1, 15 seeded long-horizon tasks × 1 seed (plain Claude Code under the 70 percent bar for the first time) | B 5 · E (assurance, 2.5.0) 4 · E-plain (the default) 7 of 15 | B 0.62 · E 0.72 · E-plain 0.77 | [§33](EXPERIMENTS.md) |
 
 ## 🛠️ Working on the kit itself
 
